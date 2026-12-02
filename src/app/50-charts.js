@@ -30,7 +30,7 @@
     const data = (items || []).filter(d => d.value > 0);
     if (!data.length) return Charts.empty(options.emptyText || 'No data to display');
     const total = U.sum(data, d => d.value);
-    const size = 168;
+    const size = options.size || 168;
     const stroke = options.stroke || 18;
     const r = (size - stroke) / 2;
     const cx = size / 2; const cy = size / 2;
@@ -52,17 +52,18 @@
     const centerValue = options.centerValue !== undefined ? options.centerValue : total;
     const centerLabel = options.centerLabel || 'Total';
 
+    const legend = options.legend === false ? '' : '<div class="chart-legend">' + data.map((d, i) =>
+      '<span class="chart-legend__item"><span class="chart-legend__swatch" style="background:' + (d.color || SERIES[i % SERIES.length]) + '"></span>' +
+      esc(d.label) + ' <span class="chart-legend__value">' + d.value + '</span></span>'
+    ).join('') + '</div>';
+
     return '<div class="donut-wrap">' +
       '<svg viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '" role="img" aria-label="' + esc(centerLabel) + '">' +
         '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="var(--surface-3)" stroke-width="' + stroke + '"/>' +
         arcs +
         '<text x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle" class="chart__value" style="font-size:20px;font-weight:660">' + esc(centerValue) + '</text>' +
         '<text x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle" style="font-size:8.5px;letter-spacing:.08em;text-transform:uppercase">' + esc(centerLabel) + '</text>' +
-      '</svg>' +
-      '<div class="chart-legend">' + data.map((d, i) =>
-        '<span class="chart-legend__item"><span class="chart-legend__swatch" style="background:' + (d.color || SERIES[i % SERIES.length]) + '"></span>' +
-        esc(d.label) + ' <span class="chart-legend__value">' + d.value + '</span></span>'
-      ).join('') + '</div>' +
+      '</svg>' + legend +
     '</div>';
   };
 

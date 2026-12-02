@@ -70,6 +70,7 @@
   Gas.submitReport = function (session, payload) { return call('apiSubmitReport', payload); };
   Gas.saveUser = function (session, record) { return call('apiSaveUser', record); };
   Gas.deleteUser = function (session, id) { return call('apiDeleteUser', id); };
+  Gas.saveFaculty = function (session, record) { return call('apiSaveFaculty', record); };
   Gas.saveSettings = function (session, patch) { return call('apiSaveSettings', patch); };
   Gas.setDemoOverlay = function () { return Promise.resolve({ demoOverlay: false }); };
 

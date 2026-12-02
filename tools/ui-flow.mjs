@@ -121,12 +121,14 @@ await go('#/executive');
 
 await check('executive dashboard renders KPI cards and charts', async () => {
   const data = await evaluate(`({
-    kpis: document.querySelectorAll('.kpi').length,
+    kpis: document.querySelectorAll('.kpi-card').length,
     charts: document.querySelectorAll('svg.chart, .donut-wrap svg').length,
+    timelineRows: document.querySelectorAll('.xtl__row').length,
     title: document.querySelector('.page__title').textContent
   })`);
-  assert(data.kpis >= 14, 'expected at least 14 KPI cards, saw ' + data.kpis);
-  assert(data.charts >= 3, 'expected charts to render');
+  assert(data.kpis === 6, 'expected six headline KPI cards, saw ' + data.kpis);
+  assert(data.charts >= 1, 'expected the health chart to render');
+  assert(data.timelineRows > 0, 'expected the implementation timeline to plot rows');
   assert(/Executive Command Centre/.test(data.title), 'unexpected title: ' + data.title);
 });
 
@@ -155,7 +157,7 @@ await check('role switcher scopes navigation and data to the PIC', async () => {
     title: document.querySelector('.page__title').textContent
   })`);
   assert(/PIC/.test(data.role), 'role switch did not apply: ' + data.role);
-  assert(data.nav.indexOf('User Management') === -1, 'PIC must not see user management');
+  assert(data.nav.indexOf('Users & Roles') === -1, 'PIC must not see user administration');
   assert(data.nav.indexOf('Settings') === -1, 'PIC must not see settings');
   assert(/PIC Workspace/.test(data.title), 'expected scoped dashboard title, got ' + data.title);
 });

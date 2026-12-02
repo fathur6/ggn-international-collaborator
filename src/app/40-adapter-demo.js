@@ -658,6 +658,43 @@
     return Promise.resolve({ ok: true, removedAssignments: removedAssignments, revision: state.revision, updatedAt: state.updatedAt });
   };
 
+  Demo.saveFaculty = function (session, input) {
+    requireSession(session, 'agency.manage');
+    const state = ensure();
+    const code = String(input.FacultyCode || '').trim().toUpperCase();
+    if (!code) fail('Faculty code is required.', 'VALIDATION');
+    if (!String(input.FacultyName || '').trim()) fail('Faculty name is required.', 'VALIDATION');
+
+    const existing = input.FacultyID ? state.faculties.find(f => f.FacultyID === input.FacultyID) : null;
+    if (input.FacultyID && !existing) fail('Faculty not found.', 'NOT_FOUND');
+    const duplicate = state.faculties.find(f => f.FacultyCode && f.FacultyCode.toUpperCase() === code && (!existing || f.FacultyID !== existing.FacultyID));
+    if (duplicate) fail('That faculty code is already in use.', 'VALIDATION');
+
+    const record = {
+      FacultyID: existing ? existing.FacultyID : 'FAC-' + code.replace(/[^A-Z0-9]+/g, '-'),
+      FacultyCode: code,
+      FacultyName: String(input.FacultyName).trim(),
+      ContactEmail: input.ContactEmail ? String(input.ContactEmail).trim().toLowerCase() : null,
+      Status: input.Status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE'
+    };
+
+    if (existing) {
+      state.faculties = state.faculties.map(f => f.FacultyID === record.FacultyID ? record : f);
+    } else {
+      state.faculties.push(record);
+    }
+    bump(state, {
+      session,
+      entry: {
+        Action: existing ? 'FACULTY_UPDATE' : 'FACULTY_CREATE',
+        EntityType: 'FACULTY', EntityID: record.FacultyID,
+        PreviousValue: existing ? JSON.stringify({ code: existing.FacultyCode, name: existing.FacultyName }) : null,
+        NewValue: JSON.stringify({ code: record.FacultyCode, name: record.FacultyName, status: record.Status })
+      }
+    });
+    return Promise.resolve({ record: clone(record), revision: state.revision, updatedAt: state.updatedAt });
+  };
+
   /* ------------------------------------------------------------ settings */
   Demo.saveSettings = function (session, patch) {
     requireSession(session, 'settings.manage');
@@ -677,7 +714,7 @@
   /* Normalise the public contract: every method resolves or rejects, never throws
      synchronously, so UI code can rely on a single error path. */
   ['saveAgency', 'archiveAgency', 'saveCollaboration', 'saveActivity', 'deleteActivity',
-    'saveMilestone', 'deleteMilestone', 'saveDocument', 'submitReport', 'saveUser',
+    'saveMilestone', 'deleteMilestone', 'saveDocument', 'submitReport', 'saveUser', 'saveFaculty', 'deleteUser',
     'saveSettings', 'setDemoOverlay', 'reset'].forEach(function (name) {
     var fn = Demo[name];
     Demo[name] = function () {

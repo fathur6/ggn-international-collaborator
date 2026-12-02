@@ -47,8 +47,10 @@
     timeline: 'Timeline',
     reports: 'Reports & Analytics',
     notifications: 'Notifications',
-    users: 'User Management',
+    users: 'Users & Roles',
+    masterdata: 'Master Data',
     settings: 'Settings',
+    audit: 'Audit Logs',
     collaboration: 'Collaboration'
   };
 
@@ -58,31 +60,56 @@
   }
 
   /* ------------------------------------------------------------- navigation */
+  const CREST = '<svg viewBox="0 0 44 44" aria-hidden="true">' +
+    '<circle cx="22" cy="22" r="20.5" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".45"/>' +
+    '<circle cx="22" cy="22" r="17" fill="rgba(219,183,102,.12)"/>' +
+    '<path d="M14 27.5V17.4L22 14l8 3.4v10.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>' +
+    '<path d="M18.6 20.6h6.8M18.6 24h6.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>' +
+    '<path d="M22 8.6l1 2.3 2.4.2-1.8 1.6.5 2.4-2.1-1.3-2.1 1.3.5-2.4-1.8-1.6 2.4-.2z" fill="currentColor"/>' +
+    '<path d="M13.5 31.5h17" stroke="currentColor" stroke-width="1.2" opacity=".6" stroke-linecap="round"/>' +
+  '</svg>';
+
+  const SKYLINE = '<svg viewBox="0 0 240 96" preserveAspectRatio="xMidYMax meet" aria-hidden="true">' +
+    '<g fill="none" stroke="currentColor" stroke-width="1.1" opacity=".9">' +
+      '<path d="M0 94h240"/>' +
+      '<path d="M18 94V66c0-7 6-12 13-12s13 5 13 12v28"/>' +
+      '<path d="M31 44c0-8 7-14 15-14s15 6 15 15"/>' +
+      '<path d="M74 94V58h26v36M87 44c0-6 5-11 12-11s12 5 12 12"/>' +
+      '<path d="M124 94V50h22v44M135 38c0-6 5-10 11-10s11 4 11 10"/>' +
+      '<path d="M162 94V28h6v66M168 20l3 6h-6z"/>' +
+      '<path d="M186 94V62c0-6 5-11 12-11s12 5 12 11v32M198 42c0-6 5-11 11-11"/>' +
+      '<path d="M60 94V70h6v24M214 94V74h6v20"/>' +
+    '</g></svg>';
+
   function navMarkup(state) {
-    return '<div class="brand">' +
-      '<div class="brand__mark">SC</div>' +
-      '<div class="brand__text"><div class="brand__name">' + U.escapeHtml(C.APP.institution) + '</div>' +
-      '<div class="brand__sub">Collaboration Command</div></div>' +
-    '</div>' +
-    C.NAV.map(group => {
-      const items = group.items.filter(item => !item.cap || P.has(state.session, item.cap));
-      if (!items.length) return '';
-      return '<div class="nav-group"><div class="nav-group__label">' + U.escapeHtml(group.group) + '</div>' +
-        items.map(item => {
-          const active = isActiveRoute(state.route, item.id);
-          const badge = item.badge === 'notifications' ? notificationCount(state) : 0;
-          return '<a class="nav-item' + (active ? ' is-active' : '') + '" href="' + item.route + '" data-nav="' + item.id + '">' +
-            C.icon(item.icon, 17) + '<span class="nav-item__label">' + U.escapeHtml(item.label) + '</span>' +
-            (badge ? '<span class="nav-item__count">' + badge + '</span>' : '') + '</a>';
-        }).join('') + '</div>';
-    }).join('') +
-    '<div class="sidebar__footer">' +
-      '<div class="sync-card">' +
-        '<div class="sync-card__row"><span class="sync-dot ' + (state.syncStatus === 'error' ? 'is-error' : state.syncStatus === 'syncing' ? 'is-busy' : '') + '"></span>' +
-        '<span>' + (state.syncStatus === 'error' ? 'Sync failed' : state.syncStatus === 'syncing' ? 'Syncing…' : state.source === 'demo' ? 'Local demo data' : 'Connected') + '</span></div>' +
-        '<div class="sync-card__time">Rev ' + state.revision + ' · ' + (state.lastSyncAt ? U.fmtTime(state.lastSyncAt) : '—') + '</div>' +
+    return '<div class="sidebar__brand">' +
+        '<div class="brand-crest">' + CREST + '</div>' +
+        '<div class="brand-wordmark"><strong>UniSZA</strong><span>Universiti Sultan Zainal Abidin</span></div>' +
       '</div>' +
-    '</div>';
+      '<div class="brand-product"><div class="brand-product__name">SCCC</div>' +
+        '<div class="brand-product__sub">Strategic Collaboration<br>Command Centre</div></div>' +
+      '<nav class="nav">' +
+        C.NAV.map(group => {
+          const items = group.items.filter(item => !item.cap || P.has(state.session, item.cap));
+          if (!items.length) return '';
+          return '<div class="nav-group"><div class="nav-group__label">' + U.escapeHtml(group.group) + '</div>' +
+            items.map(item => {
+              const active = isActiveRoute(state.route, item.id);
+              const badge = item.badge === 'notifications' ? notificationCount(state) : 0;
+              return '<a class="nav-item' + (active ? ' is-active' : '') + '" href="' + item.route + '" data-nav="' + item.id + '" title="' + U.attr(item.label) + '">' +
+                C.icon(item.icon, 18) + '<span class="nav-item__label">' + U.escapeHtml(item.label) + '</span>' +
+                (badge ? '<span class="nav-item__count">' + badge + '</span>' : '') + '</a>';
+            }).join('') + '</div>';
+        }).join('') +
+      '</nav>' +
+      '<div class="sidebar__art">' + SKYLINE + '</div>' +
+      '<div class="sidebar__footer">' +
+        '<div class="sync-card">' +
+          '<div class="sync-card__row"><span class="sync-dot ' + (state.syncStatus === 'error' ? 'is-error' : state.syncStatus === 'syncing' ? 'is-busy' : '') + '"></span>' +
+          '<span>' + (state.syncStatus === 'error' ? 'Sync failed' : state.syncStatus === 'syncing' ? 'Syncing…' : state.source === 'demo' ? 'Local demo data' : 'Connected') + '</span></div>' +
+          '<div class="sync-card__time">Rev ' + state.revision + ' · ' + (state.lastSyncAt ? U.fmtTime(state.lastSyncAt) : '—') + '</div>' +
+        '</div>' +
+      '</div>';
   }
 
   function isActiveRoute(route, id) {
@@ -100,24 +127,23 @@
   }
 
   function topbarMarkup(state) {
-    const title = state.route.name === 'collaboration' ? 'Collaboration detail' : (TITLES[state.route.name] || 'Dashboard');
     const session = state.session;
     const unread = notificationCount(state);
-    return '<button class="icon-btn" data-act="toggle-nav" type="button" aria-label="Toggle navigation" style="display:none" id="nav-toggle">' + C.icon('menu', 18) + '</button>' +
-      '<div><div class="topbar__title">' + U.escapeHtml(title) + '</div>' +
-      '<div class="topbar__crumb">' + U.escapeHtml(state.source === 'demo' ? 'Demo mode · browser storage' : 'Live · Google Sheets') + '</div></div>' +
-      '<div class="topbar__search"><label class="sr-only" for="global-search">Search records</label>' + C.icon('search', 16) +
-        '<input id="global-search" type="search" placeholder="Search collaborations, agencies, PICs…" value="' + U.attr(state.filters.search || '') + '">' +
+    return '<button class="icon-btn topbar__menu" data-act="toggle-nav" type="button" aria-label="Toggle navigation" id="nav-toggle">' + C.icon('menu', 18) + '</button>' +
+      '<div class="topbar__search"><label class="sr-only" for="global-search">Search records</label>' + C.icon('search', 17) +
+        '<input id="global-search" type="search" placeholder="Search collaboration, agency or activity…" value="' + U.attr(state.filters.search || '') + '">' +
         '<kbd>/</kbd></div>' +
-      '<button class="icon-btn" data-act="open-notifications" type="button" aria-label="Notifications">' + C.icon('bell', 17) +
-        (unread ? '<span class="icon-btn__dot">' + (unread > 9 ? '9+' : unread) + '</span>' : '') + '</button>' +
-      '<button class="icon-btn" data-act="toggle-theme" type="button" aria-label="Toggle colour theme">' + C.icon(state.prefs.theme === 'dark' ? 'sun' : 'moon', 17) + '</button>' +
-      (session ? '<div class="role-switch" data-act="role-menu" role="button" tabindex="0" aria-label="Switch demonstration user" id="role-switch">' +
-        UI.avatar(session.fullName, { size: 'sm' }) +
-        '<span class="role-switch__meta"><span class="role-switch__name">' + U.escapeHtml(session.fullName) + '</span>' +
-        '<span class="role-switch__role">' + U.escapeHtml(C.roleLabel(session.role)) + '</span></span>' +
-        C.icon('chevronDown', 14) + '</div>' : '') +
-      '<button class="icon-btn" data-act="collapse-sidebar" type="button" aria-label="Collapse sidebar" id="collapse-btn">' + C.icon('menu', 17) + '</button>';
+      '<div class="topbar__right">' +
+        '<button class="icon-btn" data-act="open-notifications" type="button" aria-label="Notifications">' + C.icon('bell', 18) +
+          (unread ? '<span class="icon-btn__dot">' + (unread > 9 ? '9+' : unread) + '</span>' : '') + '</button>' +
+        '<button class="icon-btn" data-act="toggle-theme" type="button" aria-label="Toggle colour theme">' + C.icon(state.prefs.theme === 'dark' ? 'sun' : 'moon', 17) + '</button>' +
+        (session ? '<div class="role-switch" data-act="role-menu" role="button" tabindex="0" aria-label="Switch demonstration user" id="role-switch">' +
+          UI.avatar(session.fullName, { size: 'sm' }) +
+          '<span class="role-switch__meta"><span class="role-switch__name">' + U.escapeHtml(session.fullName) + '</span>' +
+          '<span class="role-switch__role">' + U.escapeHtml(C.roleLabel(session.role)) + '</span></span>' +
+          C.icon('chevronDown', 14) + '</div>' : '') +
+        '<button class="icon-btn topbar__collapse" data-act="collapse-sidebar" type="button" aria-label="Collapse sidebar" id="collapse-btn">' + C.icon('menu', 17) + '</button>' +
+      '</div>';
   }
 
   /* ---------------------------------------------------------------- render */
@@ -160,6 +186,8 @@
         else if (route.name === 'reports') html = Views.reports(state);
         else if (route.name === 'notifications') html = Views.notifications(state);
         else if (route.name === 'users') html = Views.users(state);
+        else if (route.name === 'masterdata') html = Views.masterData(state);
+        else if (route.name === 'audit') html = Views.audit(state);
         else if (route.name === 'settings') html = Views.settings(state);
         else html = Views.executive(state);
       } catch (err) {
@@ -513,6 +541,20 @@
     'goto-settings': () => navigate('#/settings'),
     'goto-notifications': () => navigate('#/notifications'),
 
+    'exec-reset': () => { Store.state.execFilters = {}; App.render(); },
+    'exec-timeline': el => { Store.state.execTimeline = el.getAttribute('data-value'); App.render(); },
+    'new-faculty': () => Forms.faculty(null),
+    'edit-faculty': el => Forms.faculty(el.getAttribute('data-id')),
+    'export-audit': () => {
+      const rows = Views.auditRows(Store.state);
+      if (!rows.length) { UI.toast('Nothing to export', 'No audit events are loaded.', 'warn'); return; }
+      U.download('sccc-audit-' + U.today() + '.csv', U.toCsv([
+        { key: 'Timestamp', label: 'Timestamp' }, { key: 'User', label: 'User' }, { key: 'Action', label: 'Action' },
+        { key: 'EntityType', label: 'Entity type' }, { key: 'EntityID', label: 'Entity ID' },
+        { key: 'Previous', label: 'Previous value' }, { key: 'New', label: 'New value' }
+      ], rows));
+      UI.toast('Export ready', 'Audit log CSV');
+    },
     'set-view': el => { Store.setView(el.getAttribute('data-view')); App.render(); },
     'timeline-zoom': el => { Store.state.timelineZoom = el.getAttribute('data-zoom'); App.render(); },
     'toggle-row': el => {
@@ -703,13 +745,29 @@
       Store.setFilters({ search: value }, { silent: true });
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => App.render(), 220);
+      return;
+    }
+    if (el.id === 'audit-search') {
+      const value = el.value;
+      Store.state.auditFilter = Object.assign({ search: '', action: 'ALL' }, Store.state.auditFilter, { search: value });
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => App.render(), 220);
     }
   }
 
   function handleChange(event) {
     const el = event.target;
     const act = el.getAttribute('data-act');
-    if (act === 'filter-status') { Store.setFilters({ status: el.value }); App.render(); }
+    if (act === 'exec-filter') {
+      const name = el.getAttribute('data-name');
+      Store.state.execFilters = Object.assign({}, Store.state.execFilters || {}, { [name]: el.value });
+      App.render();
+    }
+    else if (act === 'audit-action') {
+      Store.state.auditFilter = Object.assign({ search: '', action: 'ALL' }, Store.state.auditFilter, { action: el.value });
+      App.render();
+    }
+    else if (act === 'filter-status') { Store.setFilters({ status: el.value }); App.render(); }
     else if (act === 'filter-faculty') { Store.setFilters({ faculty: el.value }); App.render(); }
     else if (act === 'filter-country') { Store.setFilters({ country: el.value }); App.render(); }
     else if (act === 'pref-theme') { Store.savePrefs({ theme: el.value }); Store.applyTheme(); App.render(); }

@@ -55,6 +55,26 @@ node tools/ui-smoke.mjs  # screenshots + console error check for every route
 
 ## 3. What the dashboard does
 
+### 3.0 Design system (v3)
+The interface follows the approved UniSZA executive reference:
+
+- **Navy command sidebar** (`#182444 → #111a31`) with the UniSZA crest, the SCCC wordmark,
+  grouped navigation and a faint campus skyline; gold (`#d8b45a`) is the only accent on dark.
+- **Light canvas** with a soft blue wash, white 16–18 px cards, low-contrast borders and a
+  restrained shadow (`0 12px 28px -24px`).
+- **Headline KPI cards**: tinted icon tile, value with a real 30-day delta (or an em dash when no
+  historical signal exists), and a one-line qualifier, exactly as in the reference.
+- **Analytics cards**: health donut with percentage legend, stacked delivery bars per faculty,
+  country list with flags and a dotted globe motif, implementation timeline with a Today marker,
+  and an Upcoming Actions list.
+- Typography uses the rounded system stack (`"SF Pro Rounded", ui-rounded, …`) so it stays
+  dependency-free and works from `file://`. The official crest asset can replace the placeholder
+  monogram in `App.CREST` (`src/app/80-app.js`) without touching layout.
+- Light and dark themes, 2-column mobile KPI grid, and print styles are all preserved.
+
+> The reference's world map was replaced with a stylised dotted globe. Plotting real geography
+> needs geodata; faking it would mislead. Everything else follows the reference layout.
+
 ### 3.1 Four-column register
 `AGENSI | AKTIVITI | PIC | TIMELINE`
 
@@ -101,7 +121,20 @@ Derived alerts for overdue activities, deadlines, agreement expiry, missing/outd
 instruments awaiting verification and newly assigned activities. Thresholds are configurable;
 each alert deep-links to the record.
 
-### 3.8 Roles
+### 3.8 Administration surface
+The sidebar mirrors the reference:
+
+| Item | Purpose |
+|---|---|
+| Users & Roles | Authorisation registry, role matrix, add/delete users |
+| Master Data | Golden records for institutions and faculties, controlled vocabulary |
+| Audit Logs | Append-only mutation history with search, action filter and CSV |
+| Settings | Health weights, thresholds, polling, theme, demo reset |
+
+`Agencies / Partners` remains the browse view; `Master Data` is the management view over the same
+records (no duplication of data).
+
+### 3.9 Roles
 | Capability | Super Admin | Faculty Admin | PIC | Agency Viewer |
 |---|---|---|---|---|
 | View all records | ✓ | own faculty | assigned | own agency, external-only |
@@ -119,7 +152,7 @@ each alert deep-links to the record.
 The same rules exist in `src/app/20-permissions.js` (UI affordances) and
 `apps-script/Permissions.gs` (authoritative). `tests/run.mjs` asserts both produce identical scopes, create/edit/delete rights and deletions for eight sessions across four roles.
 
-### 3.9 Identity model
+### 3.10 Identity model
 Every user is stored **once, keyed by their institutional email** (`Users.UserID = Email`, lower-cased).
 The email is therefore the relational key used by assignments, reports, creators and audit rows — so a
 record always points at a human-readable identity, not an opaque code.
@@ -133,7 +166,7 @@ record always points at a human-readable identity, not an opaque code.
 - On the live sheet, `initialiseDatabase()` runs `migrateUserKeysToEmail_()` once to rewrite any
   legacy IDs and every reference to them.
 
-### 3.10 Demo role switcher
+### 3.11 Demo role switcher
 Top-right avatar menu switches between seven seeded identities (2 super admins, 2 faculty admins,
 1 PIC, 2 agency viewers). A local build only; the live deployment resolves identity from Google.
 
@@ -164,6 +197,7 @@ ggn-international-collaborator/
 │       ├── 60-ui.js            # atoms, modals, toasts
 │       ├── 65-view-kit.js      # filters, register, gantt, calendar
 │       ├── 70/71/72/73-*.js    # views, forms
+│       ├── 74-views-admin.js   # master data + audit log
 │       └── 80-app.js           # router, shell, event delegation, exports
 ├── apps-script/
 │   ├── appsscript.json         # V8, execute-as-user, scopes
@@ -177,7 +211,7 @@ ggn-international-collaborator/
 │   ├── Auth.gs                 # Google identity resolution
 │   ├── Agencies / Collaborations / Activities / Milestones / Reports / Documents / Users / Analytics / Audit / Validation .gs
 │   └── Index / Styles / Components / Scripts .html
-├── tests/run.mjs               # 78 checks
+├── tests/run.mjs               # 79 checks
 ├── tools/ui-flow.mjs           # 13 browser workflow checks
 ├── tools/ui-smoke.mjs          # route screenshots + console errors
 └── docs/
@@ -227,7 +261,7 @@ build, and are never written to the institutional spreadsheet.
 
 ```
 $ node tests/run.mjs
-All 78 checks passed.
+All 79 checks passed.
 ```
 
 Covers: syntax of every source file, client/server permission parity (including delete rights), seed integrity and

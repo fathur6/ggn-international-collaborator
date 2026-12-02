@@ -152,44 +152,42 @@
     {
       group: 'Command Centre',
       items: [
-        { id: 'executive', label: 'Executive Dashboard', icon: 'grid', route: '#/executive', cap: 'analytics.view' },
-        { id: 'register', label: 'MoU & LoI Register', icon: 'file', route: '#/register', cap: 'collab.view' },
+        { id: 'executive', label: 'Executive Dashboard', icon: 'home', route: '#/executive', cap: 'analytics.view' },
+        { id: 'register', label: 'Collaborations', icon: 'layers', route: '#/register', cap: 'collab.view' },
+        { id: 'agencies', label: 'Agencies / Partners', icon: 'building', route: '#/agencies', cap: 'agency.view' },
         { id: 'activities', label: 'Activities', icon: 'activity', route: '#/activities', cap: 'activity.view' },
-        { id: 'timeline', label: 'Timeline', icon: 'calendar', route: '#/timeline', cap: 'collab.view' }
-      ]
-    },
-    {
-      group: 'Institution',
-      items: [
-        { id: 'agencies', label: 'Agencies', icon: 'building', route: '#/agencies', cap: 'agency.view' },
-        { id: 'reports', label: 'Reports & Analytics', icon: 'chart', route: '#/reports', cap: 'analytics.view' }
+        { id: 'timeline', label: 'Timeline & Gantt', icon: 'calendar', route: '#/timeline', cap: 'collab.view' },
+        { id: 'reports', label: 'Reports & Analytics', icon: 'chart', route: '#/reports', cap: 'analytics.view' },
+        { id: 'notifications', label: 'Notifications', icon: 'bell', route: '#/notifications', cap: 'collab.view', badge: 'notifications' }
       ]
     },
     {
       group: 'Administration',
       items: [
-        { id: 'notifications', label: 'Notifications', icon: 'bell', route: '#/notifications', cap: 'collab.view', badge: 'notifications' },
-        { id: 'users', label: 'User Management', icon: 'users', route: '#/users', cap: 'user.manage' },
-        { id: 'settings', label: 'Settings', icon: 'settings', route: '#/settings', cap: 'settings.manage' }
+        { id: 'users', label: 'Users & Roles', icon: 'users', route: '#/users', cap: 'user.manage' },
+        { id: 'masterdata', label: 'Master Data', icon: 'database', route: '#/masterdata', cap: 'agency.manage' },
+        { id: 'settings', label: 'Settings', icon: 'settings', route: '#/settings', cap: 'settings.manage' },
+        { id: 'audit', label: 'Audit Logs', icon: 'clock', route: '#/audit', cap: 'audit.view' }
       ]
     }
   ];
 
-  C.CHART_COLORS = ['#0e6e5b', '#1d4ed8', '#7c3aed', '#b45309', '#0f766e', '#9d174d', '#4d7c0f', '#155e75', '#9333ea', '#b91c1c'];
+  C.CHART_COLORS = ['#2563eb', '#22a06b', '#8b5cf6', '#f59e0b', '#0ea5e9', '#ec4899', '#14b8a6', '#6366f1', '#ef4444', '#64748b'];
 
   C.STATUS_COLOR = {
-    NOT_STARTED: '#7c8a9c',
-    IN_PROGRESS: '#1d4ed8',
-    AT_RISK: '#b45309',
-    OVERDUE: '#b42318',
-    ON_HOLD: '#6532c9',
-    COMPLETED: '#157f4a',
-    CANCELLED: '#8d9aab'
+    NOT_STARTED: '#94a3b8',
+    IN_PROGRESS: '#3b82f6',
+    AT_RISK: '#f59e0b',
+    OVERDUE: '#ef4444',
+    ON_HOLD: '#8b5cf6',
+    COMPLETED: '#22a06b',
+    CANCELLED: '#cbd5e1'
   };
 
   /* Inline SVG icon set — 24×24, 1.8 stroke, currentColor. */
   const ICONS = {
     grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
     building: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 21v-4h6v4M8 7h.01M12 7h.01M16 7h.01M8 11h.01M12 11h.01M16 11h.01"/>',
     file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
     activity: '<path d="M3 12h4l2.5-7 4 14L16 12h5"/>',

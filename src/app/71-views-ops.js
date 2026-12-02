@@ -138,10 +138,15 @@
       const completed = acts.filter(a => D.effectiveStatus(a, now) === 'COMPLETED').length;
       const prog = acts.filter(a => U.pct(a.ProgressPercentage) !== null);
       return '<tr><td><div class="row" style="gap:7px"><span class="badge" style="background:var(--brand-tint);color:var(--brand-ink)">' + U.escapeHtml(f.code) + '</span>' +
-        '<span class="tiny truncate" style="max-width:190px" title="' + U.attr(f.name) + '">' + U.escapeHtml(f.name) + '</span></div></td>' +
+        '<span class="tiny truncate" style="max-width:120px" title="' + U.attr(f.name) + '">' + U.escapeHtml(f.name) + '</span></div></td>' +
         '<td class="tiny mono">' + f.collabs + '</td><td class="tiny mono">' + acts.length + '</td>' +
         '<td class="tiny mono">' + completed + '</td><td class="tiny mono" style="color:' + (overdue ? 'var(--st-overdue)' : 'inherit') + '">' + overdue + '</td>' +
-        '<td style="min-width:120px">' + UI.progress(prog.length ? Math.round(U.sum(prog, a => U.pct(a.ProgressPercentage)) / prog.length) : null, overdue ? 'AT_RISK' : 'IN_PROGRESS') + '</td></tr>';
+        '<td>' + (function () {
+          if (!prog.length) return '<span class="tiny faint">No progress</span>';
+          const pct = Math.round(U.sum(prog, a => U.pct(a.ProgressPercentage)) / prog.length);
+          return '<span class="progress" style="width:100%" title="' + pct + '% average implementation progress">' +
+            '<span class="progress__fill" data-status="' + (overdue ? 'AT_RISK' : 'IN_PROGRESS') + '" style="width:' + pct + '%"></span></span>';
+        })() + '</td></tr>';
     }).join('');
 
     const compliance = reporting.map(r => ({
@@ -301,7 +306,7 @@
 
     return '<div class="page">' +
       pageHead({
-        title: 'User Management',
+        title: 'Users & Roles',
         sub: 'The Users worksheet is an authorisation registry keyed by institutional email, not an authentication provider. In the live deployment identity is resolved server-side from the Google session.',
         actions: canManage ? '<button class="btn btn--primary" data-act="new-user" type="button">' + C.icon('plus', 15) + ' Add user</button>' : ''
       }) +

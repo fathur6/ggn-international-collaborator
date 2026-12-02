@@ -73,3 +73,45 @@ function apiArchiveAgency(agencyID) {
     return fail_(err);
   }
 }
+
+
+/**
+ * Faculty / centre master records. FacultyID is permanent; the code is unique
+ * and used only for display and matching.
+ */
+function apiSaveFaculty(input) {
+  try {
+    var session = requireCapability_('agency.manage');
+    var payload = input || {};
+    var existing = payload.FacultyID ? getObjectById_('faculties', payload.FacultyID) : null;
+    if (payload.FacultyID && !existing) throw new Error('Faculty not found.');
+
+    var code = assertText_(payload.FacultyCode, 'Faculty code', 20).toUpperCase();
+    var duplicate = readObjects_('faculties').filter(function (f) {
+      return String(f.FacultyCode || '').toUpperCase() === code && (!existing || f.FacultyID !== existing.FacultyID);
+    });
+    if (duplicate.length) throw new Error('That faculty code is already in use.');
+
+    return withLock_(function () {
+      var record = {
+        FacultyID: existing ? existing.FacultyID : newId_('FAC'),
+        FacultyCode: code,
+        FacultyName: assertText_(payload.FacultyName, 'Faculty name', 200),
+        ContactEmail: payload.ContactEmail ? assertEmail_(payload.ContactEmail, 'Contact email') : null,
+        Status: payload.Status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE'
+      };
+      if (existing) {
+        updateObject_('faculties', record.FacultyID, record);
+        audit_(session, 'FACULTY_UPDATE', 'FACULTY', record.FacultyID,
+          { code: existing.FacultyCode, name: existing.FacultyName }, { code: record.FacultyCode, name: record.FacultyName });
+      } else {
+        appendObject_('faculties', record);
+        audit_(session, 'FACULTY_CREATE', 'FACULTY', record.FacultyID, null, { code: record.FacultyCode, name: record.FacultyName });
+      }
+      var revision = bumpRevisionUnlocked_(session);
+      return ok_({ record: record, revision: revision, updatedAt: nowIso_() });
+    });
+  } catch (err) {
+    return fail_(err);
+  }
+}

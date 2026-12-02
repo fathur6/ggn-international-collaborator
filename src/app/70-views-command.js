@@ -40,156 +40,412 @@
   }
 
   /* ============================================================ EXECUTIVE */
-  Views.executive = function (state) {
-    const ctx = D.contextData(state.session, state.data);
-    const k = D.globalKPIs(state.data);
-    const settings = D.settings(state.data);
-    const head = roleTitle(state);
-    const isAgency = state.session && state.session.role === 'AGENCY_VIEWER';
-    const trend = D.monthlyTrend(state.data, 12);
-    const faculty = D.facultyDistribution(state.data);
-    const countries = D.countryDistribution(state.data);
-    const perf = D.agreementPerformance(state.data);
-    const healthMap = D.healthDistribution(state.data);
-    const deadlines = D.upcomingDeadlines(state.data, 6);
-    const canExport = P.has(state.session, 'export.data');
+  const TONES = {
+    blue: { bg: '#e8effd', fg: '#2563eb' },
+    violet: { bg: '#f1ecfe', fg: '#7c3aed' },
+    indigo: { bg: '#e9ecfe', fg: '#4f46e5' },
+    amber: { bg: '#fdf1dd', fg: '#b45309' },
+    purple: { bg: '#f3e8ff', fg: '#9333ea' },
+    rose: { bg: '#fdeaea', fg: '#dc2626' },
+    green: { bg: '#e6f6ee', fg: '#15803d' }
+  };
 
-    const actions = '<button class="btn" data-act="refresh" type="button">' + C.icon('refresh', 15) + ' Refresh</button>' +
-      (canExport ? '<button class="btn btn--primary" data-act="export-executive" type="button">' + C.icon('download', 15) + ' Export summary</button>' : '');
+  function execFilters(state) {
+    return Object.assign({ programme: 'ALL', faculty: 'ALL', type: 'ALL', status: 'ALL' }, state.execFilters || {});
+  }
 
-    const kpiPrimary = [
-      { label: 'Partner institutions', value: k.agencies, icon: 'building', note: k.agenciesTotal + ' registered', drill: { kind: 'agency', key: 'agencies' } },
-      { label: 'Verified MoUs', value: k.verifiedMoU, icon: 'shield', tone: 'info', note: k.reportedMoU + ' reported, unverified', drill: { kind: 'collab', key: 'verifiedMoU' } },
-      { label: 'Verified LoIs', value: k.verifiedLoI, icon: 'file', tone: 'info', note: k.reportedLoI + ' reported, unverified', drill: { kind: 'collab', key: 'verifiedLoI' } },
-      { label: 'Awaiting verification', value: k.awaitingVerification, icon: 'alertCircle', tone: 'risk', note: 'Instruments to be checked by PPS', drill: { kind: 'collab', key: 'awaitingVerification' } },
-      { label: 'Exploratory', value: k.exploratory, icon: 'target', tone: 'hold', note: 'Not counted as signed agreements', drill: { kind: 'collab', key: 'exploratory' } },
-      { label: 'No implementation activity', value: k.withoutImplementation, icon: 'alert', tone: 'danger', note: 'Signed agreements without approved activities', drill: { kind: 'collab', key: 'withoutImplementation' } }
-    ];
+  function execData(state) {
+    const f = execFilters(state);
+    const data = state.data;
+    const ctx = D.contextData(state.session, data);
 
-    const kpiImplementation = [
-      { label: 'Ongoing activities', value: k.ongoing, icon: 'activity', note: 'In progress or at risk', drill: { kind: 'activity', key: 'ongoing' } },
-      { label: 'Completed activities', value: k.completed, icon: 'checkCircle', note: 'Reported as delivered', drill: { kind: 'activity', key: 'completed' } },
-      { label: 'Overdue activities', value: k.overdue, icon: 'clock', tone: 'danger', note: 'Past target completion date', drill: { kind: 'activity', key: 'overdue' } },
-      { label: 'Without assigned PIC', value: k.withoutPic, icon: 'users', tone: 'risk', note: 'Accountability gap', drill: { kind: 'activity', key: 'withoutPic' } },
-      { label: 'Without timeline', value: k.withoutTimeline, icon: 'calendar', tone: 'risk', note: 'No planned start or target date', drill: { kind: 'activity', key: 'withoutTimeline' } },
-      { label: 'Outdated reports', value: k.outdatedReports, icon: 'file', tone: 'risk', note: 'No report within ' + settings.ReportFreshnessDays + ' days', drill: { kind: 'activity', key: 'outdatedReports' } },
-      { label: 'Expiring soon', value: k.expiring, icon: 'alert', tone: 'risk', note: 'Within ' + settings.ExpiryWarningDays + ' days (verified)', drill: { kind: 'collab', key: 'expiring' } }
-    ];
+    let collabs = (data.collaborations || []).slice();
+    if (f.programme === 'TR') collabs = collabs.filter(c => !c.IsDemo);
+    if (f.programme === 'DEMO') collabs = collabs.filter(c => !!c.IsDemo);
+    if (f.type !== 'ALL') collabs = collabs.filter(c => c.AgreementType === f.type);
+    if (f.status !== 'ALL') collabs = collabs.filter(c => c.AgreementStatus === f.status);
+    if (f.faculty !== 'ALL') collabs = collabs.filter(c =>
+      D.collabAssignments(c.CollaborationID, ctx).some(a => a.FacultyID === f.faculty));
 
-    const progressKpis = [
-      { label: 'Avg. activity completion', value: k.completionRate === null ? '—' : k.completionRate + '%', note: k.completionRate === null ? 'No implementation progress recorded' : 'Mean of implementation progress values', icon: 'chart', drill: { kind: 'activity', key: 'withProgress' } },
-      { label: 'Reporting compliance', value: k.reportingCompliance === null ? '—' : k.reportingCompliance + '%', note: 'Activities with a fresh report', icon: 'checkCircle', drill: { kind: 'activity', key: 'outdatedReports' } },
-      { label: 'Verification rate', value: k.verificationRate === null ? '—' : k.verificationRate + '%', note: 'Collaborations with a verified instrument', icon: 'shield', drill: { kind: 'collab', key: 'all' } }
-    ];
+    const collabIDs = new Set(collabs.map(c => c.CollaborationID));
+    const activities = (data.activities || []).filter(a => collabIDs.has(a.CollaborationID));
+    const activityIDs = new Set(activities.map(a => a.ActivityID));
+    const agencyIDs = new Set(collabs.map(c => c.AgencyID));
 
-    const renderKpis = list => list.map(item => Kit.kpiCard({
-      label: item.label, value: item.value, icon: item.icon, tone: item.tone,
-      note: item.note, drill: isAgency ? null : item.drill
-    })).join('');
+    return {
+      agencies: (data.agencies || []).filter(a => agencyIDs.has(a.AgencyID)),
+      collaborations: collabs,
+      activities: activities,
+      faculties: data.faculties || [],
+      users: data.users || [],
+      collabAssignments: (data.collabAssignments || []).filter(a => collabIDs.has(a.CollaborationID)),
+      activityAssignments: (data.activityAssignments || []).filter(a => activityIDs.has(a.ActivityID)),
+      milestones: (data.milestones || []).filter(m => activityIDs.has(m.ActivityID)),
+      reports: (data.reports || []).filter(r => activityIDs.has(r.ActivityID)),
+      documents: (data.documents || []).filter(d =>
+        (d.EntityType === 'COLLABORATION' && collabIDs.has(d.EntityID)) ||
+        (d.EntityType === 'ACTIVITY' && activityIDs.has(d.EntityID))),
+      settings: data.settings || {}
+    };
+  }
 
-    const facultySeries = [
-      { key: 'completed', label: 'Completed', color: C.STATUS_COLOR.COMPLETED },
-      { key: 'ongoing', label: 'In progress', color: C.STATUS_COLOR.IN_PROGRESS },
-      { key: 'overdue', label: 'Overdue', color: C.STATUS_COLOR.OVERDUE }
-    ];
+  /** Real 30-day movement only; never fabricate a trend. */
+  function recentDelta(data, key) {
+    const cutoff = U.addDays(new Date(), -30);
+    const created = item => U.parseDate(item.CreatedAt) && U.parseDate(item.CreatedAt) >= cutoff;
+    if (key === 'agencies') return (data.agencies || []).filter(created).length;
+    if (key === 'awaitingVerification') {
+      return (data.collaborations || []).filter(c => c.VerificationStatus === 'PENDING_VERIFICATION' &&
+        U.parseDate(c.SigningDate) && U.parseDate(c.SigningDate) >= cutoff).length;
+    }
+    if (key === 'reportedMoU' || key === 'reportedLoI') {
+      const type = key === 'reportedMoU' ? 'MOU' : 'LOI';
+      return (data.collaborations || []).filter(c => c.AgreementType === type && c.AgreementStatus === 'REPORTED_SIGNED' &&
+        U.parseDate(c.SigningDate) && U.parseDate(c.SigningDate) >= cutoff).length;
+    }
+    return null;
+  }
 
-    const facultyItems = faculty.map(row => {
-      const acts = (state.data.activities || []).filter(a => a.FacultyID === row.faculty.FacultyID && !D.isPotential(a));
-      return {
-        label: row.code || row.name,
-        values: {
-          completed: acts.filter(a => D.effectiveStatus(a) === 'COMPLETED').length,
-          ongoing: acts.filter(a => ['IN_PROGRESS', 'AT_RISK'].indexOf(D.effectiveStatus(a)) !== -1).length,
-          overdue: acts.filter(a => D.effectiveStatus(a) === 'OVERDUE').length
-        }
-      };
-    }).filter(r => r.values.completed + r.values.ongoing + r.values.overdue > 0);
+  function deltaMarkup(value) {
+    if (value === null || value === undefined) return '<em class="kpi-delta is-flat" title="Trend requires historical snapshots">–</em>';
+    if (value === 0) return '<em class="kpi-delta is-flat">–</em>';
+    const up = value > 0;
+    return '<em class="kpi-delta ' + (up ? 'is-up' : 'is-down') + '">' + (up ? '▲' : '▼') + ' ' + (up ? '+' : '') + value + '</em>';
+  }
 
-    const healthItems = Object.keys(healthMap).map(key => ({
-      label: (C.HEALTH[key] || {}).label || key,
-      value: healthMap[key],
-      color: key === 'HEALTHY' ? '#157f4a' : key === 'ATTENTION' ? '#b45309' : key === 'CRITICAL' ? '#b42318' : key === 'INACTIVE' ? '#8d9aab' : '#7c8a9c'
+  function kpiCard(opts) {
+    const tone = TONES[opts.tone || 'blue'] || TONES.blue;
+    const attrs = opts.drill
+      ? ' data-act="drill" data-key="' + U.attr(opts.drill.key) + '" data-kind="' + U.attr(opts.drill.kind) + '" data-label="' + U.attr(opts.label) + '"'
+      : '';
+    return '<button class="kpi-card" type="button"' + attrs + ' title="' + U.attr(opts.title || opts.label) + '">' +
+      '<span class="kpi-card__icon" style="background:' + tone.bg + ';color:' + tone.fg + '">' + C.icon(opts.icon, 19) + '</span>' +
+      '<span class="kpi-card__text">' +
+        '<span class="kpi-card__label">' + U.escapeHtml(opts.label) + '</span>' +
+        '<span class="kpi-card__value">' + U.escapeHtml(String(opts.value)) + deltaMarkup(opts.delta) + '</span>' +
+        '<span class="kpi-card__note">' + U.escapeHtml(opts.note || '') + '</span>' +
+      '</span>' +
+    '</button>';
+  }
+
+  function healthCard(state, data, k) {
+    const map = D.healthDistribution(data);
+    const total = (data.collaborations || []).length;
+    const order = ['HEALTHY', 'ATTENTION', 'CRITICAL', 'INACTIVE', 'NOT_ASSESSED'];
+    const colors = { HEALTHY: '#22a06b', ATTENTION: '#f5b942', CRITICAL: '#ef4444', INACTIVE: '#94a3b8', NOT_ASSESSED: '#cbd5e1' };
+    const short = { HEALTHY: 'Healthy', ATTENTION: 'Attention', CRITICAL: 'Critical', INACTIVE: 'Inactive', NOT_ASSESSED: 'Not assessed' };
+    const items = order.map(key => ({
+      key: key,
+      label: short[key] || key,
+      value: map[key] || 0,
+      color: colors[key]
     }));
 
-    const attention = ctx.collaborations.map(c => ({ collab: c, health: D.health(c, ctx, settings) }))
-      .filter(x => ['CRITICAL', 'ATTENTION', 'INACTIVE'].indexOf(x.health.classification) !== -1)
-      .sort((a, b) => (a.health.score === null ? 999 : a.health.score) - (b.health.score === null ? 999 : b.health.score))
-      .slice(0, 5);
+    const legend = items.map(item =>
+      '<div class="health-legend__row">' +
+        '<span class="health-legend__swatch" style="background:' + item.color + '"></span>' +
+        '<span class="health-legend__label">' + U.escapeHtml(item.label) + '</span>' +
+        '<span class="health-legend__pct">' + (total ? Math.round((item.value / total) * 100) : 0) + '%</span>' +
+        '<span class="health-legend__count">' + item.value + '</span>' +
+      '</div>').join('');
 
-    return '<div class="page">' +
-      pageHead({ title: head.title, sub: head.sub, actions: actions }) +
-      demoBanner(state) +
-      '<section class="kpi-grid" aria-label="Agreement indicators">' + renderKpis(kpiPrimary) + '</section>' +
-      '<section class="kpi-grid kpi-grid--5" aria-label="Implementation and reporting indicators">' +
-        renderKpis(kpiImplementation) + renderKpis(progressKpis) +
-      '</section>' +
-
-      '<div class="dash-grid" style="margin-top:14px">' +
-        '<div class="card"><div class="card__head"><div><div class="card__title">Activity delivery by faculty</div>' +
-          '<div class="card__sub">Completed, ongoing and overdue activities per faculty</div></div>' +
-          '<div class="card__actions"><button class="btn btn--ghost btn--sm" data-act="goto-reports" type="button">Analytics ' + C.icon('chevronRight', 12) + '</button></div></div>' +
-          '<div class="card__body">' + (facultyItems.length ? Charts.stacked(facultyItems, facultySeries, { height: 190, ariaLabel: 'Activity delivery by faculty' }) : Charts.empty('No faculty activities recorded yet')) + '</div></div>' +
-
-        '<div class="card"><div class="card__head"><div><div class="card__title">Collaboration distribution by country</div>' +
-          '<div class="card__sub">All agreements in your scope</div></div></div>' +
-          '<div class="card__body">' + Charts.donut(countries.map((c, i) => ({
-            label: c.country, value: c.count, color: C.CHART_COLORS[i % C.CHART_COLORS.length]
-          })), { centerLabel: 'Agreements' }) + '</div></div>' +
+    return '<div class="card health-card">' +
+      '<div class="card__head"><div class="card__title">Collaboration Health</div>' +
+        '<span class="hint-dot" title="Weighted score: completion, overdue exposure, reporting, validity and implementation readiness. Thresholds are configurable in Settings.">' + C.icon('info', 14) + '</span>' +
       '</div>' +
+      '<div class="card__body health-card__body">' +
+        Charts.donut(items, { legend: false, size: 154, stroke: 23, centerValue: total, centerLabel: 'Agreements' }) +
+        '<div class="health-legend">' + legend + '</div>' +
+      '</div>' +
+    '</div>';
+  }
 
-      '<div class="dash-grid" style="margin-top:14px">' +
-        '<div class="card"><div class="card__head"><div><div class="card__title">Activity and reporting trend</div>' +
-          '<div class="card__sub">Completed activities, started activities and submitted reports over 12 months</div></div></div>' +
-          '<div class="card__body">' + Charts.line(trend, [
-            { key: 'completed', label: 'Activities completed', color: '#157f4a' },
-            { key: 'reports', label: 'Progress reports', color: '#1d4ed8' },
-            { key: 'started', label: 'Activities started', color: '#b45309' }
-          ], { height: 176 }) + '</div></div>' +
+  function deliveryCard(data) {
+    const ctx = D.contextData(null, data);
+    const rows = (data.faculties || []).map(f => {
+      const acts = (data.activities || []).filter(a => a.FacultyID === f.FacultyID && !D.isPotential(a));
+      return {
+        code: f.FacultyCode || f.FacultyName,
+        name: f.FacultyName,
+        completed: acts.filter(a => D.effectiveStatus(a) === 'COMPLETED').length,
+        ongoing: acts.filter(a => ['IN_PROGRESS', 'AT_RISK'].indexOf(D.effectiveStatus(a)) !== -1).length,
+        overdue: acts.filter(a => D.effectiveStatus(a) === 'OVERDUE').length,
+        total: acts.length
+      };
+    }).filter(r => r.total > 0).sort((a, b) => b.total - a.total);
 
-        '<div class="stack">' +
-          '<div class="card"><div class="card__head"><div class="card__title">Collaboration health</div>' +
-            '<div class="card__actions"><button class="btn btn--ghost btn--sm" data-act="goto-settings" type="button">' + C.icon('sliders', 13) + ' Thresholds</button></div></div>' +
-            '<div class="card__body" style="padding-top:12px">' + Charts.hbars(healthItems, { labelWidth: 82, max: ctx.collaborations.length || 1, emptyText: 'No collaborations to assess' }) + '</div></div>' +
+    if (!rows.length) {
+      return '<div class="card"><div class="card__head"><div class="card__title">Activity Delivery by Faculty</div></div>' +
+        '<div class="card__body">' + UI.empty({ icon: 'chart', title: 'No faculty activity yet', text: 'Activities assigned to a faculty will appear here.' }) + '</div></div>';
+    }
 
-          '<div class="card"><div class="card__head"><div class="card__title">Upcoming deadlines</div>' +
-            '<div class="card__actions"><button class="btn btn--ghost btn--sm" data-act="goto-timeline" type="button">Timeline ' + C.icon('chevronRight', 12) + '</button></div></div>' +
-            '<div class="card__body card__body--flush" style="padding:4px 16px 8px">' +
-              (deadlines.length ? '<div class="dlist">' + deadlines.map(d => {
-                const st = d.status;
-                return '<div class="dlist__row"><div class="dlist__main">' +
-                  '<div class="dlist__title">' + U.escapeHtml(d.activity.ActivityTitle) + '</div>' +
-                  '<div class="dlist__sub">' + U.escapeHtml((d.agency ? d.agency.ShortName : '') + ' · ' + U.fmtDate(d.activity.TargetCompletionDate)) + '</div>' +
-                '</div><div class="dlist__side">' + UI.badge(st) +
-                  '<span class="tiny ' + (d.days < 0 ? 'mono' : 'mono') + '" style="color:' + (d.days < 0 ? 'var(--st-overdue)' : 'var(--muted)') + '">' +
-                  (d.days < 0 ? Math.abs(d.days) + 'd late' : d.days + 'd') + '</span></div></div>';
-              }).join('') + '</div>' : UI.empty({ icon: 'calendar', title: 'No scheduled deadlines', text: 'Activities without a target completion date are excluded.' })) +
-            '</div></div>' +
+    const maxTotal = Math.max.apply(null, rows.map(r => r.total));
+    const body = rows.map(r => {
+      const seg = (n, tone) => n ? '<i class="delivery__seg" data-tone="' + tone + '" style="flex:' + n + '"></i>' : '';
+      return '<div class="delivery__row" title="' + U.attr(r.name + ' · ' + r.completed + ' completed, ' + r.ongoing + ' in progress, ' + r.overdue + ' overdue') + '">' +
+        '<span class="delivery__code">' + U.escapeHtml(r.code) + '</span>' +
+        '<span class="delivery__track" style="width:' + Math.round((r.total / maxTotal) * 100) + '%">' +
+          seg(r.completed, 'done') + seg(r.ongoing, 'live') + seg(r.overdue, 'late') +
+        '</span>' +
+        '<span class="delivery__total">' + r.total + '</span>' +
+      '</div>';
+    }).join('');
+
+    return '<div class="card delivery-card">' +
+      '<div class="card__head"><div class="card__title">Activity Delivery by Faculty</div></div>' +
+      '<div class="card__body"><div class="delivery">' + body + '</div>' +
+        '<div class="delivery__legend">' +
+          '<span><i data-tone="done"></i>Completed</span>' +
+          '<span><i data-tone="live"></i>In progress</span>' +
+          '<span><i data-tone="late"></i>Overdue</span>' +
+        '</div></div>' +
+    '</div>';
+  }
+
+  function countryCard(data) {
+    const countries = D.countryDistribution(data);
+    const max = Math.max.apply(null, countries.map(c => c.count).concat([1]));
+    const globe = '<svg viewBox="0 0 120 120" class="country__globe" aria-hidden="true">' +
+      '<circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4" opacity=".55"/>' +
+      '<ellipse cx="60" cy="60" rx="46" ry="18" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4" opacity=".4"/>' +
+      '<ellipse cx="60" cy="60" rx="30" ry="46" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4" opacity=".4"/>' +
+      '<ellipse cx="60" cy="60" rx="14" ry="46" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4" opacity=".3"/>' +
+      '<path d="M14 60h92" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4" opacity=".45"/>' +
+      '<circle cx="78" cy="44" r="4" fill="#d8b45a" opacity=".85"/>' +
+    '</svg>';
+
+    const rows = countries.map(c =>
+      '<div class="country__row">' +
+        '<span class="country__flag">' + (UI.flag(c.country) || '🏳️') + '</span>' +
+        '<span class="country__name">' + U.escapeHtml(c.country) + '</span>' +
+        '<span class="country__bar"><i style="width:' + Math.round((c.count / max) * 100) + '%"></i></span>' +
+        '<span class="country__count">' + c.count + '</span>' +
+      '</div>').join('');
+
+    return '<div class="card country-card">' +
+      '<div class="card__head"><div class="card__title">Collaboration by Country</div></div>' +
+      '<div class="card__body country-card__body">' +
+        '<div class="country__list">' + (rows || UI.empty({ title: 'No countries yet' })) + '</div>' +
+        '<div class="country__art">' + globe + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function execTimeline(state, data) {
+    const mode = state.execTimeline || 'quarter';
+    const now = new Date();
+    let start; let end;
+    if (mode === 'quarter') {
+      start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      end = new Date(now.getFullYear(), now.getMonth() + 3, 1);
+    } else if (mode === 'year') {
+      start = new Date(now.getFullYear(), 0, 1);
+      end = new Date(now.getFullYear() + 1, 0, 1);
+    } else {
+      const dates = [];
+      (data.activities || []).forEach(a => {
+        [a.PlannedStartDate, a.ActualStartDate, a.TargetCompletionDate].forEach(d => {
+          const p = U.parseDate(d); if (p) dates.push(p);
+        });
+      });
+      start = dates.length ? new Date(Math.min.apply(null, dates)) : new Date(now.getFullYear(), now.getMonth() - 3, 1);
+      end = dates.length ? U.addDays(new Date(Math.max.apply(null, dates)), 45) : new Date(now.getFullYear(), now.getMonth() + 4, 1);
+      start = new Date(start.getFullYear(), start.getMonth(), 1);
+      end = new Date(end.getFullYear(), end.getMonth() + 1, 1);
+    }
+
+    const span = end - start;
+    const months = [];
+    let cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+    while (cursor < end) {
+      months.push({
+        label: U.MONTHS_SHORT[cursor.getMonth()] + (cursor.getMonth() === 0 ? ' ' + cursor.getFullYear() : ''),
+        left: ((cursor - start) / span) * 100,
+        width: (Math.min(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1), end) - cursor) / span * 100
+      });
+      cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+    }
+
+    const rows = (data.collaborations || []).map(collab => {
+      const acts = (data.activities || []).filter(a => a.CollaborationID === collab.CollaborationID);
+      const starts = acts.map(a => U.parseDate(a.PlannedStartDate || a.ActualStartDate || a.TargetCompletionDate)).filter(Boolean);
+      const ends = acts.map(a => U.parseDate(a.TargetCompletionDate || a.ActualCompletionDate)).filter(Boolean);
+      if (!starts.length && !ends.length) return null;
+      const s = starts.length ? new Date(Math.min.apply(null, starts)) : ends[0];
+      const e = ends.length ? new Date(Math.max.apply(null, ends)) : starts[0];
+      const completion = D.activityCompletion(collab.CollaborationID, D.contextData(null, data));
+      const statuses = acts.map(a => D.effectiveStatus(a));
+      const has = st => statuses.indexOf(st) !== -1;
+      const status = has('OVERDUE') ? 'OVERDUE'
+        : has('AT_RISK') ? 'AT_RISK'
+          : has('IN_PROGRESS') ? 'IN_PROGRESS'
+            : has('ON_HOLD') ? 'ON_HOLD'
+              : (statuses.length && statuses.every(x => x === 'COMPLETED')) ? 'COMPLETED' : 'NOT_STARTED';
+      const left = U.clamp(((s - start) / span) * 100, 0, 100);
+      const right = U.clamp(((e - start) / span) * 100, 0, 100);
+      return {
+        collab: collab, start: s, end: e, status: status,
+        completion: completion.rate,
+        left: left, width: Math.max(right - left, 1.6)
+      };
+    }).filter(Boolean).sort((a, b) => a.start - b.start).slice(0, 6);
+
+    const todayPct = U.clamp(((now - start) / span) * 100, 0, 100);
+    const grid = months.map(m => '<i class="xtl__grid" style="left:' + m.left + '%"></i>').join('');
+
+    const body = rows.map(r => {
+      const pct = r.completion === null ? null : r.completion;
+      const label = pct === null ? '—' : pct + '%';
+      return '<div class="xtl__row">' +
+        '<div class="xtl__label">' +
+          '<span class="xtl__name" title="' + U.attr(r.collab.CollaborationTitle) + '">' + U.escapeHtml(r.collab.CollaborationTitle) + '</span>' +
+          UI.typeBadge(r.collab.AgreementType) +
+        '</div>' +
+        '<div class="xtl__track">' + grid +
+          '<div class="xtl__bar" data-status="' + U.attr(r.status) + '" style="left:' + r.left + '%;width:' + Math.max(r.width, 3) + '%" ' +
+            'data-act="open-collab" data-id="' + U.attr(r.collab.CollaborationID) + '" title="' + U.attr(U.fmtDate(r.start) + ' → ' + U.fmtDate(r.end)) + '">' +
+            '<span class="xtl__bar-label">' + (pct === null ? '' : '') + label + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    return '<div class="card xtl-card">' +
+      '<div class="card__head"><div class="card__title">Implementation Timeline</div>' +
+        '<div class="seg seg--sm xtl__tabs">' +
+          [['quarter', 'This Quarter'], ['year', 'This Year'], ['all', 'All']].map(([v, label]) =>
+            '<button class="' + (mode === v ? 'is-active' : '') + '" data-act="exec-timeline" data-value="' + v + '" type="button">' + label + '</button>').join('') +
         '</div>' +
       '</div>' +
-
-      '<div class="dash-grid" style="margin-top:14px">' +
-        '<div class="card"><div class="card__head"><div><div class="card__title">MoU vs LoI implementation performance</div>' +
-          '<div class="card__sub">Average recorded implementation progress and delivery status by instrument type</div></div></div>' +
-          '<div class="card__body">' + (perf.some(p => p.activities) ? Charts.hbars([
-            { label: 'MoU', value: perf[0].avgProgress === null ? 0 : perf[0].avgProgress, display: perf[0].avgProgress === null ? 'n/a' : perf[0].avgProgress + '%', hint: perf[0].activities + ' activities', color: C.STATUS_COLOR.IN_PROGRESS },
-            { label: 'LoI', value: perf[1].avgProgress === null ? 0 : perf[1].avgProgress, display: perf[1].avgProgress === null ? 'n/a' : perf[1].avgProgress + '%', hint: perf[1].activities + ' activities', color: '#6532c9' }
-          ], { labelWidth: 34, max: 100 }) : Charts.empty('No implementation activities recorded for MoU or LoI instruments')) +
-          '<div class="chart-legend" style="margin-top:14px">' +
-            perf.map(p => '<span class="chart-legend__item">' + (C.AGREEMENT_TYPES[p.type] || {}).label + ': <span class="chart-legend__value">' + p.count + '</span> agreements · <span class="chart-legend__value">' + p.completed + '</span> completed · <span class="chart-legend__value">' + p.overdue + '</span> overdue</span>').join('') +
-          '</div></div></div>' +
-
-        '<div class="card"><div class="card__head"><div class="card__title">Needs attention</div>' +
-          '<div class="card__actions"><button class="btn btn--ghost btn--sm" data-act="goto-register" type="button">Open register ' + C.icon('chevronRight', 12) + '</button></div></div>' +
-          '<div class="card__body card__body--flush" style="padding:4px 16px 8px">' +
-            (attention.length ? '<div class="dlist">' + attention.map(x => {
-              const ag = D.agency(x.collab.AgencyID, ctx);
-              return '<div class="dlist__row"><div class="dlist__main">' +
-                '<div class="dlist__title">' + U.escapeHtml(x.collab.CollaborationTitle) + '</div>' +
-                '<div class="dlist__sub">' + U.escapeHtml((ag ? ag.ShortName : '') + ' · ' + x.health.reason) + '</div>' +
-              '</div><div class="dlist__side">' + Kit.healthInline(x.health) +
-                '<button class="link-btn" data-act="open-collab" data-id="' + U.attr(x.collab.CollaborationID) + '" type="button">Open</button></div></div>';
-            }).join('') + '</div>' : UI.empty({ icon: 'checkCircle', title: 'Nothing flagged', text: 'No collaboration is currently classified as critical, at risk or inactive.' })) +
+      '<div class="card__body card__body--flush">' +
+        '<div class="xtl">' +
+          '<div class="xtl__head"><div class="xtl__head-label">Collaboration / Activity</div>' +
+            '<div class="xtl__months">' + months.map(m =>
+              '<span class="xtl__month" style="left:' + m.left + '%;width:' + m.width + '%">' + U.escapeHtml(m.label) + '</span>').join('') +
+            '<span class="xtl__today-label" style="left:' + todayPct + '%">Today</span>' +
           '</div></div>' +
+          '<div class="xtl__body" style="position:relative">' +
+            '<i class="xtl__today" style="left:calc(232px + (100% - 232px) * ' + (todayPct / 100) + ')"></i>' +
+            body +
+          '</div>' +
+        '</div>' +
+        (rows.length ? '' : UI.empty({ icon: 'gantt', title: 'No scheduled collaborations in this period', text: 'Switch the period, or add planned dates to activities.' })) +
+      '</div>' +
+    '</div>';
+  }
+
+  function actionsCard(state, data) {
+    const items = D.notifications(state.session, data).slice(0, 4);
+    const toneFor = sev => sev === 'danger' ? 'rose' : sev === 'risk' ? 'amber' : 'blue';
+    const today = U.startOfDay(new Date());
+    const body = items.map(n => {
+      const tone = TONES[toneFor(n.severity)] || TONES.blue;
+      const due = U.parseDate(n.date);
+      const overdue = !!due && due < today;
+      const chipTone = overdue ? 'rose' : n.severity === 'risk' ? 'amber' : 'flat';
+      const chipText = overdue ? 'Overdue' : (due ? U.fmtShort(due) : '—');
+      return '<button class="action" type="button" data-act="open-notification" data-id="' + U.attr(n.id) + '" data-route="' + U.attr(n.route) + '">' +
+        '<span class="action__icon" style="background:' + tone.bg + ';color:' + tone.fg + '">' + C.icon(n.icon || 'bell', 16) + '</span>' +
+        '<span class="action__body"><span class="action__title">' + U.escapeHtml(n.title) + '</span>' +
+        '<span class="action__meta">' + U.escapeHtml((n.meta || []).filter(Boolean).slice(0, 2).join(' · ')) + '</span></span>' +
+        '<span class="action__date" data-tone="' + chipTone + '">' + chipText + '</span>' +
+      '</button>';
+    }).join('');
+
+    return '<div class="card actions-card">' +
+      '<div class="card__head"><div class="card__title">Upcoming Actions</div>' +
+        '<div class="card__actions"><button class="btn btn--ghost btn--sm" data-act="goto-notifications" type="button">View all ' + C.icon('chevronRight', 12) + '</button></div>' +
+      '</div>' +
+      '<div class="card__body" style="padding:6px 10px 10px">' +
+        (items.length ? body : UI.empty({ icon: 'checkCircle', title: 'Nothing pending', text: 'No deadlines, expiries or missing reports within the current thresholds.' })) +
+      '</div>' +
+    '</div>';
+  }
+
+  Views.executive = function (state) {
+    const head = roleTitle(state);
+    const filters = execFilters(state);
+    const data = execData(state);
+    const ctx = D.contextData(state.session, data);
+    const k = D.globalKPIs(data);
+    const isAgency = state.session && state.session.role === 'AGENCY_VIEWER';
+    const settings = D.settings(data);
+    const canExport = P.has(state.session, 'export.data');
+
+    const facultyOptions = [{ value: 'ALL', label: 'All Faculties' }].concat((state.data.faculties || [])
+      .filter(f => f.Status !== 'INACTIVE')
+      .map(f => ({ value: f.FacultyID, label: f.FacultyCode + ' — ' + f.FacultyName })));
+
+    const filterRow = '<div class="filter-row">' +
+      '<label class="filter"><span class="filter__label">Programme</span><select data-act="exec-filter" data-name="programme">' +
+        [['ALL', 'All Programmes'], ['TR', 'Türkiye Programme 2026'], ['DEMO', 'Demonstration records']].map(([v, label]) =>
+          '<option value="' + v + '"' + (filters.programme === v ? ' selected' : '') + '>' + U.escapeHtml(label) + '</option>').join('') +
+      '</select></label>' +
+      '<label class="filter"><span class="filter__label">Faculty</span><select data-act="exec-filter" data-name="faculty">' +
+        facultyOptions.map(o => '<option value="' + U.attr(o.value) + '"' + (filters.faculty === o.value ? ' selected' : '') + '>' + U.escapeHtml(o.label) + '</option>').join('') +
+      '</select></label>' +
+      '<label class="filter"><span class="filter__label">Agreement type</span><select data-act="exec-filter" data-name="type">' +
+        [['ALL', 'All Agreement Types'], ['MOU', 'MoU'], ['LOI', 'LoI'], ['EXPLORATORY', 'Exploratory']].map(([v, label]) =>
+          '<option value="' + v + '"' + (filters.type === v ? ' selected' : '') + '>' + U.escapeHtml(label) + '</option>').join('') +
+      '</select></label>' +
+      '<label class="filter"><span class="filter__label">Status</span><select data-act="exec-filter" data-name="status">' +
+        [['ALL', 'All Status']].concat(Object.keys(C.AGREEMENT_STATUS).map(s => [s, C.AGREEMENT_STATUS[s].label])).map(([v, label]) =>
+          '<option value="' + v + '"' + (filters.status === v ? ' selected' : '') + '>' + U.escapeHtml(label) + '</option>').join('') +
+      '</select></label>' +
+      '<button class="filter-reset" data-act="exec-reset" type="button">' + C.icon('refresh', 15) + ' Reset</button>' +
+    '</div>';
+
+    const kpiRow = '<section class="kpi-row" aria-label="Agreement indicators">' +
+      kpiCard({ label: 'Partner Institutions', value: k.agencies, icon: 'building', tone: 'blue', note: k.agencies + ' registered',
+        delta: recentDelta(data, 'agencies'), drill: { kind: 'agency', key: 'agencies' } }) +
+      kpiCard({ label: 'Verified MoUs', value: k.verifiedMoU, icon: 'file', tone: 'violet', note: k.reportedMoU + ' reported, unverified',
+        delta: null, drill: { kind: 'collab', key: 'verifiedMoU' } }) +
+      kpiCard({ label: 'Verified LoIs', value: k.verifiedLoI, icon: 'layers', tone: 'indigo', note: k.reportedLoI + ' reported, unverified',
+        delta: null, drill: { kind: 'collab', key: 'verifiedLoI' } }) +
+      kpiCard({ label: 'Awaiting Verification', value: k.awaitingVerification, icon: 'shield', tone: 'amber', note: 'To be checked by PPS',
+        delta: recentDelta(data, 'awaitingVerification'), drill: { kind: 'collab', key: 'awaitingVerification' } }) +
+      kpiCard({ label: 'Exploratory', value: k.exploratory, icon: 'target', tone: 'purple', note: 'Not counted as signed',
+        delta: null, drill: { kind: 'collab', key: 'exploratory' } }) +
+      kpiCard({ label: 'No Implementation', value: k.withoutImplementation, icon: 'alert', tone: 'rose', note: 'Signed, no activities',
+        delta: null, drill: { kind: 'collab', key: 'withoutImplementation' } }) +
+    '</section>';
+
+    const strip = [
+      { label: 'Ongoing', value: k.ongoing, key: 'ongoing', kind: 'activity' },
+      { label: 'Completed', value: k.completed, key: 'completed', kind: 'activity' },
+      { label: 'Overdue', value: k.overdue, key: 'overdue', kind: 'activity', tone: 'danger' },
+      { label: 'No PIC', value: k.withoutPic, key: 'withoutPic', kind: 'activity', tone: 'warn' },
+      { label: 'No timeline', value: k.withoutTimeline, key: 'withoutTimeline', kind: 'activity' },
+      { label: 'Outdated reports', value: k.outdatedReports, key: 'outdatedReports', kind: 'activity', tone: 'warn' },
+      { label: 'Completion', value: k.completionRate === null ? '—' : k.completionRate + '%', key: 'withProgress', kind: 'activity' },
+      { label: 'Reporting', value: k.reportingCompliance === null ? '—' : k.reportingCompliance + '%', key: 'outdatedReports', kind: 'activity' }
+    ].map(item => '<button class="ops-item' + (item.tone ? ' is-' + item.tone : '') + '" type="button" data-act="drill" data-kind="' + item.kind + '" data-key="' + item.key + '" data-label="' + U.attr(item.label) + '">' +
+      '<span class="ops-item__label">' + U.escapeHtml(item.label) + '</span><span class="ops-item__value">' + U.escapeHtml(String(item.value)) + '</span></button>').join('');
+
+    return '<div class="page page--exec">' +
+      '<div class="page__head page__head--exec">' +
+        '<div><h1 class="page__title">' + U.escapeHtml(head.title) + '</h1>' +
+          '<p class="page__sub page__sub--lead">' + U.escapeHtml(C.APP.institution) + ' · Strategic Collaboration Command Centre (SCCC)</p>' +
+          '<p class="page__sub">' + U.escapeHtml(head.sub) + '</p></div>' +
+        '<div class="page__actions">' +
+          '<button class="btn" data-act="refresh" type="button">' + C.icon('refresh', 15) + ' Refresh</button>' +
+          (canExport ? '<button class="btn btn--primary" data-act="export-executive" type="button">' + C.icon('download', 15) + ' Export</button>' : '') +
+        '</div>' +
+      '</div>' +
+      (state.source === 'demo' ? '<div class="demo-banner">' + C.icon('info', 15) +
+        '<span><strong>Demonstration data.</strong> Records marked <span class="badge badge--demo">DEMO</span> are fictional; the Türkiye 2026 records are seeded from the JAPSU report.</span>' +
+        '<button class="link-btn" data-act="goto-settings" type="button">Data settings</button></div>' : '') +
+      filterRow +
+      kpiRow +
+      '<div class="ops-strip">' + strip + '</div>' +
+      '<div class="exec-grid">' +
+        '<div class="exec-span-4">' + healthCard(state, data, k) + '</div>' +
+        '<div class="exec-span-5">' + deliveryCard(data) + '</div>' +
+        '<div class="exec-span-3">' + countryCard(data) + '</div>' +
+      '</div>' +
+      '<div class="exec-grid">' +
+        '<div class="exec-span-8">' + execTimeline(state, data) + '</div>' +
+        '<div class="exec-span-4">' + actionsCard(state, data) + '</div>' +
       '</div>' +
     '</div>';
   };
@@ -217,8 +473,8 @@
 
     return '<div class="page">' +
       pageHead({
-        title: 'MoU & LoI Register',
-        sub: filtered.total + ' collaboration(s) in your scope · agreement verification, implementation and reporting in one register.',
+        title: 'Collaborations',
+        sub: 'MoU and LoI register · ' + filtered.total + ' record(s) in your scope with verification, implementation and reporting in one place.',
         actions: actions
       }) +
       demoBanner(state) +

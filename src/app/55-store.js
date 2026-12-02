@@ -257,6 +257,12 @@
       return res;
     },
 
+    async saveFaculty(record) {
+      const res = await adapter.saveFaculty(this.state.session, record);
+      await this.load({ silent: true });
+      return res;
+    },
+
     async saveSettings(patch) {
       const res = await adapter.saveSettings(this.state.session, patch);
       await this.load({ silent: true });

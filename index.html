@@ -1253,6 +1253,10 @@ html[data-theme="dark"] .agency-cell__logo { color: var(--brand); }
 }
 
 /* ---------------------------------------------------------------- print */
+html[data-theme="dark"] .btn--primary { background: #8ea6d8; border-color: #8ea6d8; color: #0b1222; }
+html[data-theme="dark"] .btn--primary:hover { background: #a9bfe8; border-color: #a9bfe8; color: #0b1222; }
+html[data-theme="dark"] .xtl__today-label { color: #0b1222; }
+
 @media print {
   :root { --bg: #fff; --surface: #fff; --border: #d8dee7; }
   .sidebar, .topbar, .page__actions, .toolbar, .seg, .toast-wrap, .demo-banner, .overlay, .modal { display: none !important; }
@@ -1270,6 +1274,525 @@ html[data-theme="dark"] .agency-cell__logo { color: var(--brand); }
 /* motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+/* ==========================================================================
+   DESIGN REFRESH v3 — UniSZA navy / gold executive system
+   Appended after the base system so it can evolve the look without touching
+   behaviour. All component contracts (class names) stay identical.
+   ========================================================================== */
+
+:root {
+  --font-ui: "SF Pro Rounded", ui-rounded, -apple-system, BlinkMacSystemFont,
+    "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --bg: #f4f6fb;
+  --bg-soft: #eaf1fb;
+  --surface: #ffffff;
+  --surface-2: #f8fafd;
+  --surface-3: #f1f5fb;
+  --surface-hover: #f7f9fd;
+  --border: #e7edf6;
+  --border-strong: #d6dfec;
+
+  --text: #0f1b33;
+  --text-2: #33445f;
+  --muted: #6b7a93;
+  --faint: #93a1b7;
+
+  --brand: #1b2a4e;
+  --brand-2: #2a3f6e;
+  --brand-ink: #101a30;
+  --brand-tint: #e9eefb;
+  --brand-tint-2: #d9e4f9;
+
+  --gold: #b8892d;
+  --gold-tint: #fbf3df;
+
+  --sidebar-w: 252px;
+  --sidebar-w-collapsed: 82px;
+  --sidebar-bg: #182444;
+  --sidebar-bg-2: #111a31;
+  --sidebar-text: #b9c6df;
+  --sidebar-muted: #7b8bad;
+  --sidebar-active: #2b3c66;
+
+  --st-notstarted: #8da0ba;
+  --st-notstarted-bg: #eef2f8;
+  --st-progress: #2563eb;
+  --st-progress-bg: #e7effd;
+  --st-completed: #16a34a;
+  --st-completed-bg: #e7f6ee;
+  --st-risk: #b45309;
+  --st-risk-bg: #fdf1dd;
+  --st-overdue: #dc2626;
+  --st-overdue-bg: #fdeaea;
+  --st-hold: #7c3aed;
+  --st-hold-bg: #f2ecfe;
+
+  --r-xl: 22px;
+  --r-lg: 18px;
+  --r-md: 12px;
+  --r-sm: 9px;
+
+  --shadow-sm: 0 1px 2px rgba(15, 27, 51, 0.04), 0 12px 28px -24px rgba(15, 27, 51, 0.45);
+  --shadow-md: 0 18px 44px -30px rgba(15, 27, 51, 0.55);
+  --shadow-lg: 0 32px 80px -40px rgba(15, 27, 51, 0.6);
+}
+
+html[data-theme="dark"] {
+  --bg: #0b1222;
+  --bg-soft: #0f1a2e;
+  --surface: #121c30;
+  --surface-2: #152136;
+  --surface-3: #19273f;
+  --surface-hover: #1a2944;
+  --border: #22314d;
+  --border-strong: #2d3f60;
+  --text: #eaf0fa;
+  --text-2: #c3cfe3;
+  --muted: #93a3bd;
+  --faint: #7587a5;
+  --brand: #8ea6d8;
+  --brand-2: #a9bfe8;
+  --brand-ink: #dfe8fb;
+  --brand-tint: #1b2743;
+  --brand-tint-2: #223150;
+  --sidebar-bg: #0d1527;
+  --sidebar-bg-2: #0a1120;
+  --sidebar-active: #23304f;
+}
+
+body { font-size: 13.5px; }
+
+/* ------------------------------------------------------------------ shell */
+.app, .app.is-collapsed { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
+.app.is-collapsed { grid-template-columns: var(--sidebar-w-collapsed) minmax(0, 1fr); }
+
+.main {
+  background:
+    radial-gradient(1100px 380px at 82% -8%, #e6eefc 0%, rgba(244, 246, 251, 0) 68%),
+    var(--bg);
+}
+html[data-theme="dark"] .main {
+  background: radial-gradient(900px 340px at 82% -8%, #12213a 0%, rgba(11, 18, 34, 0) 70%), var(--bg);
+}
+
+/* ---------------------------------------------------------------- sidebar */
+.sidebar {
+  background: linear-gradient(180deg, var(--sidebar-bg) 0%, var(--sidebar-bg-2) 100%);
+  border-right: 0;
+  color: var(--sidebar-text);
+  padding: 20px 14px 0;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.sidebar__brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 14px; }
+.brand-crest { width: 40px; height: 40px; color: #d8b45a; flex: 0 0 auto; }
+.brand-crest svg { width: 100%; height: 100%; }
+.brand-wordmark { min-width: 0; }
+.brand-wordmark strong { display: block; color: #fff; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
+.brand-wordmark span { display: block; color: var(--sidebar-muted); font-size: 7.5px; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 3px; line-height: 1.35; white-space: normal; max-width: 150px; }
+
+.brand-product { padding: 12px 6px 16px; margin-bottom: 4px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.brand-product__name { color: #fff; font-size: 21px; font-weight: 700; letter-spacing: 0.03em; line-height: 1; }
+.brand-product__sub { color: var(--sidebar-muted); font-size: 10.5px; line-height: 1.5; margin-top: 6px; }
+
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav-group { padding: 6px 0; }
+.nav-group + .nav-group { border-top: 1px solid rgba(255, 255, 255, 0.07); margin-top: 6px; padding-top: 12px; }
+.nav-group__label { color: #71829f; font-size: 10px; letter-spacing: 0.12em; padding: 4px 10px 8px; font-weight: 600; }
+
+.nav-item {
+  color: var(--sidebar-text);
+  border-radius: 11px;
+  padding: 10px 11px;
+  font-size: 13px;
+  font-weight: 500;
+  gap: 10px;
+}
+.nav-item:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.nav-item svg { width: 18px; height: 18px; opacity: 0.9; }
+.nav-item.is-active {
+  background: linear-gradient(180deg, #34486f 0%, var(--sidebar-active) 100%);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 18px -12px rgba(0, 0, 0, 0.8);
+}
+.nav-item.is-active::before { display: none; }
+.nav-item.is-active svg { opacity: 1; }
+.nav-item__count { background: rgba(255, 255, 255, 0.16); color: #fff; }
+
+.sidebar__art {
+  position: absolute; left: -10px; right: -10px; bottom: 66px;
+  color: #93a8cf; opacity: 0.22; pointer-events: none;
+}
+.sidebar__art svg { width: 100%; height: auto; }
+
+.sidebar__footer { border-top: 1px solid rgba(255, 255, 255, 0.08); padding: 12px 0 14px; }
+.sync-card { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 11px; }
+.sync-card__row { color: var(--sidebar-muted); }
+.sync-card__time { color: #6f80a6; }
+
+.app.is-collapsed .sidebar { padding-inline: 12px; }
+.app.is-collapsed .brand-wordmark,
+.app.is-collapsed .brand-product,
+.app.is-collapsed .sidebar__art { display: none; }
+.app.is-collapsed .sidebar__brand { justify-content: center; padding-inline: 0; }
+
+/* ------------------------------------------------------------------ topbar */
+.topbar {
+  height: 76px;
+  padding: 0 28px;
+  gap: 12px;
+  background: transparent;
+  border-bottom: 0;
+  backdrop-filter: none;
+}
+.topbar__menu { display: none; }
+.topbar__search { margin-left: auto; width: min(420px, 36vw); }
+.topbar__right { margin-left: 12px; }
+.topbar__search input,
+.topbar__search input:focus {
+  height: 44px;
+  border-radius: 12px;
+  background: var(--surface);
+  border-color: var(--border);
+  padding-left: 40px;
+  font-size: 12.5px;
+  box-shadow: var(--shadow-sm);
+}
+.topbar__search input:focus { border-color: #b9cdf1; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.08); }
+.topbar__search svg { top: 14px; left: 14px; width: 17px; height: 17px; }
+.topbar__search kbd { top: 13px; right: 12px; }
+.topbar__right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+.icon-btn {
+  width: 42px; height: 42px;
+  border-radius: 12px;
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.icon-btn:hover { background: var(--surface); border-color: #c9d8ef; color: var(--brand); }
+
+.role-switch {
+  height: 46px;
+  border-radius: 13px;
+  background: var(--surface);
+  border-color: var(--border);
+  padding: 0 10px 0 6px;
+  max-width: 250px;
+  box-shadow: var(--shadow-sm);
+}
+.role-switch .avatar { width: 32px; height: 32px; font-size: 11px; }
+.role-switch__name { font-size: 12px; }
+.role-switch__role { font-size: 9px; }
+
+/* -------------------------------------------------------------------- page */
+.page { padding: 4px 28px 52px; max-width: 1640px; }
+.page__head { margin-bottom: 16px; align-items: flex-start; }
+.page__head--exec { margin: 2px 0 16px; }
+.page__title { font-size: 26px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; }
+.page__sub { font-size: 12.5px; margin-top: 3px; color: var(--muted); }
+.page__sub--lead { color: var(--text-2); font-weight: 600; margin-top: 6px; }
+.page__actions .btn { height: 40px; padding: 0 15px; border-radius: 11px; }
+
+/* ------------------------------------------------------------ filter row */
+.filter-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.filter {
+  display: flex; align-items: center;
+  height: 42px; padding: 0 6px 0 13px;
+  max-width: 230px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+}
+.filter__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.filter select {
+  border: 0; background: transparent; height: 100%;
+  font-size: 12.5px; font-weight: 600; color: var(--text-2);
+  padding: 0 24px 0 0;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7a93' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 4px center;
+  cursor: pointer;
+  max-width: 200px;
+  text-overflow: ellipsis;
+}
+.filter select:focus { outline: none; box-shadow: none; }
+.filter-reset {
+  margin-left: auto;
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 38px; padding: 0 10px;
+  border: 0; background: none; border-radius: 9px;
+  color: #2563eb; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.filter-reset:hover { background: rgba(37, 99, 235, 0.07); }
+
+/* ---------------------------------------------------------------- KPI row */
+.kpi-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.kpi-card {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 0 11px;
+  align-items: start;
+  padding: 15px 14px 13px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 160ms var(--ease), box-shadow 160ms var(--ease), border-color 160ms var(--ease);
+}
+.kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: #dbe6f7; }
+.kpi-card:active { transform: translateY(0); }
+.kpi-card__icon { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: 0 0 auto; }
+.kpi-card__text { min-width: 0; display: block; }
+.kpi-card__label {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; font-size: 12px; font-weight: 600; color: var(--text-2);
+  line-height: 1.3; min-height: 31px;
+}
+.kpi-card__value { display: flex; align-items: baseline; gap: 8px; font-size: 28px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.1; margin-top: 4px; color: var(--text); }
+.kpi-card__note { display: block; font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+.kpi-delta { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: 0; }
+.kpi-delta.is-up { color: #16a34a; }
+.kpi-delta.is-down { color: #dc2626; }
+.kpi-delta.is-flat { color: var(--faint); font-weight: 600; }
+
+/* --------------------------------------------------------------- op strip */
+.ops-strip {
+  display: flex; align-items: stretch;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 5px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+}
+.ops-item {
+  flex: 1 1 0; min-width: 108px;
+  display: flex; flex-direction: column; gap: 1px;
+  padding: 8px 12px;
+  border: 0; background: none; border-radius: 10px;
+  text-align: left; cursor: pointer;
+}
+.ops-item + .ops-item { border-left: 1px solid var(--border); }
+.ops-item:hover { background: var(--surface-3); }
+.ops-item__label { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.ops-item__value { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+.ops-item.is-danger .ops-item__value { color: #dc2626; }
+.ops-item.is-warn .ops-item__value { color: #b45309; }
+
+/* ------------------------------------------------------------------- grid */
+.exec-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; align-items: stretch; }
+.exec-span-3 { grid-column: span 3; }
+.exec-span-4 { grid-column: span 4; }
+.exec-span-5 { grid-column: span 5; }
+.exec-span-8 { grid-column: span 8; }
+.exec-grid > div { min-width: 0; display: flex; }
+.exec-grid > div > .card { flex: 1 1 auto; }
+
+/* ------------------------------------------------------------------ cards */
+.card { border-radius: 16px; border-color: var(--border); box-shadow: var(--shadow-sm); }
+.card__head { padding: 15px 18px; border-bottom: 1px solid var(--border); }
+.card__title { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+.card__sub { font-size: 11px; margin-top: 2px; }
+.card__body { padding: 18px; }
+.card__body--flush { padding: 0; }
+.hint-dot { color: var(--faint); display: inline-flex; cursor: help; }
+
+/* ---------------------------------------------------------------- health */
+.health-card__body { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; }
+.health-card__body .donut-wrap { flex: 0 0 auto; }
+.health-legend { flex: 1 1 auto; min-width: 0; display: grid; gap: 10px; }
+.health-legend__row { display: grid; grid-template-columns: 9px minmax(0, 1fr) 34px 20px; align-items: center; gap: 7px; font-size: 11px; }
+.health-legend__swatch { width: 9px; height: 9px; border-radius: 50%; }
+.health-legend__label { color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+.health-legend__pct { color: var(--faint); font-size: 10.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.health-legend__count { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------------------- delivery */
+.delivery { display: grid; gap: 12px; padding: 2px 0 4px; }
+.delivery__row { display: grid; grid-template-columns: 46px minmax(0, 1fr) 28px; align-items: center; gap: 10px; }
+.delivery__code { font-size: 11px; font-weight: 600; color: var(--text-2); }
+.delivery__track { display: flex; gap: 2px; height: 20px; border-radius: 6px; background: var(--surface-3); overflow: hidden; min-width: 8%; }
+.delivery__seg { display: block; height: 100%; }
+.delivery__seg[data-tone="done"] { background: #22a06b; }
+.delivery__seg[data-tone="live"] { background: #3b82f6; }
+.delivery__seg[data-tone="late"] { background: #ef4444; }
+.delivery__total { font-size: 11.5px; font-weight: 700; color: var(--text-2); text-align: right; }
+.delivery__legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; font-size: 10.5px; color: var(--muted); }
+.delivery__legend span { display: inline-flex; align-items: center; gap: 6px; }
+.delivery__legend i { width: 9px; height: 9px; border-radius: 2.5px; display: inline-block; }
+.delivery__legend i[data-tone="done"] { background: #22a06b; }
+.delivery__legend i[data-tone="live"] { background: #3b82f6; }
+.delivery__legend i[data-tone="late"] { background: #ef4444; }
+
+/* --------------------------------------------------------------- country */
+.country-card__body { position: relative; padding: 12px 16px 16px; }
+.country__list { display: grid; gap: 3px; position: relative; z-index: 1; }
+.country__row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 56px 20px; align-items: center; gap: 8px; padding: 6px 0; }
+.country__flag { font-size: 15px; line-height: 1; }
+.country__name { font-size: 11.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.country__bar { height: 5px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.country__bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #3b82f6, #22a06b); }
+.country__count { font-size: 11.5px; font-weight: 700; text-align: right; color: var(--text-2); }
+.country__art { position: absolute; right: -14px; bottom: -6px; width: 116px; color: #b9c8e2; opacity: 0.32; pointer-events: none; }
+.country__globe { width: 100%; height: auto; }
+
+/* ---------------------------------------------------------------- timeline */
+.xtl { position: relative; }
+.xtl__head { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: center; border-bottom: 1px solid var(--border); }
+.xtl__head-label { padding: 11px 16px; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 700; }
+.xtl__months { position: relative; height: 48px; }
+.xtl__month { position: absolute; top: 22px; height: 16px; padding-left: 9px; border-left: 1px solid var(--border); font-size: 10.5px; font-weight: 600; color: var(--text-2); white-space: nowrap; overflow: hidden; }
+.xtl__today-label { position: absolute; top: 2px; transform: translateX(-50%); background: var(--brand); color: #fff; font-size: 8.5px; font-weight: 700; padding: 2px 6px; border-radius: 5px; z-index: 3; height: auto; border: 0; white-space: nowrap; }
+.xtl__row { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: center; min-height: 46px; border-bottom: 1px solid var(--border); }
+.xtl__row:last-child { border-bottom: 0; }
+.xtl__label { padding: 8px 14px; display: flex; align-items: center; gap: 7px; min-width: 0; }
+.xtl__name { font-size: 11px; font-weight: 600; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xtl__track { position: relative; min-height: 46px; }
+.xtl__grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border); }
+.xtl__bar {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  height: 22px; border-radius: 7px; min-width: 34px;
+  background: #22a06b; box-shadow: 0 6px 14px -10px rgba(15, 27, 51, 0.6);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: filter 140ms var(--ease);
+}
+.xtl__bar:hover { filter: brightness(1.05); }
+.xtl__bar[data-status="IN_PROGRESS"] { background: #3b82f6; }
+.xtl__bar[data-status="AT_RISK"] { background: #f5a623; }
+.xtl__bar[data-status="OVERDUE"] { background: #ef4444; }
+.xtl__bar[data-status="ON_HOLD"] { background: #8b5cf6; }
+.xtl__bar[data-status="NOT_STARTED"] { background: #cbd5e1; }
+.xtl__bar-label { font-size: 9.5px; font-weight: 700; color: #fff; letter-spacing: 0.01em; padding: 0 6px; white-space: nowrap; }
+.xtl__bar[data-status="NOT_STARTED"] .xtl__bar-label { color: #475569; }
+.xtl__today { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--brand); opacity: 0.35; z-index: 1; }
+.seg--sm button { height: 26px; font-size: 11px; padding: 0 9px; }
+
+/* ------------------------------------------------------------ actions list */
+.actions-card .card__body { padding: 6px 10px 10px; }
+.action { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 9px 8px; border: 0; background: none; border-radius: 10px; text-align: left; cursor: pointer; }
+.action:hover { background: var(--surface-3); }
+.action + .action { margin-top: 2px; }
+.action__icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; }
+.action__title { display: block; font-size: 11.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.action__meta { display: block; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.action__date { font-size: 10px; font-weight: 700; padding: 4px 8px; border-radius: 7px; background: var(--surface-3); color: var(--text-2); white-space: nowrap; }
+.action__date[data-tone="rose"] { background: var(--st-overdue-bg); color: var(--st-overdue); }
+.action__date[data-tone="amber"] { background: var(--st-risk-bg); color: var(--st-risk); }
+
+/* -------------------------------------------------------------- vocabulary */
+.vocab-list { display: grid; gap: 14px; }
+.vocab { display: grid; gap: 6px; }
+.vocab__label { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--faint); font-weight: 700; }
+.vocab__values { display: flex; flex-wrap: wrap; gap: 5px; }
+
+/* ------------------------------------------------------------- components */
+.btn { border-radius: 10px; font-weight: 600; }
+.btn--primary { background: var(--brand); border-color: var(--brand); }
+.btn--primary:hover { background: var(--brand-ink); border-color: var(--brand-ink); }
+.seg { border-radius: 11px; }
+.seg button { border-radius: 8px; }
+
+.badge { border-radius: 7px; height: 21px; font-weight: 600; }
+.badge--demo { border-radius: 6px; }
+
+.rtable thead th { background: var(--surface-2); color: #8494ab; font-size: 9.5px; letter-spacing: 0.08em; padding: 10px 14px; }
+.rtable tbody td { padding: 12px 14px; }
+.register { border-radius: 16px; }
+.toolbar { border-radius: 14px; }
+.module, .demo-banner { border-radius: 12px; }
+
+.modal { border-radius: 20px; }
+.modal__head { padding: 18px 22px; }
+.modal__body { padding: 20px 22px; }
+.modal__foot { padding: 14px 22px; }
+
+.detail-head { border-radius: 16px; }
+.tabs { gap: 4px; }
+.tab { border-radius: 8px 8px 0 0; }
+
+/* Compact tables inside analytics cards */
+.report-grid .rtable thead th { padding: 9px 10px; font-size: 9px; letter-spacing: 0.06em; }
+.report-grid .rtable tbody td { padding: 9px 10px; }
+.report-grid .rtable .badge { height: 19px; font-size: 9.5px; }
+
+/* Grid items must be allowed to shrink; wide tables scroll inside their card. */
+.report-grid > *, .dash-grid > *, .exec-grid > * { min-width: 0; }
+.report-grid .card, .dash-grid .card { min-width: 0; overflow: hidden; }
+.report-grid .card__body--flush { overflow-x: auto; }
+
+/* ------------------------------------------------------------- responsive */
+@media (max-width: 1320px) {
+  .kpi-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .exec-span-4, .exec-span-5, .exec-span-8 { grid-column: span 12; }
+  .exec-span-3 { grid-column: span 12; }
+  .health-card__body { justify-content: center; }
+  .health-legend { max-width: 320px; }
+}
+
+@media (max-width: 1080px) {
+  .topbar__search { width: min(320px, 34vw); }
+  .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .country__art { display: none; }
+}
+
+@media (max-width: 900px) {
+  .app, .app.is-collapsed { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { position: fixed; inset: 0 auto 0 0; width: 268px; transform: translateX(-100%); transition: transform var(--t); box-shadow: var(--shadow-lg); }
+  .app.is-nav-open .sidebar { transform: translateX(0); }
+  .app.is-collapsed .brand-wordmark, .app.is-collapsed .brand-product { display: block; }
+  .app.is-collapsed .nav-item { justify-content: flex-start; padding: 10px 11px; }
+  .nav-scrim { display: block; }
+  .topbar { padding: 0 16px; height: 68px; }
+  .topbar__menu { display: grid; }
+  .topbar__collapse { display: none !important; }
+  .topbar__search { width: 100%; }
+  .topbar__search kbd { display: none; }
+  .role-switch__meta { display: none; }
+  .page { padding: 2px 16px 44px; }
+  .page__title { font-size: 22px; }
+  .exec-grid { gap: 12px; }
+  .filter-row { gap: 8px; }
+  .filter { flex: 1 1 45%; min-width: 0; }
+  .filter select { width: 100%; }
+  .filter-reset { margin-left: 0; }
+  .ops-strip { gap: 0; }
+  .ops-item { min-width: 120px; }
+}
+
+@media (max-width: 640px) {
+  .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpi-card { padding: 12px; grid-template-columns: 34px minmax(0, 1fr); gap: 0 9px; }
+  .kpi-card__icon { width: 34px; height: 34px; border-radius: 10px; }
+  .kpi-card__value { font-size: 24px; }
+  .kpi-card__label { font-size: 11px; }
+  .health-card__body { flex-direction: column; }
+  .health-legend { width: 100%; max-width: none; }
+  .xtl__head, .xtl__row { grid-template-columns: 140px minmax(0, 1fr); }
+  .xtl__head-label { padding: 10px; }
+  .xtl__name { font-size: 10px; }
+  .xd, .xtl__label { padding: 8px 10px; }
+  .detail-head { padding: 14px; }
+  .page__actions { width: 100%; }
+  .page__actions .btn { flex: 1 1 auto; }
+}
+
+html[data-theme="dark"] .btn--primary { background: #8ea6d8; border-color: #8ea6d8; color: #0b1222; }
+html[data-theme="dark"] .btn--primary:hover { background: #a9bfe8; border-color: #a9bfe8; color: #0b1222; }
+html[data-theme="dark"] .xtl__today-label { color: #0b1222; }
+
+@media print {
+  .filter-row, .ops-strip, .page__actions, .xtl__tabs { display: none !important; }
+  .kpi-row { grid-template-columns: repeat(3, 1fr); }
+  .exec-grid { display: block; }
+  .exec-grid > div { margin-bottom: 10px; }
 }
 
   </style>
@@ -1365,8 +1888,8 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
     return d;
   };
 
-  U.MONTHS_SHORT = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogos', 'Sep', 'Okt', 'Nov', 'Dis'];
-  U.MONTHS_LONG = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+  U.MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  U.MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   U.DAYS_SHORT = ['Ahd', 'Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab'];
 
   U.fmtDate = function (value, opts) {
@@ -1754,44 +2277,42 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
     {
       group: 'Command Centre',
       items: [
-        { id: 'executive', label: 'Executive Dashboard', icon: 'grid', route: '#/executive', cap: 'analytics.view' },
-        { id: 'register', label: 'MoU & LoI Register', icon: 'file', route: '#/register', cap: 'collab.view' },
+        { id: 'executive', label: 'Executive Dashboard', icon: 'home', route: '#/executive', cap: 'analytics.view' },
+        { id: 'register', label: 'Collaborations', icon: 'layers', route: '#/register', cap: 'collab.view' },
+        { id: 'agencies', label: 'Agencies / Partners', icon: 'building', route: '#/agencies', cap: 'agency.view' },
         { id: 'activities', label: 'Activities', icon: 'activity', route: '#/activities', cap: 'activity.view' },
-        { id: 'timeline', label: 'Timeline', icon: 'calendar', route: '#/timeline', cap: 'collab.view' }
-      ]
-    },
-    {
-      group: 'Institution',
-      items: [
-        { id: 'agencies', label: 'Agencies', icon: 'building', route: '#/agencies', cap: 'agency.view' },
-        { id: 'reports', label: 'Reports & Analytics', icon: 'chart', route: '#/reports', cap: 'analytics.view' }
+        { id: 'timeline', label: 'Timeline & Gantt', icon: 'calendar', route: '#/timeline', cap: 'collab.view' },
+        { id: 'reports', label: 'Reports & Analytics', icon: 'chart', route: '#/reports', cap: 'analytics.view' },
+        { id: 'notifications', label: 'Notifications', icon: 'bell', route: '#/notifications', cap: 'collab.view', badge: 'notifications' }
       ]
     },
     {
       group: 'Administration',
       items: [
-        { id: 'notifications', label: 'Notifications', icon: 'bell', route: '#/notifications', cap: 'collab.view', badge: 'notifications' },
-        { id: 'users', label: 'User Management', icon: 'users', route: '#/users', cap: 'user.manage' },
-        { id: 'settings', label: 'Settings', icon: 'settings', route: '#/settings', cap: 'settings.manage' }
+        { id: 'users', label: 'Users & Roles', icon: 'users', route: '#/users', cap: 'user.manage' },
+        { id: 'masterdata', label: 'Master Data', icon: 'database', route: '#/masterdata', cap: 'agency.manage' },
+        { id: 'settings', label: 'Settings', icon: 'settings', route: '#/settings', cap: 'settings.manage' },
+        { id: 'audit', label: 'Audit Logs', icon: 'clock', route: '#/audit', cap: 'audit.view' }
       ]
     }
   ];
 
-  C.CHART_COLORS = ['#0e6e5b', '#1d4ed8', '#7c3aed', '#b45309', '#0f766e', '#9d174d', '#4d7c0f', '#155e75', '#9333ea', '#b91c1c'];
+  C.CHART_COLORS = ['#2563eb', '#22a06b', '#8b5cf6', '#f59e0b', '#0ea5e9', '#ec4899', '#14b8a6', '#6366f1', '#ef4444', '#64748b'];
 
   C.STATUS_COLOR = {
-    NOT_STARTED: '#7c8a9c',
-    IN_PROGRESS: '#1d4ed8',
-    AT_RISK: '#b45309',
-    OVERDUE: '#b42318',
-    ON_HOLD: '#6532c9',
-    COMPLETED: '#157f4a',
-    CANCELLED: '#8d9aab'
+    NOT_STARTED: '#94a3b8',
+    IN_PROGRESS: '#3b82f6',
+    AT_RISK: '#f59e0b',
+    OVERDUE: '#ef4444',
+    ON_HOLD: '#8b5cf6',
+    COMPLETED: '#22a06b',
+    CANCELLED: '#cbd5e1'
   };
 
   /* Inline SVG icon set — 24×24, 1.8 stroke, currentColor. */
   const ICONS = {
     grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
     building: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 21v-4h6v4M8 7h.01M12 7h.01M16 7h.01M8 11h.01M12 11h.01M16 11h.01"/>',
     file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
     activity: '<path d="M3 12h4l2.5-7 4 14L16 12h5"/>',
@@ -3459,6 +3980,43 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
     return Promise.resolve({ ok: true, removedAssignments: removedAssignments, revision: state.revision, updatedAt: state.updatedAt });
   };
 
+  Demo.saveFaculty = function (session, input) {
+    requireSession(session, 'agency.manage');
+    const state = ensure();
+    const code = String(input.FacultyCode || '').trim().toUpperCase();
+    if (!code) fail('Faculty code is required.', 'VALIDATION');
+    if (!String(input.FacultyName || '').trim()) fail('Faculty name is required.', 'VALIDATION');
+
+    const existing = input.FacultyID ? state.faculties.find(f => f.FacultyID === input.FacultyID) : null;
+    if (input.FacultyID && !existing) fail('Faculty not found.', 'NOT_FOUND');
+    const duplicate = state.faculties.find(f => f.FacultyCode && f.FacultyCode.toUpperCase() === code && (!existing || f.FacultyID !== existing.FacultyID));
+    if (duplicate) fail('That faculty code is already in use.', 'VALIDATION');
+
+    const record = {
+      FacultyID: existing ? existing.FacultyID : 'FAC-' + code.replace(/[^A-Z0-9]+/g, '-'),
+      FacultyCode: code,
+      FacultyName: String(input.FacultyName).trim(),
+      ContactEmail: input.ContactEmail ? String(input.ContactEmail).trim().toLowerCase() : null,
+      Status: input.Status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE'
+    };
+
+    if (existing) {
+      state.faculties = state.faculties.map(f => f.FacultyID === record.FacultyID ? record : f);
+    } else {
+      state.faculties.push(record);
+    }
+    bump(state, {
+      session,
+      entry: {
+        Action: existing ? 'FACULTY_UPDATE' : 'FACULTY_CREATE',
+        EntityType: 'FACULTY', EntityID: record.FacultyID,
+        PreviousValue: existing ? JSON.stringify({ code: existing.FacultyCode, name: existing.FacultyName }) : null,
+        NewValue: JSON.stringify({ code: record.FacultyCode, name: record.FacultyName, status: record.Status })
+      }
+    });
+    return Promise.resolve({ record: clone(record), revision: state.revision, updatedAt: state.updatedAt });
+  };
+
   /* ------------------------------------------------------------ settings */
   Demo.saveSettings = function (session, patch) {
     requireSession(session, 'settings.manage');
@@ -3478,7 +4036,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
   /* Normalise the public contract: every method resolves or rejects, never throws
      synchronously, so UI code can rely on a single error path. */
   ['saveAgency', 'archiveAgency', 'saveCollaboration', 'saveActivity', 'deleteActivity',
-    'saveMilestone', 'deleteMilestone', 'saveDocument', 'submitReport', 'saveUser',
+    'saveMilestone', 'deleteMilestone', 'saveDocument', 'submitReport', 'saveUser', 'saveFaculty', 'deleteUser',
     'saveSettings', 'setDemoOverlay', 'reset'].forEach(function (name) {
     var fn = Demo[name];
     Demo[name] = function () {
@@ -3568,6 +4126,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
   Gas.submitReport = function (session, payload) { return call('apiSubmitReport', payload); };
   Gas.saveUser = function (session, record) { return call('apiSaveUser', record); };
   Gas.deleteUser = function (session, id) { return call('apiDeleteUser', id); };
+  Gas.saveFaculty = function (session, record) { return call('apiSaveFaculty', record); };
   Gas.saveSettings = function (session, patch) { return call('apiSaveSettings', patch); };
   Gas.setDemoOverlay = function () { return Promise.resolve({ demoOverlay: false }); };
 
@@ -3613,7 +4172,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
     const data = (items || []).filter(d => d.value > 0);
     if (!data.length) return Charts.empty(options.emptyText || 'No data to display');
     const total = U.sum(data, d => d.value);
-    const size = 168;
+    const size = options.size || 168;
     const stroke = options.stroke || 18;
     const r = (size - stroke) / 2;
     const cx = size / 2; const cy = size / 2;
@@ -3635,17 +4194,18 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
     const centerValue = options.centerValue !== undefined ? options.centerValue : total;
     const centerLabel = options.centerLabel || 'Total';
 
+    const legend = options.legend === false ? '' : '<div class="chart-legend">' + data.map((d, i) =>
+      '<span class="chart-legend__item"><span class="chart-legend__swatch" style="background:' + (d.color || SERIES[i % SERIES.length]) + '"></span>' +
+      esc(d.label) + ' <span class="chart-legend__value">' + d.value + '</span></span>'
+    ).join('') + '</div>';
+
     return '<div class="donut-wrap">' +
       '<svg viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '" role="img" aria-label="' + esc(centerLabel) + '">' +
         '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="var(--surface-3)" stroke-width="' + stroke + '"/>' +
         arcs +
         '<text x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle" class="chart__value" style="font-size:20px;font-weight:660">' + esc(centerValue) + '</text>' +
         '<text x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle" style="font-size:8.5px;letter-spacing:.08em;text-transform:uppercase">' + esc(centerLabel) + '</text>' +
-      '</svg>' +
-      '<div class="chart-legend">' + data.map((d, i) =>
-        '<span class="chart-legend__item"><span class="chart-legend__swatch" style="background:' + (d.color || SERIES[i % SERIES.length]) + '"></span>' +
-        esc(d.label) + ' <span class="chart-legend__value">' + d.value + '</span></span>'
-      ).join('') + '</div>' +
+      '</svg>' + legend +
     '</div>';
   };
 
@@ -4124,6 +4684,12 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
 
     async deleteUser(userID) {
       const res = await adapter.deleteUser(this.state.session, userID);
+      await this.load({ silent: true });
+      return res;
+    },
+
+    async saveFaculty(record) {
+      const res = await adapter.saveFaculty(this.state.session, record);
       await this.load({ silent: true });
       return res;
     },
@@ -5107,156 +5673,412 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
   }
 
   /* ============================================================ EXECUTIVE */
-  Views.executive = function (state) {
-    const ctx = D.contextData(state.session, state.data);
-    const k = D.globalKPIs(state.data);
-    const settings = D.settings(state.data);
-    const head = roleTitle(state);
-    const isAgency = state.session && state.session.role === 'AGENCY_VIEWER';
-    const trend = D.monthlyTrend(state.data, 12);
-    const faculty = D.facultyDistribution(state.data);
-    const countries = D.countryDistribution(state.data);
-    const perf = D.agreementPerformance(state.data);
-    const healthMap = D.healthDistribution(state.data);
-    const deadlines = D.upcomingDeadlines(state.data, 6);
-    const canExport = P.has(state.session, 'export.data');
+  const TONES = {
+    blue: { bg: '#e8effd', fg: '#2563eb' },
+    violet: { bg: '#f1ecfe', fg: '#7c3aed' },
+    indigo: { bg: '#e9ecfe', fg: '#4f46e5' },
+    amber: { bg: '#fdf1dd', fg: '#b45309' },
+    purple: { bg: '#f3e8ff', fg: '#9333ea' },
+    rose: { bg: '#fdeaea', fg: '#dc2626' },
+    green: { bg: '#e6f6ee', fg: '#15803d' }
+  };
 
-    const actions = '<button class="btn" data-act="refresh" type="button">' + C.icon('refresh', 15) + ' Refresh</button>' +
-      (canExport ? '<button class="btn btn--primary" data-act="export-executive" type="button">' + C.icon('download', 15) + ' Export summary</button>' : '');
+  function execFilters(state) {
+    return Object.assign({ programme: 'ALL', faculty: 'ALL', type: 'ALL', status: 'ALL' }, state.execFilters || {});
+  }
 
-    const kpiPrimary = [
-      { label: 'Partner institutions', value: k.agencies, icon: 'building', note: k.agenciesTotal + ' registered', drill: { kind: 'agency', key: 'agencies' } },
-      { label: 'Verified MoUs', value: k.verifiedMoU, icon: 'shield', tone: 'info', note: k.reportedMoU + ' reported, unverified', drill: { kind: 'collab', key: 'verifiedMoU' } },
-      { label: 'Verified LoIs', value: k.verifiedLoI, icon: 'file', tone: 'info', note: k.reportedLoI + ' reported, unverified', drill: { kind: 'collab', key: 'verifiedLoI' } },
-      { label: 'Awaiting verification', value: k.awaitingVerification, icon: 'alertCircle', tone: 'risk', note: 'Instruments to be checked by PPS', drill: { kind: 'collab', key: 'awaitingVerification' } },
-      { label: 'Exploratory', value: k.exploratory, icon: 'target', tone: 'hold', note: 'Not counted as signed agreements', drill: { kind: 'collab', key: 'exploratory' } },
-      { label: 'No implementation activity', value: k.withoutImplementation, icon: 'alert', tone: 'danger', note: 'Signed agreements without approved activities', drill: { kind: 'collab', key: 'withoutImplementation' } }
-    ];
+  function execData(state) {
+    const f = execFilters(state);
+    const data = state.data;
+    const ctx = D.contextData(state.session, data);
 
-    const kpiImplementation = [
-      { label: 'Ongoing activities', value: k.ongoing, icon: 'activity', note: 'In progress or at risk', drill: { kind: 'activity', key: 'ongoing' } },
-      { label: 'Completed activities', value: k.completed, icon: 'checkCircle', note: 'Reported as delivered', drill: { kind: 'activity', key: 'completed' } },
-      { label: 'Overdue activities', value: k.overdue, icon: 'clock', tone: 'danger', note: 'Past target completion date', drill: { kind: 'activity', key: 'overdue' } },
-      { label: 'Without assigned PIC', value: k.withoutPic, icon: 'users', tone: 'risk', note: 'Accountability gap', drill: { kind: 'activity', key: 'withoutPic' } },
-      { label: 'Without timeline', value: k.withoutTimeline, icon: 'calendar', tone: 'risk', note: 'No planned start or target date', drill: { kind: 'activity', key: 'withoutTimeline' } },
-      { label: 'Outdated reports', value: k.outdatedReports, icon: 'file', tone: 'risk', note: 'No report within ' + settings.ReportFreshnessDays + ' days', drill: { kind: 'activity', key: 'outdatedReports' } },
-      { label: 'Expiring soon', value: k.expiring, icon: 'alert', tone: 'risk', note: 'Within ' + settings.ExpiryWarningDays + ' days (verified)', drill: { kind: 'collab', key: 'expiring' } }
-    ];
+    let collabs = (data.collaborations || []).slice();
+    if (f.programme === 'TR') collabs = collabs.filter(c => !c.IsDemo);
+    if (f.programme === 'DEMO') collabs = collabs.filter(c => !!c.IsDemo);
+    if (f.type !== 'ALL') collabs = collabs.filter(c => c.AgreementType === f.type);
+    if (f.status !== 'ALL') collabs = collabs.filter(c => c.AgreementStatus === f.status);
+    if (f.faculty !== 'ALL') collabs = collabs.filter(c =>
+      D.collabAssignments(c.CollaborationID, ctx).some(a => a.FacultyID === f.faculty));
 
-    const progressKpis = [
-      { label: 'Avg. activity completion', value: k.completionRate === null ? '—' : k.completionRate + '%', note: k.completionRate === null ? 'No implementation progress recorded' : 'Mean of implementation progress values', icon: 'chart', drill: { kind: 'activity', key: 'withProgress' } },
-      { label: 'Reporting compliance', value: k.reportingCompliance === null ? '—' : k.reportingCompliance + '%', note: 'Activities with a fresh report', icon: 'checkCircle', drill: { kind: 'activity', key: 'outdatedReports' } },
-      { label: 'Verification rate', value: k.verificationRate === null ? '—' : k.verificationRate + '%', note: 'Collaborations with a verified instrument', icon: 'shield', drill: { kind: 'collab', key: 'all' } }
-    ];
+    const collabIDs = new Set(collabs.map(c => c.CollaborationID));
+    const activities = (data.activities || []).filter(a => collabIDs.has(a.CollaborationID));
+    const activityIDs = new Set(activities.map(a => a.ActivityID));
+    const agencyIDs = new Set(collabs.map(c => c.AgencyID));
 
-    const renderKpis = list => list.map(item => Kit.kpiCard({
-      label: item.label, value: item.value, icon: item.icon, tone: item.tone,
-      note: item.note, drill: isAgency ? null : item.drill
-    })).join('');
+    return {
+      agencies: (data.agencies || []).filter(a => agencyIDs.has(a.AgencyID)),
+      collaborations: collabs,
+      activities: activities,
+      faculties: data.faculties || [],
+      users: data.users || [],
+      collabAssignments: (data.collabAssignments || []).filter(a => collabIDs.has(a.CollaborationID)),
+      activityAssignments: (data.activityAssignments || []).filter(a => activityIDs.has(a.ActivityID)),
+      milestones: (data.milestones || []).filter(m => activityIDs.has(m.ActivityID)),
+      reports: (data.reports || []).filter(r => activityIDs.has(r.ActivityID)),
+      documents: (data.documents || []).filter(d =>
+        (d.EntityType === 'COLLABORATION' && collabIDs.has(d.EntityID)) ||
+        (d.EntityType === 'ACTIVITY' && activityIDs.has(d.EntityID))),
+      settings: data.settings || {}
+    };
+  }
 
-    const facultySeries = [
-      { key: 'completed', label: 'Completed', color: C.STATUS_COLOR.COMPLETED },
-      { key: 'ongoing', label: 'In progress', color: C.STATUS_COLOR.IN_PROGRESS },
-      { key: 'overdue', label: 'Overdue', color: C.STATUS_COLOR.OVERDUE }
-    ];
+  /** Real 30-day movement only; never fabricate a trend. */
+  function recentDelta(data, key) {
+    const cutoff = U.addDays(new Date(), -30);
+    const created = item => U.parseDate(item.CreatedAt) && U.parseDate(item.CreatedAt) >= cutoff;
+    if (key === 'agencies') return (data.agencies || []).filter(created).length;
+    if (key === 'awaitingVerification') {
+      return (data.collaborations || []).filter(c => c.VerificationStatus === 'PENDING_VERIFICATION' &&
+        U.parseDate(c.SigningDate) && U.parseDate(c.SigningDate) >= cutoff).length;
+    }
+    if (key === 'reportedMoU' || key === 'reportedLoI') {
+      const type = key === 'reportedMoU' ? 'MOU' : 'LOI';
+      return (data.collaborations || []).filter(c => c.AgreementType === type && c.AgreementStatus === 'REPORTED_SIGNED' &&
+        U.parseDate(c.SigningDate) && U.parseDate(c.SigningDate) >= cutoff).length;
+    }
+    return null;
+  }
 
-    const facultyItems = faculty.map(row => {
-      const acts = (state.data.activities || []).filter(a => a.FacultyID === row.faculty.FacultyID && !D.isPotential(a));
-      return {
-        label: row.code || row.name,
-        values: {
-          completed: acts.filter(a => D.effectiveStatus(a) === 'COMPLETED').length,
-          ongoing: acts.filter(a => ['IN_PROGRESS', 'AT_RISK'].indexOf(D.effectiveStatus(a)) !== -1).length,
-          overdue: acts.filter(a => D.effectiveStatus(a) === 'OVERDUE').length
-        }
-      };
-    }).filter(r => r.values.completed + r.values.ongoing + r.values.overdue > 0);
+  function deltaMarkup(value) {
+    if (value === null || value === undefined) return '<em class="kpi-delta is-flat" title="Trend requires historical snapshots">–</em>';
+    if (value === 0) return '<em class="kpi-delta is-flat">–</em>';
+    const up = value > 0;
+    return '<em class="kpi-delta ' + (up ? 'is-up' : 'is-down') + '">' + (up ? '▲' : '▼') + ' ' + (up ? '+' : '') + value + '</em>';
+  }
 
-    const healthItems = Object.keys(healthMap).map(key => ({
-      label: (C.HEALTH[key] || {}).label || key,
-      value: healthMap[key],
-      color: key === 'HEALTHY' ? '#157f4a' : key === 'ATTENTION' ? '#b45309' : key === 'CRITICAL' ? '#b42318' : key === 'INACTIVE' ? '#8d9aab' : '#7c8a9c'
+  function kpiCard(opts) {
+    const tone = TONES[opts.tone || 'blue'] || TONES.blue;
+    const attrs = opts.drill
+      ? ' data-act="drill" data-key="' + U.attr(opts.drill.key) + '" data-kind="' + U.attr(opts.drill.kind) + '" data-label="' + U.attr(opts.label) + '"'
+      : '';
+    return '<button class="kpi-card" type="button"' + attrs + ' title="' + U.attr(opts.title || opts.label) + '">' +
+      '<span class="kpi-card__icon" style="background:' + tone.bg + ';color:' + tone.fg + '">' + C.icon(opts.icon, 19) + '</span>' +
+      '<span class="kpi-card__text">' +
+        '<span class="kpi-card__label">' + U.escapeHtml(opts.label) + '</span>' +
+        '<span class="kpi-card__value">' + U.escapeHtml(String(opts.value)) + deltaMarkup(opts.delta) + '</span>' +
+        '<span class="kpi-card__note">' + U.escapeHtml(opts.note || '') + '</span>' +
+      '</span>' +
+    '</button>';
+  }
+
+  function healthCard(state, data, k) {
+    const map = D.healthDistribution(data);
+    const total = (data.collaborations || []).length;
+    const order = ['HEALTHY', 'ATTENTION', 'CRITICAL', 'INACTIVE', 'NOT_ASSESSED'];
+    const colors = { HEALTHY: '#22a06b', ATTENTION: '#f5b942', CRITICAL: '#ef4444', INACTIVE: '#94a3b8', NOT_ASSESSED: '#cbd5e1' };
+    const short = { HEALTHY: 'Healthy', ATTENTION: 'Attention', CRITICAL: 'Critical', INACTIVE: 'Inactive', NOT_ASSESSED: 'Not assessed' };
+    const items = order.map(key => ({
+      key: key,
+      label: short[key] || key,
+      value: map[key] || 0,
+      color: colors[key]
     }));
 
-    const attention = ctx.collaborations.map(c => ({ collab: c, health: D.health(c, ctx, settings) }))
-      .filter(x => ['CRITICAL', 'ATTENTION', 'INACTIVE'].indexOf(x.health.classification) !== -1)
-      .sort((a, b) => (a.health.score === null ? 999 : a.health.score) - (b.health.score === null ? 999 : b.health.score))
-      .slice(0, 5);
+    const legend = items.map(item =>
+      '<div class="health-legend__row">' +
+        '<span class="health-legend__swatch" style="background:' + item.color + '"></span>' +
+        '<span class="health-legend__label">' + U.escapeHtml(item.label) + '</span>' +
+        '<span class="health-legend__pct">' + (total ? Math.round((item.value / total) * 100) : 0) + '%</span>' +
+        '<span class="health-legend__count">' + item.value + '</span>' +
+      '</div>').join('');
 
-    return '<div class="page">' +
-      pageHead({ title: head.title, sub: head.sub, actions: actions }) +
-      demoBanner(state) +
-      '<section class="kpi-grid" aria-label="Agreement indicators">' + renderKpis(kpiPrimary) + '</section>' +
-      '<section class="kpi-grid kpi-grid--5" aria-label="Implementation and reporting indicators">' +
-        renderKpis(kpiImplementation) + renderKpis(progressKpis) +
-      '</section>' +
-
-      '<div class="dash-grid" style="margin-top:14px">' +
-        '<div class="card"><div class="card__head"><div><div class="card__title">Activity delivery by faculty</div>' +
-          '<div class="card__sub">Completed, ongoing and overdue activities per faculty</div></div>' +
-          '<div class="card__actions"><button class="btn btn--ghost btn--sm" data-act="goto-reports" type="button">Analytics ' + C.icon('chevronRight', 12) + '</button></div></div>' +
-          '<div class="card__body">' + (facultyItems.length ? Charts.stacked(facultyItems, facultySeries, { height: 190, ariaLabel: 'Activity delivery by faculty' }) : Charts.empty('No faculty activities recorded yet')) + '</div></div>' +
-
-        '<div class="card"><div class="card__head"><div><div class="card__title">Collaboration distribution by country</div>' +
-          '<div class="card__sub">All agreements in your scope</div></div></div>' +
-          '<div class="card__body">' + Charts.donut(countries.map((c, i) => ({
-            label: c.country, value: c.count, color: C.CHART_COLORS[i % C.CHART_COLORS.length]
-          })), { centerLabel: 'Agreements' }) + '</div></div>' +
+    return '<div class="card health-card">' +
+      '<div class="card__head"><div class="card__title">Collaboration Health</div>' +
+        '<span class="hint-dot" title="Weighted score: completion, overdue exposure, reporting, validity and implementation readiness. Thresholds are configurable in Settings.">' + C.icon('info', 14) + '</span>' +
       '</div>' +
+      '<div class="card__body health-card__body">' +
+        Charts.donut(items, { legend: false, size: 154, stroke: 23, centerValue: total, centerLabel: 'Agreements' }) +
+        '<div class="health-legend">' + legend + '</div>' +
+      '</div>' +
+    '</div>';
+  }
 
-      '<div class="dash-grid" style="margin-top:14px">' +
-        '<div class="card"><div class="card__head"><div><div class="card__title">Activity and reporting trend</div>' +
-          '<div class="card__sub">Completed activities, started activities and submitted reports over 12 months</div></div></div>' +
-          '<div class="card__body">' + Charts.line(trend, [
-            { key: 'completed', label: 'Activities completed', color: '#157f4a' },
-            { key: 'reports', label: 'Progress reports', color: '#1d4ed8' },
-            { key: 'started', label: 'Activities started', color: '#b45309' }
-          ], { height: 176 }) + '</div></div>' +
+  function deliveryCard(data) {
+    const ctx = D.contextData(null, data);
+    const rows = (data.faculties || []).map(f => {
+      const acts = (data.activities || []).filter(a => a.FacultyID === f.FacultyID && !D.isPotential(a));
+      return {
+        code: f.FacultyCode || f.FacultyName,
+        name: f.FacultyName,
+        completed: acts.filter(a => D.effectiveStatus(a) === 'COMPLETED').length,
+        ongoing: acts.filter(a => ['IN_PROGRESS', 'AT_RISK'].indexOf(D.effectiveStatus(a)) !== -1).length,
+        overdue: acts.filter(a => D.effectiveStatus(a) === 'OVERDUE').length,
+        total: acts.length
+      };
+    }).filter(r => r.total > 0).sort((a, b) => b.total - a.total);
 
-        '<div class="stack">' +
-          '<div class="card"><div class="card__head"><div class="card__title">Collaboration health</div>' +
-            '<div class="card__actions"><button class="btn btn--ghost btn--sm" data-act="goto-settings" type="button">' + C.icon('sliders', 13) + ' Thresholds</button></div></div>' +
-            '<div class="card__body" style="padding-top:12px">' + Charts.hbars(healthItems, { labelWidth: 82, max: ctx.collaborations.length || 1, emptyText: 'No collaborations to assess' }) + '</div></div>' +
+    if (!rows.length) {
+      return '<div class="card"><div class="card__head"><div class="card__title">Activity Delivery by Faculty</div></div>' +
+        '<div class="card__body">' + UI.empty({ icon: 'chart', title: 'No faculty activity yet', text: 'Activities assigned to a faculty will appear here.' }) + '</div></div>';
+    }
 
-          '<div class="card"><div class="card__head"><div class="card__title">Upcoming deadlines</div>' +
-            '<div class="card__actions"><button class="btn btn--ghost btn--sm" data-act="goto-timeline" type="button">Timeline ' + C.icon('chevronRight', 12) + '</button></div></div>' +
-            '<div class="card__body card__body--flush" style="padding:4px 16px 8px">' +
-              (deadlines.length ? '<div class="dlist">' + deadlines.map(d => {
-                const st = d.status;
-                return '<div class="dlist__row"><div class="dlist__main">' +
-                  '<div class="dlist__title">' + U.escapeHtml(d.activity.ActivityTitle) + '</div>' +
-                  '<div class="dlist__sub">' + U.escapeHtml((d.agency ? d.agency.ShortName : '') + ' · ' + U.fmtDate(d.activity.TargetCompletionDate)) + '</div>' +
-                '</div><div class="dlist__side">' + UI.badge(st) +
-                  '<span class="tiny ' + (d.days < 0 ? 'mono' : 'mono') + '" style="color:' + (d.days < 0 ? 'var(--st-overdue)' : 'var(--muted)') + '">' +
-                  (d.days < 0 ? Math.abs(d.days) + 'd late' : d.days + 'd') + '</span></div></div>';
-              }).join('') + '</div>' : UI.empty({ icon: 'calendar', title: 'No scheduled deadlines', text: 'Activities without a target completion date are excluded.' })) +
-            '</div></div>' +
+    const maxTotal = Math.max.apply(null, rows.map(r => r.total));
+    const body = rows.map(r => {
+      const seg = (n, tone) => n ? '<i class="delivery__seg" data-tone="' + tone + '" style="flex:' + n + '"></i>' : '';
+      return '<div class="delivery__row" title="' + U.attr(r.name + ' · ' + r.completed + ' completed, ' + r.ongoing + ' in progress, ' + r.overdue + ' overdue') + '">' +
+        '<span class="delivery__code">' + U.escapeHtml(r.code) + '</span>' +
+        '<span class="delivery__track" style="width:' + Math.round((r.total / maxTotal) * 100) + '%">' +
+          seg(r.completed, 'done') + seg(r.ongoing, 'live') + seg(r.overdue, 'late') +
+        '</span>' +
+        '<span class="delivery__total">' + r.total + '</span>' +
+      '</div>';
+    }).join('');
+
+    return '<div class="card delivery-card">' +
+      '<div class="card__head"><div class="card__title">Activity Delivery by Faculty</div></div>' +
+      '<div class="card__body"><div class="delivery">' + body + '</div>' +
+        '<div class="delivery__legend">' +
+          '<span><i data-tone="done"></i>Completed</span>' +
+          '<span><i data-tone="live"></i>In progress</span>' +
+          '<span><i data-tone="late"></i>Overdue</span>' +
+        '</div></div>' +
+    '</div>';
+  }
+
+  function countryCard(data) {
+    const countries = D.countryDistribution(data);
+    const max = Math.max.apply(null, countries.map(c => c.count).concat([1]));
+    const globe = '<svg viewBox="0 0 120 120" class="country__globe" aria-hidden="true">' +
+      '<circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4" opacity=".55"/>' +
+      '<ellipse cx="60" cy="60" rx="46" ry="18" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4" opacity=".4"/>' +
+      '<ellipse cx="60" cy="60" rx="30" ry="46" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4" opacity=".4"/>' +
+      '<ellipse cx="60" cy="60" rx="14" ry="46" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4" opacity=".3"/>' +
+      '<path d="M14 60h92" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4" opacity=".45"/>' +
+      '<circle cx="78" cy="44" r="4" fill="#d8b45a" opacity=".85"/>' +
+    '</svg>';
+
+    const rows = countries.map(c =>
+      '<div class="country__row">' +
+        '<span class="country__flag">' + (UI.flag(c.country) || '🏳️') + '</span>' +
+        '<span class="country__name">' + U.escapeHtml(c.country) + '</span>' +
+        '<span class="country__bar"><i style="width:' + Math.round((c.count / max) * 100) + '%"></i></span>' +
+        '<span class="country__count">' + c.count + '</span>' +
+      '</div>').join('');
+
+    return '<div class="card country-card">' +
+      '<div class="card__head"><div class="card__title">Collaboration by Country</div></div>' +
+      '<div class="card__body country-card__body">' +
+        '<div class="country__list">' + (rows || UI.empty({ title: 'No countries yet' })) + '</div>' +
+        '<div class="country__art">' + globe + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function execTimeline(state, data) {
+    const mode = state.execTimeline || 'quarter';
+    const now = new Date();
+    let start; let end;
+    if (mode === 'quarter') {
+      start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      end = new Date(now.getFullYear(), now.getMonth() + 3, 1);
+    } else if (mode === 'year') {
+      start = new Date(now.getFullYear(), 0, 1);
+      end = new Date(now.getFullYear() + 1, 0, 1);
+    } else {
+      const dates = [];
+      (data.activities || []).forEach(a => {
+        [a.PlannedStartDate, a.ActualStartDate, a.TargetCompletionDate].forEach(d => {
+          const p = U.parseDate(d); if (p) dates.push(p);
+        });
+      });
+      start = dates.length ? new Date(Math.min.apply(null, dates)) : new Date(now.getFullYear(), now.getMonth() - 3, 1);
+      end = dates.length ? U.addDays(new Date(Math.max.apply(null, dates)), 45) : new Date(now.getFullYear(), now.getMonth() + 4, 1);
+      start = new Date(start.getFullYear(), start.getMonth(), 1);
+      end = new Date(end.getFullYear(), end.getMonth() + 1, 1);
+    }
+
+    const span = end - start;
+    const months = [];
+    let cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+    while (cursor < end) {
+      months.push({
+        label: U.MONTHS_SHORT[cursor.getMonth()] + (cursor.getMonth() === 0 ? ' ' + cursor.getFullYear() : ''),
+        left: ((cursor - start) / span) * 100,
+        width: (Math.min(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1), end) - cursor) / span * 100
+      });
+      cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+    }
+
+    const rows = (data.collaborations || []).map(collab => {
+      const acts = (data.activities || []).filter(a => a.CollaborationID === collab.CollaborationID);
+      const starts = acts.map(a => U.parseDate(a.PlannedStartDate || a.ActualStartDate || a.TargetCompletionDate)).filter(Boolean);
+      const ends = acts.map(a => U.parseDate(a.TargetCompletionDate || a.ActualCompletionDate)).filter(Boolean);
+      if (!starts.length && !ends.length) return null;
+      const s = starts.length ? new Date(Math.min.apply(null, starts)) : ends[0];
+      const e = ends.length ? new Date(Math.max.apply(null, ends)) : starts[0];
+      const completion = D.activityCompletion(collab.CollaborationID, D.contextData(null, data));
+      const statuses = acts.map(a => D.effectiveStatus(a));
+      const has = st => statuses.indexOf(st) !== -1;
+      const status = has('OVERDUE') ? 'OVERDUE'
+        : has('AT_RISK') ? 'AT_RISK'
+          : has('IN_PROGRESS') ? 'IN_PROGRESS'
+            : has('ON_HOLD') ? 'ON_HOLD'
+              : (statuses.length && statuses.every(x => x === 'COMPLETED')) ? 'COMPLETED' : 'NOT_STARTED';
+      const left = U.clamp(((s - start) / span) * 100, 0, 100);
+      const right = U.clamp(((e - start) / span) * 100, 0, 100);
+      return {
+        collab: collab, start: s, end: e, status: status,
+        completion: completion.rate,
+        left: left, width: Math.max(right - left, 1.6)
+      };
+    }).filter(Boolean).sort((a, b) => a.start - b.start).slice(0, 6);
+
+    const todayPct = U.clamp(((now - start) / span) * 100, 0, 100);
+    const grid = months.map(m => '<i class="xtl__grid" style="left:' + m.left + '%"></i>').join('');
+
+    const body = rows.map(r => {
+      const pct = r.completion === null ? null : r.completion;
+      const label = pct === null ? '—' : pct + '%';
+      return '<div class="xtl__row">' +
+        '<div class="xtl__label">' +
+          '<span class="xtl__name" title="' + U.attr(r.collab.CollaborationTitle) + '">' + U.escapeHtml(r.collab.CollaborationTitle) + '</span>' +
+          UI.typeBadge(r.collab.AgreementType) +
+        '</div>' +
+        '<div class="xtl__track">' + grid +
+          '<div class="xtl__bar" data-status="' + U.attr(r.status) + '" style="left:' + r.left + '%;width:' + Math.max(r.width, 3) + '%" ' +
+            'data-act="open-collab" data-id="' + U.attr(r.collab.CollaborationID) + '" title="' + U.attr(U.fmtDate(r.start) + ' → ' + U.fmtDate(r.end)) + '">' +
+            '<span class="xtl__bar-label">' + (pct === null ? '' : '') + label + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    return '<div class="card xtl-card">' +
+      '<div class="card__head"><div class="card__title">Implementation Timeline</div>' +
+        '<div class="seg seg--sm xtl__tabs">' +
+          [['quarter', 'This Quarter'], ['year', 'This Year'], ['all', 'All']].map(([v, label]) =>
+            '<button class="' + (mode === v ? 'is-active' : '') + '" data-act="exec-timeline" data-value="' + v + '" type="button">' + label + '</button>').join('') +
         '</div>' +
       '</div>' +
-
-      '<div class="dash-grid" style="margin-top:14px">' +
-        '<div class="card"><div class="card__head"><div><div class="card__title">MoU vs LoI implementation performance</div>' +
-          '<div class="card__sub">Average recorded implementation progress and delivery status by instrument type</div></div></div>' +
-          '<div class="card__body">' + (perf.some(p => p.activities) ? Charts.hbars([
-            { label: 'MoU', value: perf[0].avgProgress === null ? 0 : perf[0].avgProgress, display: perf[0].avgProgress === null ? 'n/a' : perf[0].avgProgress + '%', hint: perf[0].activities + ' activities', color: C.STATUS_COLOR.IN_PROGRESS },
-            { label: 'LoI', value: perf[1].avgProgress === null ? 0 : perf[1].avgProgress, display: perf[1].avgProgress === null ? 'n/a' : perf[1].avgProgress + '%', hint: perf[1].activities + ' activities', color: '#6532c9' }
-          ], { labelWidth: 34, max: 100 }) : Charts.empty('No implementation activities recorded for MoU or LoI instruments')) +
-          '<div class="chart-legend" style="margin-top:14px">' +
-            perf.map(p => '<span class="chart-legend__item">' + (C.AGREEMENT_TYPES[p.type] || {}).label + ': <span class="chart-legend__value">' + p.count + '</span> agreements · <span class="chart-legend__value">' + p.completed + '</span> completed · <span class="chart-legend__value">' + p.overdue + '</span> overdue</span>').join('') +
-          '</div></div></div>' +
-
-        '<div class="card"><div class="card__head"><div class="card__title">Needs attention</div>' +
-          '<div class="card__actions"><button class="btn btn--ghost btn--sm" data-act="goto-register" type="button">Open register ' + C.icon('chevronRight', 12) + '</button></div></div>' +
-          '<div class="card__body card__body--flush" style="padding:4px 16px 8px">' +
-            (attention.length ? '<div class="dlist">' + attention.map(x => {
-              const ag = D.agency(x.collab.AgencyID, ctx);
-              return '<div class="dlist__row"><div class="dlist__main">' +
-                '<div class="dlist__title">' + U.escapeHtml(x.collab.CollaborationTitle) + '</div>' +
-                '<div class="dlist__sub">' + U.escapeHtml((ag ? ag.ShortName : '') + ' · ' + x.health.reason) + '</div>' +
-              '</div><div class="dlist__side">' + Kit.healthInline(x.health) +
-                '<button class="link-btn" data-act="open-collab" data-id="' + U.attr(x.collab.CollaborationID) + '" type="button">Open</button></div></div>';
-            }).join('') + '</div>' : UI.empty({ icon: 'checkCircle', title: 'Nothing flagged', text: 'No collaboration is currently classified as critical, at risk or inactive.' })) +
+      '<div class="card__body card__body--flush">' +
+        '<div class="xtl">' +
+          '<div class="xtl__head"><div class="xtl__head-label">Collaboration / Activity</div>' +
+            '<div class="xtl__months">' + months.map(m =>
+              '<span class="xtl__month" style="left:' + m.left + '%;width:' + m.width + '%">' + U.escapeHtml(m.label) + '</span>').join('') +
+            '<span class="xtl__today-label" style="left:' + todayPct + '%">Today</span>' +
           '</div></div>' +
+          '<div class="xtl__body" style="position:relative">' +
+            '<i class="xtl__today" style="left:calc(232px + (100% - 232px) * ' + (todayPct / 100) + ')"></i>' +
+            body +
+          '</div>' +
+        '</div>' +
+        (rows.length ? '' : UI.empty({ icon: 'gantt', title: 'No scheduled collaborations in this period', text: 'Switch the period, or add planned dates to activities.' })) +
+      '</div>' +
+    '</div>';
+  }
+
+  function actionsCard(state, data) {
+    const items = D.notifications(state.session, data).slice(0, 4);
+    const toneFor = sev => sev === 'danger' ? 'rose' : sev === 'risk' ? 'amber' : 'blue';
+    const today = U.startOfDay(new Date());
+    const body = items.map(n => {
+      const tone = TONES[toneFor(n.severity)] || TONES.blue;
+      const due = U.parseDate(n.date);
+      const overdue = !!due && due < today;
+      const chipTone = overdue ? 'rose' : n.severity === 'risk' ? 'amber' : 'flat';
+      const chipText = overdue ? 'Overdue' : (due ? U.fmtShort(due) : '—');
+      return '<button class="action" type="button" data-act="open-notification" data-id="' + U.attr(n.id) + '" data-route="' + U.attr(n.route) + '">' +
+        '<span class="action__icon" style="background:' + tone.bg + ';color:' + tone.fg + '">' + C.icon(n.icon || 'bell', 16) + '</span>' +
+        '<span class="action__body"><span class="action__title">' + U.escapeHtml(n.title) + '</span>' +
+        '<span class="action__meta">' + U.escapeHtml((n.meta || []).filter(Boolean).slice(0, 2).join(' · ')) + '</span></span>' +
+        '<span class="action__date" data-tone="' + chipTone + '">' + chipText + '</span>' +
+      '</button>';
+    }).join('');
+
+    return '<div class="card actions-card">' +
+      '<div class="card__head"><div class="card__title">Upcoming Actions</div>' +
+        '<div class="card__actions"><button class="btn btn--ghost btn--sm" data-act="goto-notifications" type="button">View all ' + C.icon('chevronRight', 12) + '</button></div>' +
+      '</div>' +
+      '<div class="card__body" style="padding:6px 10px 10px">' +
+        (items.length ? body : UI.empty({ icon: 'checkCircle', title: 'Nothing pending', text: 'No deadlines, expiries or missing reports within the current thresholds.' })) +
+      '</div>' +
+    '</div>';
+  }
+
+  Views.executive = function (state) {
+    const head = roleTitle(state);
+    const filters = execFilters(state);
+    const data = execData(state);
+    const ctx = D.contextData(state.session, data);
+    const k = D.globalKPIs(data);
+    const isAgency = state.session && state.session.role === 'AGENCY_VIEWER';
+    const settings = D.settings(data);
+    const canExport = P.has(state.session, 'export.data');
+
+    const facultyOptions = [{ value: 'ALL', label: 'All Faculties' }].concat((state.data.faculties || [])
+      .filter(f => f.Status !== 'INACTIVE')
+      .map(f => ({ value: f.FacultyID, label: f.FacultyCode + ' — ' + f.FacultyName })));
+
+    const filterRow = '<div class="filter-row">' +
+      '<label class="filter"><span class="filter__label">Programme</span><select data-act="exec-filter" data-name="programme">' +
+        [['ALL', 'All Programmes'], ['TR', 'Türkiye Programme 2026'], ['DEMO', 'Demonstration records']].map(([v, label]) =>
+          '<option value="' + v + '"' + (filters.programme === v ? ' selected' : '') + '>' + U.escapeHtml(label) + '</option>').join('') +
+      '</select></label>' +
+      '<label class="filter"><span class="filter__label">Faculty</span><select data-act="exec-filter" data-name="faculty">' +
+        facultyOptions.map(o => '<option value="' + U.attr(o.value) + '"' + (filters.faculty === o.value ? ' selected' : '') + '>' + U.escapeHtml(o.label) + '</option>').join('') +
+      '</select></label>' +
+      '<label class="filter"><span class="filter__label">Agreement type</span><select data-act="exec-filter" data-name="type">' +
+        [['ALL', 'All Agreement Types'], ['MOU', 'MoU'], ['LOI', 'LoI'], ['EXPLORATORY', 'Exploratory']].map(([v, label]) =>
+          '<option value="' + v + '"' + (filters.type === v ? ' selected' : '') + '>' + U.escapeHtml(label) + '</option>').join('') +
+      '</select></label>' +
+      '<label class="filter"><span class="filter__label">Status</span><select data-act="exec-filter" data-name="status">' +
+        [['ALL', 'All Status']].concat(Object.keys(C.AGREEMENT_STATUS).map(s => [s, C.AGREEMENT_STATUS[s].label])).map(([v, label]) =>
+          '<option value="' + v + '"' + (filters.status === v ? ' selected' : '') + '>' + U.escapeHtml(label) + '</option>').join('') +
+      '</select></label>' +
+      '<button class="filter-reset" data-act="exec-reset" type="button">' + C.icon('refresh', 15) + ' Reset</button>' +
+    '</div>';
+
+    const kpiRow = '<section class="kpi-row" aria-label="Agreement indicators">' +
+      kpiCard({ label: 'Partner Institutions', value: k.agencies, icon: 'building', tone: 'blue', note: k.agencies + ' registered',
+        delta: recentDelta(data, 'agencies'), drill: { kind: 'agency', key: 'agencies' } }) +
+      kpiCard({ label: 'Verified MoUs', value: k.verifiedMoU, icon: 'file', tone: 'violet', note: k.reportedMoU + ' reported, unverified',
+        delta: null, drill: { kind: 'collab', key: 'verifiedMoU' } }) +
+      kpiCard({ label: 'Verified LoIs', value: k.verifiedLoI, icon: 'layers', tone: 'indigo', note: k.reportedLoI + ' reported, unverified',
+        delta: null, drill: { kind: 'collab', key: 'verifiedLoI' } }) +
+      kpiCard({ label: 'Awaiting Verification', value: k.awaitingVerification, icon: 'shield', tone: 'amber', note: 'To be checked by PPS',
+        delta: recentDelta(data, 'awaitingVerification'), drill: { kind: 'collab', key: 'awaitingVerification' } }) +
+      kpiCard({ label: 'Exploratory', value: k.exploratory, icon: 'target', tone: 'purple', note: 'Not counted as signed',
+        delta: null, drill: { kind: 'collab', key: 'exploratory' } }) +
+      kpiCard({ label: 'No Implementation', value: k.withoutImplementation, icon: 'alert', tone: 'rose', note: 'Signed, no activities',
+        delta: null, drill: { kind: 'collab', key: 'withoutImplementation' } }) +
+    '</section>';
+
+    const strip = [
+      { label: 'Ongoing', value: k.ongoing, key: 'ongoing', kind: 'activity' },
+      { label: 'Completed', value: k.completed, key: 'completed', kind: 'activity' },
+      { label: 'Overdue', value: k.overdue, key: 'overdue', kind: 'activity', tone: 'danger' },
+      { label: 'No PIC', value: k.withoutPic, key: 'withoutPic', kind: 'activity', tone: 'warn' },
+      { label: 'No timeline', value: k.withoutTimeline, key: 'withoutTimeline', kind: 'activity' },
+      { label: 'Outdated reports', value: k.outdatedReports, key: 'outdatedReports', kind: 'activity', tone: 'warn' },
+      { label: 'Completion', value: k.completionRate === null ? '—' : k.completionRate + '%', key: 'withProgress', kind: 'activity' },
+      { label: 'Reporting', value: k.reportingCompliance === null ? '—' : k.reportingCompliance + '%', key: 'outdatedReports', kind: 'activity' }
+    ].map(item => '<button class="ops-item' + (item.tone ? ' is-' + item.tone : '') + '" type="button" data-act="drill" data-kind="' + item.kind + '" data-key="' + item.key + '" data-label="' + U.attr(item.label) + '">' +
+      '<span class="ops-item__label">' + U.escapeHtml(item.label) + '</span><span class="ops-item__value">' + U.escapeHtml(String(item.value)) + '</span></button>').join('');
+
+    return '<div class="page page--exec">' +
+      '<div class="page__head page__head--exec">' +
+        '<div><h1 class="page__title">' + U.escapeHtml(head.title) + '</h1>' +
+          '<p class="page__sub page__sub--lead">' + U.escapeHtml(C.APP.institution) + ' · Strategic Collaboration Command Centre (SCCC)</p>' +
+          '<p class="page__sub">' + U.escapeHtml(head.sub) + '</p></div>' +
+        '<div class="page__actions">' +
+          '<button class="btn" data-act="refresh" type="button">' + C.icon('refresh', 15) + ' Refresh</button>' +
+          (canExport ? '<button class="btn btn--primary" data-act="export-executive" type="button">' + C.icon('download', 15) + ' Export</button>' : '') +
+        '</div>' +
+      '</div>' +
+      (state.source === 'demo' ? '<div class="demo-banner">' + C.icon('info', 15) +
+        '<span><strong>Demonstration data.</strong> Records marked <span class="badge badge--demo">DEMO</span> are fictional; the Türkiye 2026 records are seeded from the JAPSU report.</span>' +
+        '<button class="link-btn" data-act="goto-settings" type="button">Data settings</button></div>' : '') +
+      filterRow +
+      kpiRow +
+      '<div class="ops-strip">' + strip + '</div>' +
+      '<div class="exec-grid">' +
+        '<div class="exec-span-4">' + healthCard(state, data, k) + '</div>' +
+        '<div class="exec-span-5">' + deliveryCard(data) + '</div>' +
+        '<div class="exec-span-3">' + countryCard(data) + '</div>' +
+      '</div>' +
+      '<div class="exec-grid">' +
+        '<div class="exec-span-8">' + execTimeline(state, data) + '</div>' +
+        '<div class="exec-span-4">' + actionsCard(state, data) + '</div>' +
       '</div>' +
     '</div>';
   };
@@ -5284,8 +6106,8 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
 
     return '<div class="page">' +
       pageHead({
-        title: 'MoU & LoI Register',
-        sub: filtered.total + ' collaboration(s) in your scope · agreement verification, implementation and reporting in one register.',
+        title: 'Collaborations',
+        sub: 'MoU and LoI register · ' + filtered.total + ' record(s) in your scope with verification, implementation and reporting in one place.',
         actions: actions
       }) +
       demoBanner(state) +
@@ -5588,10 +6410,15 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
       const completed = acts.filter(a => D.effectiveStatus(a, now) === 'COMPLETED').length;
       const prog = acts.filter(a => U.pct(a.ProgressPercentage) !== null);
       return '<tr><td><div class="row" style="gap:7px"><span class="badge" style="background:var(--brand-tint);color:var(--brand-ink)">' + U.escapeHtml(f.code) + '</span>' +
-        '<span class="tiny truncate" style="max-width:190px" title="' + U.attr(f.name) + '">' + U.escapeHtml(f.name) + '</span></div></td>' +
+        '<span class="tiny truncate" style="max-width:120px" title="' + U.attr(f.name) + '">' + U.escapeHtml(f.name) + '</span></div></td>' +
         '<td class="tiny mono">' + f.collabs + '</td><td class="tiny mono">' + acts.length + '</td>' +
         '<td class="tiny mono">' + completed + '</td><td class="tiny mono" style="color:' + (overdue ? 'var(--st-overdue)' : 'inherit') + '">' + overdue + '</td>' +
-        '<td style="min-width:120px">' + UI.progress(prog.length ? Math.round(U.sum(prog, a => U.pct(a.ProgressPercentage)) / prog.length) : null, overdue ? 'AT_RISK' : 'IN_PROGRESS') + '</td></tr>';
+        '<td>' + (function () {
+          if (!prog.length) return '<span class="tiny faint">No progress</span>';
+          const pct = Math.round(U.sum(prog, a => U.pct(a.ProgressPercentage)) / prog.length);
+          return '<span class="progress" style="width:100%" title="' + pct + '% average implementation progress">' +
+            '<span class="progress__fill" data-status="' + (overdue ? 'AT_RISK' : 'IN_PROGRESS') + '" style="width:' + pct + '%"></span></span>';
+        })() + '</td></tr>';
     }).join('');
 
     const compliance = reporting.map(r => ({
@@ -5751,7 +6578,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
 
     return '<div class="page">' +
       pageHead({
-        title: 'User Management',
+        title: 'Users & Roles',
         sub: 'The Users worksheet is an authorisation registry keyed by institutional email, not an authentication provider. In the live deployment identity is resolved server-side from the Google session.',
         actions: canManage ? '<button class="btn btn--primary" data-act="new-user" type="button">' + C.icon('plus', 15) + ' Add user</button>' : ''
       }) +
@@ -6726,6 +7553,216 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
   window.SCCC.Forms = Forms;
 })();
 
+/* ---- 74-views-admin.js ---- */
+/* ==========================================================================
+   74 — Views: master data and audit log
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  const U = window.SCCC.U;
+  const C = window.SCCC.C;
+  const D = window.SCCC.Derive;
+  const P = window.SCCC.Permissions;
+  const UI = window.SCCC.UI;
+  const Views = window.SCCC.Views;
+  const Forms = window.SCCC.Forms;
+
+  function pageHead(opts) {
+    return '<div class="page__head">' +
+      '<div><h1 class="page__title">' + U.escapeHtml(opts.title) + '</h1>' +
+      (opts.sub ? '<p class="page__sub">' + U.escapeHtml(opts.sub) + '</p>' : '') + '</div>' +
+      (opts.actions ? '<div class="page__actions">' + opts.actions + '</div>' : '') +
+    '</div>';
+  }
+
+  /* ------------------------------------------------------------ MASTER DATA */
+  Views.masterData = function (state) {
+    const ctx = D.contextData(state.session, state.data);
+    const canManage = P.has(state.session, 'agency.manage');
+    const agencies = U.sortBy(ctx.agencies || [], a => a.AgencyName, 'asc');
+    const faculties = U.sortBy(ctx.faculties || [], f => f.FacultyCode || f.FacultyName, 'asc');
+
+    const usage = id => {
+      const collabs = (ctx.collaborations || []).filter(c =>
+        D.collabAssignments(c.CollaborationID, ctx).some(a => a.FacultyID === id));
+      const activities = (ctx.activities || []).filter(a => a.FacultyID === id && !D.isPotential(a));
+      return { collabs: collabs.length, activities: activities.length };
+    };
+
+    const agencyRows = agencies.map(a => {
+      const collabs = (ctx.collaborations || []).filter(c => c.AgencyID === a.AgencyID).length;
+      return '<tr>' +
+        '<td><div class="row" style="gap:8px">' + UI.agencyLogo(a) +
+          '<div style="min-width:0"><div class="dlist__title">' + U.escapeHtml(a.AgencyName) + '</div>' +
+          '<div class="tiny faint">' + U.escapeHtml(a.ShortName || '—') + '</div></div></div></td>' +
+        '<td class="tiny">' + U.escapeHtml((C.AGENCY_TYPES[a.AgencyType] || {}).label || '—') + '</td>' +
+        '<td class="tiny">' + UI.flag(a.Country) + ' ' + U.escapeHtml(a.Country || '—') + '</td>' +
+        '<td class="tiny mono">' + collabs + '</td>' +
+        '<td>' + UI.badge(a.Status || 'ACTIVE') + '</td>' +
+        '<td><div class="row" style="gap:2px">' +
+          (canManage ? '<button class="link-btn" data-act="edit-agency" data-id="' + U.attr(a.AgencyID) + '" type="button">Edit</button>' : '') +
+          (canManage ? '<button class="link-btn link-btn--muted" data-act="archive-agency" data-id="' + U.attr(a.AgencyID) + '" type="button">' + (a.Status === 'ARCHIVED' ? 'Restore' : 'Archive') + '</button>' : '') +
+        '</div></td>' +
+      '</tr>';
+    }).join('');
+
+    const facultyRows = faculties.map(f => {
+      const use = usage(f.FacultyID);
+      return '<tr>' +
+        '<td><span class="badge" style="background:var(--brand-tint);color:var(--brand-ink)">' + U.escapeHtml(f.FacultyCode || '—') + '</span></td>' +
+        '<td class="tiny">' + U.escapeHtml(f.FacultyName) + '</td>' +
+        '<td class="tiny faint">' + U.escapeHtml(f.ContactEmail || '—') + '</td>' +
+        '<td class="tiny mono">' + use.collabs + ' · ' + use.activities + '</td>' +
+        '<td>' + UI.badge(f.Status || 'ACTIVE') + '</td>' +
+        '<td>' + (canManage ? '<button class="link-btn" data-act="edit-faculty" data-id="' + U.attr(f.FacultyID) + '" type="button">Edit</button>' : '') + '</td>' +
+      '</tr>';
+    }).join('');
+
+    const vocab = [
+      ['Agreement types', Object.keys(C.AGREEMENT_TYPES).map(k => C.AGREEMENT_TYPES[k].label)],
+      ['Agreement statuses', Object.keys(C.AGREEMENT_STATUS).map(k => C.AGREEMENT_STATUS[k].label)],
+      ['Verification', Object.keys(C.VERIFICATION).map(k => C.VERIFICATION[k].label)],
+      ['Activity statuses', Object.keys(C.ACTIVITY_STATUS).map(k => C.ACTIVITY_STATUS[k].label)],
+      ['Classification', Object.keys(C.ACTIVITY_CLASSIFICATION).map(k => C.ACTIVITY_CLASSIFICATION[k].label)]
+    ].map(([label, values]) => '<div class="vocab"><span class="vocab__label">' + U.escapeHtml(label) + '</span>' +
+      '<span class="vocab__values">' + values.map(v => '<span class="badge" style="background:var(--surface-3);color:var(--text-2)">' + U.escapeHtml(v) + '</span>').join('') + '</span></div>').join('');
+
+    if (!canManage) {
+      return '<div class="page">' + pageHead({ title: 'Master Data', sub: 'Reference records for partner institutions, faculties and the controlled vocabulary.' }) +
+        UI.empty({ icon: 'shield', title: 'Master data is restricted', text: 'Only super administrators may edit partner institutions and faculties.' }) + '</div>';
+    }
+
+    return '<div class="page">' +
+      pageHead({
+        title: 'Master Data',
+        sub: 'Golden records for institutions and faculties. Identifiers are permanent, so renaming never breaks a collaboration, activity or report.',
+        actions: '<button class="btn" data-act="new-faculty" type="button">' + C.icon('plus', 15) + ' Add faculty</button>' +
+          '<button class="btn btn--primary" data-act="new-agency" type="button">' + C.icon('plus', 15) + ' Add agency</button>'
+      }) +
+
+      '<div class="card" style="margin-bottom:14px"><div class="card__head">' +
+        '<div><div class="card__title">Partner institutions</div>' +
+        '<div class="card__sub">' + agencies.length + ' master records · archived institutions keep every historical link</div></div></div>' +
+        '<div class="card__body card__body--flush">' +
+          (agencies.length ? '<table class="rtable" style="min-width:820px"><thead><tr><th>INSTITUTION</th><th>CATEGORY</th><th>COUNTRY</th><th>AGREEMENTS</th><th>STATUS</th><th></th></tr></thead><tbody>' + agencyRows + '</tbody></table>' : UI.empty({ icon: 'building', title: 'No institutions yet' })) +
+        '</div></div>' +
+
+      '<div class="card" style="margin-bottom:14px"><div class="card__head">' +
+        '<div><div class="card__title">Faculties and centres</div>' +
+        '<div class="card__sub">' + faculties.length + ' records · usage shows agreements and activities currently linked</div></div></div>' +
+        '<div class="card__body card__body--flush">' +
+          (faculties.length ? '<table class="rtable" style="min-width:760px"><thead><tr><th>CODE</th><th>NAME</th><th>CONTACT</th><th>USAGE</th><th>STATUS</th><th></th></tr></thead><tbody>' + facultyRows + '</tbody></table>' : UI.empty({ icon: 'users', title: 'No faculties yet', action: '<button class="btn btn--sm" data-act="new-faculty" type="button">Add faculty</button>' })) +
+        '</div></div>' +
+
+      '<div class="card"><div class="card__head"><div><div class="card__title">Controlled vocabulary</div>' +
+        '<div class="card__sub">Values are validated on every write, in the browser and on the server.</div></div></div>' +
+        '<div class="card__body"><div class="vocab-list">' + vocab + '</div>' +
+        '<div class="note note--info" style="margin-top:12px">Adding a new value here requires a schema change in <span class="mono">Config.gs</span> and <span class="mono">10-config.js</span> so both engines stay in sync.</div>' +
+        '</div></div>' +
+    '</div>';
+  };
+
+  /* ------------------------------------------------------------------ AUDIT */
+  Views.audit = function (state) {
+    const logs = state.data.auditLogs || [];
+    const filter = state.auditFilter || { search: '', action: 'ALL' };
+    const actions = U.unique(logs.map(l => l.Action)).sort();
+    const q = (filter.search || '').toLowerCase();
+    const rows = logs.filter(l => (filter.action === 'ALL' || l.Action === filter.action) &&
+      (!q || U.contains([l.Action, l.EntityType, l.EntityID, l.UserEmail, l.UserID, l.NewValue, l.PreviousValue].join(' '), q)));
+
+    const table = rows.map(l => {
+      const user = D.user(l.UserID, D.contextData(state.session, state.data));
+      return '<tr>' +
+        '<td class="tiny faint nowrap">' + U.fmtDateTime(l.Timestamp) + '</td>' +
+        '<td><div class="dlist__title" style="font-size:12px">' + U.escapeHtml(user ? user.FullName : (l.UserEmail || l.UserID || 'SYSTEM')) + '</div>' +
+          '<div class="tiny faint">' + U.escapeHtml(l.UserEmail || '') + '</div></td>' +
+        '<td><span class="badge" style="background:var(--surface-3);color:var(--text-2)">' + U.escapeHtml(l.Action) + '</span></td>' +
+        '<td class="tiny mono">' + U.escapeHtml(l.EntityType) + '</td>' +
+        '<td class="tiny mono faint">' + U.escapeHtml(String(l.EntityID || '').slice(0, 28)) + '</td>' +
+        '<td class="tiny faint" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + U.attr(l.NewValue || '') + '">' +
+          U.escapeHtml(String(l.NewValue || l.PreviousValue || '').slice(0, 120)) + '</td>' +
+      '</tr>';
+    }).join('');
+
+    return '<div class="page">' +
+      pageHead({
+        title: 'Audit Logs',
+        sub: 'Append-only record of every authorised mutation. The dashboard receives the most recent events; older history stays in the AuditLogs worksheet.',
+        actions: '<button class="btn" data-act="export-audit" type="button">' + C.icon('download', 15) + ' Export CSV</button>'
+      }) +
+      '<div class="toolbar">' +
+        '<div class="toolbar__group toolbar__group--search">' + C.icon('search', 15) +
+          '<input class="input" id="audit-search" data-act="audit-search" placeholder="Search action, entity, user…" value="' + U.attr(filter.search) + '">' +
+        '</div>' +
+        '<div class="toolbar__spacer"></div>' +
+        '<select class="select" data-act="audit-action" style="max-width:220px">' +
+          '<option value="ALL">All actions</option>' +
+          actions.map(a => '<option value="' + U.attr(a) + '"' + (filter.action === a ? ' selected' : '') + '>' + U.escapeHtml(a) + '</option>').join('') +
+        '</select>' +
+        '<span class="tiny faint">' + rows.length + ' of ' + logs.length + ' events loaded</span>' +
+      '</div>' +
+      (rows.length ? '<div class="register"><div class="register__scroll"><table class="rtable" style="min-width:980px"><thead><tr>' +
+        '<th>WHEN</th><th>USER</th><th>ACTION</th><th>ENTITY</th><th>ID</th><th>DETAIL</th>' +
+      '</tr></thead><tbody>' + table + '</tbody></table></div></div>'
+        : '<div class="register">' + UI.empty({ icon: 'clock', title: 'No audit events match', text: 'Mutating records from the dashboard will populate this log.' }) + '</div>') +
+    '</div>';
+  };
+
+  /* small helper used by the audit export */
+  Views.auditRows = function (state) {
+    return (state.data.auditLogs || []).map(l => ({
+      Timestamp: l.Timestamp, User: l.UserEmail || l.UserID, Action: l.Action,
+      EntityType: l.EntityType, EntityID: l.EntityID, Previous: l.PreviousValue, New: l.NewValue
+    }));
+  };
+
+  Forms.faculty = function (facultyID) {
+    const state = window.SCCC.Store.state;
+    const ctx = D.contextData(state.session, state.data);
+    const faculty = facultyID ? (ctx.faculties || []).find(f => f.FacultyID === facultyID) : null;
+
+    const ctl = UI.modal({
+      title: faculty ? 'Edit faculty' : 'Add faculty',
+      sub: 'Master record used by collaborations, activities and reports.',
+      body: '<form id="faculty-form"><div class="form-grid">' +
+        UI.field({ name: 'FacultyCode', label: 'Code', value: faculty ? faculty.FacultyCode : '', required: true, placeholder: 'e.g. FRIT' }) +
+        UI.field({ name: 'Status', label: 'Status', type: 'select', value: faculty ? faculty.Status : 'ACTIVE',
+          options: [{ value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }] }) +
+        UI.field({ name: 'FacultyName', label: 'Faculty name', value: faculty ? faculty.FacultyName : '', required: true, full: true }) +
+        UI.field({ name: 'ContactEmail', label: 'Contact email', type: 'email', value: faculty ? faculty.ContactEmail : '', full: true }) +
+      '</div><div class="note" style="margin-top:12px">The FacultyID is permanent; renaming or recoding keeps every existing link intact.</div></form>',
+      footer: '<button class="btn" data-act="cancel" type="button">Cancel</button><span class="spacer"></span>' +
+        '<button class="btn btn--primary" id="faculty-save" type="button">Save faculty</button>'
+    });
+
+    ctl.el.querySelector('[data-act=cancel]').addEventListener('click', ctl.close);
+    ctl.el.querySelector('#faculty-save').addEventListener('click', async function () {
+      const form = ctl.el.querySelector('#faculty-form');
+      const values = UI.formValues(form);
+      const errors = {};
+      if (!values.FacultyCode) errors.FacultyCode = 'A code is required.';
+      if (!values.FacultyName) errors.FacultyName = 'A name is required.';
+      if (Object.keys(errors).length) { UI.showErrors(form, errors); return; }
+      this.disabled = true;
+      try {
+        await window.SCCC.Store.saveFaculty(Object.assign({}, values, {
+          FacultyID: faculty ? faculty.FacultyID : null
+        }));
+        ctl.close();
+        UI.toast(faculty ? 'Faculty updated' : 'Faculty added', values.FacultyCode);
+      } catch (err) {
+        this.disabled = false;
+        UI.toast('Save failed', err.message, 'error');
+      }
+    });
+  };
+
+  window.SCCC = window.SCCC || {};
+  window.SCCC.Views = Views;
+})();
+
 /* ---- 80-app.js ---- */
 /* ==========================================================================
    80 — Application shell, router and event delegation
@@ -6776,8 +7813,10 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
     timeline: 'Timeline',
     reports: 'Reports & Analytics',
     notifications: 'Notifications',
-    users: 'User Management',
+    users: 'Users & Roles',
+    masterdata: 'Master Data',
     settings: 'Settings',
+    audit: 'Audit Logs',
     collaboration: 'Collaboration'
   };
 
@@ -6787,31 +7826,56 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
   }
 
   /* ------------------------------------------------------------- navigation */
+  const CREST = '<svg viewBox="0 0 44 44" aria-hidden="true">' +
+    '<circle cx="22" cy="22" r="20.5" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".45"/>' +
+    '<circle cx="22" cy="22" r="17" fill="rgba(219,183,102,.12)"/>' +
+    '<path d="M14 27.5V17.4L22 14l8 3.4v10.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>' +
+    '<path d="M18.6 20.6h6.8M18.6 24h6.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>' +
+    '<path d="M22 8.6l1 2.3 2.4.2-1.8 1.6.5 2.4-2.1-1.3-2.1 1.3.5-2.4-1.8-1.6 2.4-.2z" fill="currentColor"/>' +
+    '<path d="M13.5 31.5h17" stroke="currentColor" stroke-width="1.2" opacity=".6" stroke-linecap="round"/>' +
+  '</svg>';
+
+  const SKYLINE = '<svg viewBox="0 0 240 96" preserveAspectRatio="xMidYMax meet" aria-hidden="true">' +
+    '<g fill="none" stroke="currentColor" stroke-width="1.1" opacity=".9">' +
+      '<path d="M0 94h240"/>' +
+      '<path d="M18 94V66c0-7 6-12 13-12s13 5 13 12v28"/>' +
+      '<path d="M31 44c0-8 7-14 15-14s15 6 15 15"/>' +
+      '<path d="M74 94V58h26v36M87 44c0-6 5-11 12-11s12 5 12 12"/>' +
+      '<path d="M124 94V50h22v44M135 38c0-6 5-10 11-10s11 4 11 10"/>' +
+      '<path d="M162 94V28h6v66M168 20l3 6h-6z"/>' +
+      '<path d="M186 94V62c0-6 5-11 12-11s12 5 12 11v32M198 42c0-6 5-11 11-11"/>' +
+      '<path d="M60 94V70h6v24M214 94V74h6v20"/>' +
+    '</g></svg>';
+
   function navMarkup(state) {
-    return '<div class="brand">' +
-      '<div class="brand__mark">SC</div>' +
-      '<div class="brand__text"><div class="brand__name">' + U.escapeHtml(C.APP.institution) + '</div>' +
-      '<div class="brand__sub">Collaboration Command</div></div>' +
-    '</div>' +
-    C.NAV.map(group => {
-      const items = group.items.filter(item => !item.cap || P.has(state.session, item.cap));
-      if (!items.length) return '';
-      return '<div class="nav-group"><div class="nav-group__label">' + U.escapeHtml(group.group) + '</div>' +
-        items.map(item => {
-          const active = isActiveRoute(state.route, item.id);
-          const badge = item.badge === 'notifications' ? notificationCount(state) : 0;
-          return '<a class="nav-item' + (active ? ' is-active' : '') + '" href="' + item.route + '" data-nav="' + item.id + '">' +
-            C.icon(item.icon, 17) + '<span class="nav-item__label">' + U.escapeHtml(item.label) + '</span>' +
-            (badge ? '<span class="nav-item__count">' + badge + '</span>' : '') + '</a>';
-        }).join('') + '</div>';
-    }).join('') +
-    '<div class="sidebar__footer">' +
-      '<div class="sync-card">' +
-        '<div class="sync-card__row"><span class="sync-dot ' + (state.syncStatus === 'error' ? 'is-error' : state.syncStatus === 'syncing' ? 'is-busy' : '') + '"></span>' +
-        '<span>' + (state.syncStatus === 'error' ? 'Sync failed' : state.syncStatus === 'syncing' ? 'Syncing…' : state.source === 'demo' ? 'Local demo data' : 'Connected') + '</span></div>' +
-        '<div class="sync-card__time">Rev ' + state.revision + ' · ' + (state.lastSyncAt ? U.fmtTime(state.lastSyncAt) : '—') + '</div>' +
+    return '<div class="sidebar__brand">' +
+        '<div class="brand-crest">' + CREST + '</div>' +
+        '<div class="brand-wordmark"><strong>UniSZA</strong><span>Universiti Sultan Zainal Abidin</span></div>' +
       '</div>' +
-    '</div>';
+      '<div class="brand-product"><div class="brand-product__name">SCCC</div>' +
+        '<div class="brand-product__sub">Strategic Collaboration<br>Command Centre</div></div>' +
+      '<nav class="nav">' +
+        C.NAV.map(group => {
+          const items = group.items.filter(item => !item.cap || P.has(state.session, item.cap));
+          if (!items.length) return '';
+          return '<div class="nav-group"><div class="nav-group__label">' + U.escapeHtml(group.group) + '</div>' +
+            items.map(item => {
+              const active = isActiveRoute(state.route, item.id);
+              const badge = item.badge === 'notifications' ? notificationCount(state) : 0;
+              return '<a class="nav-item' + (active ? ' is-active' : '') + '" href="' + item.route + '" data-nav="' + item.id + '" title="' + U.attr(item.label) + '">' +
+                C.icon(item.icon, 18) + '<span class="nav-item__label">' + U.escapeHtml(item.label) + '</span>' +
+                (badge ? '<span class="nav-item__count">' + badge + '</span>' : '') + '</a>';
+            }).join('') + '</div>';
+        }).join('') +
+      '</nav>' +
+      '<div class="sidebar__art">' + SKYLINE + '</div>' +
+      '<div class="sidebar__footer">' +
+        '<div class="sync-card">' +
+          '<div class="sync-card__row"><span class="sync-dot ' + (state.syncStatus === 'error' ? 'is-error' : state.syncStatus === 'syncing' ? 'is-busy' : '') + '"></span>' +
+          '<span>' + (state.syncStatus === 'error' ? 'Sync failed' : state.syncStatus === 'syncing' ? 'Syncing…' : state.source === 'demo' ? 'Local demo data' : 'Connected') + '</span></div>' +
+          '<div class="sync-card__time">Rev ' + state.revision + ' · ' + (state.lastSyncAt ? U.fmtTime(state.lastSyncAt) : '—') + '</div>' +
+        '</div>' +
+      '</div>';
   }
 
   function isActiveRoute(route, id) {
@@ -6829,24 +7893,23 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
   }
 
   function topbarMarkup(state) {
-    const title = state.route.name === 'collaboration' ? 'Collaboration detail' : (TITLES[state.route.name] || 'Dashboard');
     const session = state.session;
     const unread = notificationCount(state);
-    return '<button class="icon-btn" data-act="toggle-nav" type="button" aria-label="Toggle navigation" style="display:none" id="nav-toggle">' + C.icon('menu', 18) + '</button>' +
-      '<div><div class="topbar__title">' + U.escapeHtml(title) + '</div>' +
-      '<div class="topbar__crumb">' + U.escapeHtml(state.source === 'demo' ? 'Demo mode · browser storage' : 'Live · Google Sheets') + '</div></div>' +
-      '<div class="topbar__search"><label class="sr-only" for="global-search">Search records</label>' + C.icon('search', 16) +
-        '<input id="global-search" type="search" placeholder="Search collaborations, agencies, PICs…" value="' + U.attr(state.filters.search || '') + '">' +
+    return '<button class="icon-btn topbar__menu" data-act="toggle-nav" type="button" aria-label="Toggle navigation" id="nav-toggle">' + C.icon('menu', 18) + '</button>' +
+      '<div class="topbar__search"><label class="sr-only" for="global-search">Search records</label>' + C.icon('search', 17) +
+        '<input id="global-search" type="search" placeholder="Search collaboration, agency or activity…" value="' + U.attr(state.filters.search || '') + '">' +
         '<kbd>/</kbd></div>' +
-      '<button class="icon-btn" data-act="open-notifications" type="button" aria-label="Notifications">' + C.icon('bell', 17) +
-        (unread ? '<span class="icon-btn__dot">' + (unread > 9 ? '9+' : unread) + '</span>' : '') + '</button>' +
-      '<button class="icon-btn" data-act="toggle-theme" type="button" aria-label="Toggle colour theme">' + C.icon(state.prefs.theme === 'dark' ? 'sun' : 'moon', 17) + '</button>' +
-      (session ? '<div class="role-switch" data-act="role-menu" role="button" tabindex="0" aria-label="Switch demonstration user" id="role-switch">' +
-        UI.avatar(session.fullName, { size: 'sm' }) +
-        '<span class="role-switch__meta"><span class="role-switch__name">' + U.escapeHtml(session.fullName) + '</span>' +
-        '<span class="role-switch__role">' + U.escapeHtml(C.roleLabel(session.role)) + '</span></span>' +
-        C.icon('chevronDown', 14) + '</div>' : '') +
-      '<button class="icon-btn" data-act="collapse-sidebar" type="button" aria-label="Collapse sidebar" id="collapse-btn">' + C.icon('menu', 17) + '</button>';
+      '<div class="topbar__right">' +
+        '<button class="icon-btn" data-act="open-notifications" type="button" aria-label="Notifications">' + C.icon('bell', 18) +
+          (unread ? '<span class="icon-btn__dot">' + (unread > 9 ? '9+' : unread) + '</span>' : '') + '</button>' +
+        '<button class="icon-btn" data-act="toggle-theme" type="button" aria-label="Toggle colour theme">' + C.icon(state.prefs.theme === 'dark' ? 'sun' : 'moon', 17) + '</button>' +
+        (session ? '<div class="role-switch" data-act="role-menu" role="button" tabindex="0" aria-label="Switch demonstration user" id="role-switch">' +
+          UI.avatar(session.fullName, { size: 'sm' }) +
+          '<span class="role-switch__meta"><span class="role-switch__name">' + U.escapeHtml(session.fullName) + '</span>' +
+          '<span class="role-switch__role">' + U.escapeHtml(C.roleLabel(session.role)) + '</span></span>' +
+          C.icon('chevronDown', 14) + '</div>' : '') +
+        '<button class="icon-btn topbar__collapse" data-act="collapse-sidebar" type="button" aria-label="Collapse sidebar" id="collapse-btn">' + C.icon('menu', 17) + '</button>' +
+      '</div>';
   }
 
   /* ---------------------------------------------------------------- render */
@@ -6889,6 +7952,8 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
         else if (route.name === 'reports') html = Views.reports(state);
         else if (route.name === 'notifications') html = Views.notifications(state);
         else if (route.name === 'users') html = Views.users(state);
+        else if (route.name === 'masterdata') html = Views.masterData(state);
+        else if (route.name === 'audit') html = Views.audit(state);
         else if (route.name === 'settings') html = Views.settings(state);
         else html = Views.executive(state);
       } catch (err) {
@@ -7242,6 +8307,20 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
     'goto-settings': () => navigate('#/settings'),
     'goto-notifications': () => navigate('#/notifications'),
 
+    'exec-reset': () => { Store.state.execFilters = {}; App.render(); },
+    'exec-timeline': el => { Store.state.execTimeline = el.getAttribute('data-value'); App.render(); },
+    'new-faculty': () => Forms.faculty(null),
+    'edit-faculty': el => Forms.faculty(el.getAttribute('data-id')),
+    'export-audit': () => {
+      const rows = Views.auditRows(Store.state);
+      if (!rows.length) { UI.toast('Nothing to export', 'No audit events are loaded.', 'warn'); return; }
+      U.download('sccc-audit-' + U.today() + '.csv', U.toCsv([
+        { key: 'Timestamp', label: 'Timestamp' }, { key: 'User', label: 'User' }, { key: 'Action', label: 'Action' },
+        { key: 'EntityType', label: 'Entity type' }, { key: 'EntityID', label: 'Entity ID' },
+        { key: 'Previous', label: 'Previous value' }, { key: 'New', label: 'New value' }
+      ], rows));
+      UI.toast('Export ready', 'Audit log CSV');
+    },
     'set-view': el => { Store.setView(el.getAttribute('data-view')); App.render(); },
     'timeline-zoom': el => { Store.state.timelineZoom = el.getAttribute('data-zoom'); App.render(); },
     'toggle-row': el => {
@@ -7432,13 +8511,29 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
       Store.setFilters({ search: value }, { silent: true });
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => App.render(), 220);
+      return;
+    }
+    if (el.id === 'audit-search') {
+      const value = el.value;
+      Store.state.auditFilter = Object.assign({ search: '', action: 'ALL' }, Store.state.auditFilter, { search: value });
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => App.render(), 220);
     }
   }
 
   function handleChange(event) {
     const el = event.target;
     const act = el.getAttribute('data-act');
-    if (act === 'filter-status') { Store.setFilters({ status: el.value }); App.render(); }
+    if (act === 'exec-filter') {
+      const name = el.getAttribute('data-name');
+      Store.state.execFilters = Object.assign({}, Store.state.execFilters || {}, { [name]: el.value });
+      App.render();
+    }
+    else if (act === 'audit-action') {
+      Store.state.auditFilter = Object.assign({ search: '', action: 'ALL' }, Store.state.auditFilter, { action: el.value });
+      App.render();
+    }
+    else if (act === 'filter-status') { Store.setFilters({ status: el.value }); App.render(); }
     else if (act === 'filter-faculty') { Store.setFilters({ faculty: el.value }); App.render(); }
     else if (act === 'filter-country') { Store.setFilters({ country: el.value }); App.render(); }
     else if (act === 'pref-theme') { Store.savePrefs({ theme: el.value }); Store.applyTheme(); App.render(); }

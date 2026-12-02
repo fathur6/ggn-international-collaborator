@@ -1,0 +1,13 @@
+# Local build artefacts / screenshots
+.artifacts/
+
+# clasp environment (each developer/CI logs in separately)
+.clasp.json
+.clasprc.json
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

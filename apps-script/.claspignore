@@ -1,0 +1,4 @@
+# Everything in this folder is pushed to the existing Apps Script project.
+# Keep local notes and examples out of the remote project.
+**/*.md
+**/.*

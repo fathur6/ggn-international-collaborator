@@ -1,0 +1,104 @@
+/**
+ * Collaborations.gs — MoU / LoI instruments and faculty assignments.
+ * One instrument can involve many faculties; the parent record is never
+ * duplicated per faculty.
+ */
+
+function syncCollaborationFaculties_(session, collabID, facultyIDs) {
+  var wanted = {};
+  (facultyIDs || []).forEach(function (id) { if (id) wanted[id] = true; });
+
+  var existing = readObjects_('collabAssignments', { noCache: true }).filter(function (a) {
+    return a.CollaborationID === collabID;
+  });
+
+  existing.forEach(function (a) {
+    if (!wanted[a.FacultyID]) {
+      deleteObject_('collabAssignments', a.AssignmentID);
+    }
+  });
+
+  var current = readObjects_('collabAssignments', { noCache: true }).filter(function (a) {
+    return a.CollaborationID === collabID;
+  }).map(function (a) { return a.FacultyID; });
+
+  Object.keys(wanted).forEach(function (facultyID) {
+    if (current.indexOf(facultyID) !== -1) return;
+    appendObject_('collabAssignments', {
+      AssignmentID: newId_('CAS'),
+      CollaborationID: collabID,
+      FacultyID: facultyID,
+      UserID: null,
+      AssignmentRole: 'PARTICIPATING_FACULTY',
+      AssignedBy: session ? session.userID : null,
+      AssignedAt: nowIso_(),
+      Status: 'ACTIVE'
+    });
+  });
+}
+
+function apiSaveCollaboration(input) {
+  try {
+    var session = requireCapability_('collab.edit');
+    if (session.role !== 'SUPER_ADMIN') throw new Error('Only super administrators may edit collaboration instruments.');
+    var payload = input || {};
+
+    return withLock_(function () {
+      var existing = payload.CollaborationID ? getObjectById_('collaborations', payload.CollaborationID) : null;
+      if (payload.CollaborationID && !existing) throw new Error('Collaboration not found.');
+
+      var agencyID = assertText_(payload.AgencyID, 'Agency', 80);
+      if (!getObjectById_('agencies', agencyID)) throw new Error('The selected agency does not exist.');
+
+      var signing = optionalDate_(payload.SigningDate, 'Signing date');
+      var expiry = optionalDate_(payload.ExpiryDate, 'Expiry date');
+      if (signing && expiry && expiry < signing) throw new Error('Expiry date cannot precede the signing date.');
+
+      var record = {
+        CollaborationID: existing ? existing.CollaborationID : newId_('COL'),
+        AgencyID: agencyID,
+        CollaborationTitle: assertText_(payload.CollaborationTitle, 'Collaboration title', 300),
+        AgreementType: assertEnum_(payload.AgreementType || 'MOU', CONFIG.AGREEMENT_TYPES, 'Agreement type'),
+        ReferenceNumber: optionalText_(payload.ReferenceNumber, 120),
+        EngagementDate: optionalDate_(payload.EngagementDate, 'Engagement date'),
+        SigningDate: signing,
+        EffectiveDate: optionalDate_(payload.EffectiveDate, 'Effective date'),
+        ExpiryDate: expiry,
+        AgreementStatus: assertEnum_(payload.AgreementStatus || 'DRAFTING', CONFIG.AGREEMENT_STATUSES, 'Agreement status'),
+        VerificationStatus: assertEnum_(payload.VerificationStatus || 'PENDING_VERIFICATION', CONFIG.VERIFICATION_STATUSES, 'Verification status'),
+        Objectives: optionalText_(payload.Objectives, 4000),
+        DocumentURL: optionalUrl_(payload.DocumentURL, 'Document URL'),
+        SourceReference: optionalText_(payload.SourceReference, 500),
+        Visibility: payload.Visibility === 'EXTERNAL' ? 'EXTERNAL' : 'INTERNAL',
+        CreatedBy: existing ? existing.CreatedBy : session.userID,
+        CreatedAt: existing ? existing.CreatedAt : nowIso_(),
+        UpdatedAt: nowIso_(),
+        Version: existing ? Number(existing.Version || 1) + 1 : 1
+      };
+
+      if (existing && payload.Version !== undefined && payload.Version !== null && Number(payload.Version) !== Number(existing.Version || 1)) {
+        throw new Error('This collaboration was updated by another user. Reload and try again.');
+      }
+
+      if (existing) {
+        updateObject_('collaborations', record.CollaborationID, record);
+        audit_(session, 'COLLABORATION_UPDATE', 'COLLABORATION', record.CollaborationID,
+          { status: existing.AgreementStatus, verification: existing.VerificationStatus, title: existing.CollaborationTitle },
+          { status: record.AgreementStatus, verification: record.VerificationStatus, title: record.CollaborationTitle });
+      } else {
+        appendObject_('collaborations', record);
+        audit_(session, 'COLLABORATION_CREATE', 'COLLABORATION', record.CollaborationID, null,
+          { title: record.CollaborationTitle, type: record.AgreementType });
+      }
+
+      if (Object.prototype.hasOwnProperty.call(payload, 'FacultyIDs')) {
+        syncCollaborationFaculties_(session, record.CollaborationID, payload.FacultyIDs);
+      }
+
+      var revision = bumpRevisionUnlocked_(session);
+      return ok_({ record: record, revision: revision, updatedAt: nowIso_() });
+    });
+  } catch (err) {
+    return fail_(err);
+  }
+}

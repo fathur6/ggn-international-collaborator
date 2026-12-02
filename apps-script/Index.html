@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f6f9">
+  <meta name="description" content="UniSZA Strategic Collaboration Command Centre — MoU and LoI management, implementation tracking and reporting.">
+  <base target="_top">
+  <title><?= CONFIG.SYSTEM_SHORT ?> · <?= CONFIG.SYSTEM_NAME ?></title>
+  <script>
+    (function () {
+      try {
+        var prefs = JSON.parse(localStorage.getItem('sccc.prefs.v2') || '{}');
+        document.documentElement.setAttribute('data-theme', prefs.theme === 'dark' ? 'dark' : 'light');
+      } catch (err) { /* default light */ }
+    })();
+  </script>
+  <?!= include('Styles'); ?>
+</head>
+<body>
+<?!= include('Components'); ?>
+<?!= include('Scripts'); ?>
+</body>
+</html>

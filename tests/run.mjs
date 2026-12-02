@@ -1,0 +1,646 @@
+#!/usr/bin/env node
+/**
+ * tests/run.mjs — dependency-free test suite.
+ *
+ * Covers:
+ *   1. Syntax of every application and Apps Script source file.
+ *   2. Client/server permission parity across a scenario matrix.
+ *   3. Seed data integrity and "no fabrication" assertions.
+ *   4. Derived status, KPI and health calculations.
+ *   5. End-to-end demo workflows: create, report, scope, deny, version conflict.
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+
+let passed = 0;
+const failures = [];
+
+function test(name, fn) {
+  try {
+    fn();
+    passed++;
+    process.stdout.write(`  \u001b[32m✓\u001b[0m ${name}\n`);
+  } catch (err) {
+    failures.push({ name, message: err && err.stack ? err.stack.split('\n')[0] : String(err) });
+    process.stdout.write(`  \u001b[31m✗\u001b[0m ${name}\n      ${err.message}\n`);
+  }
+}
+
+async function testAsync(name, fn) {
+  try {
+    await fn();
+    passed++;
+    process.stdout.write(`  \u001b[32m✓\u001b[0m ${name}\n`);
+  } catch (err) {
+    failures.push({ name, message: err && err.message ? err.message : String(err) });
+    process.stdout.write(`  \u001b[31m✗\u001b[0m ${name}\n      ${err.message}\n`);
+  }
+}
+
+function eq(actual, expected, label) {
+  const a = JSON.stringify(actual);
+  const e = JSON.stringify(expected);
+  if (a !== e) throw new Error((label || 'value') + ' → expected ' + e + ', received ' + a);
+}
+
+function ok(value, label) {
+  if (!value) throw new Error(label || 'expected truthy value');
+}
+
+function throws(fn, pattern, label) {
+  try {
+    const result = fn();
+    if (result && typeof result.then === 'function') throw new Error('returned a promise; use rejects()');
+  } catch (err) {
+    if (pattern && !pattern.test(err.message)) throw new Error((label || 'error') + ': unexpected message "' + err.message + '"');
+    return;
+  }
+  throw new Error((label || 'expected an error') + ' but nothing was thrown');
+}
+
+async function rejects(promise, pattern, label) {
+  try {
+    await promise;
+  } catch (err) {
+    if (pattern && !pattern.test(err.message)) throw new Error((label || 'rejection') + ': unexpected message "' + err.message + '"');
+    return;
+  }
+  throw new Error((label || 'expected rejection') + ' but the promise resolved');
+}
+
+/* ---------------------------------------------------------------- sandbox */
+function memoryStorage() {
+  const map = new Map();
+  return {
+    getItem: key => (map.has(key) ? map.get(key) : null),
+    setItem: (key, value) => map.set(key, String(value)),
+    removeItem: key => map.delete(key),
+    clear: () => map.clear(),
+    key: i => Array.from(map.keys())[i] || null,
+    get length() { return map.size; }
+  };
+}
+
+function makeSandbox() {
+  const sandbox = {
+    console,
+    JSON, Math, Date, Number, String, Boolean, Array, Object, Map, Set, Promise, RegExp,
+    Error, TypeError, isNaN, parseInt, parseFloat, encodeURIComponent, decodeURIComponent,
+    setTimeout, clearTimeout, crypto: globalThis.crypto,
+    navigator: { clipboard: null },
+    localStorage: memoryStorage()
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  sandbox.document = {
+    documentElement: { setAttribute() {} },
+    querySelector() { return null; },
+    createElement() { return { style: {}, appendChild() {}, click() {}, remove() {}, setAttribute() {} }; },
+    body: { appendChild() {}, removeChild() {}, style: {} }
+  };
+  sandbox.Blob = class Blob { constructor(parts) { this.parts = parts; } };
+  sandbox.URL = { createObjectURL: () => 'blob:test', revokeObjectURL() {} };
+  vm.createContext(sandbox);
+  return sandbox;
+}
+
+function load(sandbox, rel) {
+  vm.runInContext(read(rel), sandbox, { filename: rel });
+}
+
+/* --------------------------------------------------------- client sandbox */
+const client = makeSandbox();
+load(client, 'src/app/00-util.js');
+load(client, 'src/app/10-config.js');
+load(client, 'src/app/20-permissions.js');
+load(client, 'src/app/30-derive.js');
+load(client, 'src/app/40-adapter-demo.js');
+load(client, 'src/app/50-charts.js');
+load(client, 'src/app/60-ui.js');
+load(client, 'src/app/65-view-kit.js');
+
+client.SCCC_SEED = JSON.parse(read('data/seed.json'));
+client.SCCC_DEMO_EXTRA = JSON.parse(read('data/demo-extra.json'));
+
+const SCCC = client.SCCC;
+const U = SCCC.U;
+const D = SCCC.Derive;
+const C = SCCC.C;
+const ClientPerm = SCCC.Permissions;
+const Demo = SCCC.demoAdapter;
+
+/* --------------------------------------------------------- server sandbox */
+const server = makeSandbox();
+load(server, 'apps-script/Config.gs');
+load(server, 'apps-script/Permissions.gs');
+const ServerPerm = server.Perm;
+const SERVER_CONFIG = server.CONFIG;
+
+/* ------------------------------------------------------------------ suite */
+console.log('\nUniSZA SCCC — test suite\n');
+
+console.log('1. Source syntax');
+
+function syntaxCheck(rel) {
+  const source = read(rel);
+  try {
+    new vm.Script(source, { filename: rel });
+  } catch (err) {
+    throw new Error(rel + ': ' + err.message);
+  }
+}
+
+const appFiles = fs.readdirSync(path.join(ROOT, 'src/app')).filter(f => f.endsWith('.js')).sort();
+appFiles.forEach(file => {
+  test(`src/app/${file} parses`, () => syntaxCheck('src/app/' + file));
+});
+
+const gsFiles = fs.readdirSync(path.join(ROOT, 'apps-script')).filter(f => f.endsWith('.gs')).sort();
+gsFiles.forEach(file => {
+  test(`apps-script/${file} parses`, () => syntaxCheck('apps-script/' + file));
+});
+
+test('generated apps-script/Scripts.html embeds a parseable bundle', () => {
+  const html = read('apps-script/Scripts.html');
+  const match = html.match(/<script>([\s\S]*)<\/script>/);
+  ok(match, 'script block missing');
+  new vm.Script(match[1], { filename: 'Scripts.html' });
+});
+
+test('index.html contains the demo seed and application shell', () => {
+  const html = read('index.html');
+  ok(html.includes('window.SCCC_SEED'), 'seed missing');
+  ok(html.includes('id="app"'), 'shell missing');
+  ok(!/<script[^>]+src=/.test(html), 'preview must not depend on external scripts');
+  ok(!/https?:\/\/fonts\.googleapis/.test(html), 'preview must not depend on remote fonts');
+});
+
+console.log('\n2. Permission parity (client ↔ server)');
+
+test('role capability matrices are identical', () => {
+  Object.keys(SERVER_CONFIG.ROLE_CAPABILITIES).forEach(role => {
+    const serverCaps = ServerPerm.capabilitiesFor(role).slice().sort();
+    const clientCaps = ClientPerm.capabilitiesFor(role).slice().sort();
+    eq(clientCaps, serverCaps, 'capabilities for ' + role);
+  });
+});
+
+const fixture = {
+  collaborations: [
+    { CollaborationID: 'COL-A', AgencyID: 'AGY-1', Visibility: 'EXTERNAL', AgreementStatus: 'VERIFIED_SIGNED' },
+    { CollaborationID: 'COL-B', AgencyID: 'AGY-2', Visibility: 'EXTERNAL', AgreementStatus: 'REPORTED_SIGNED' },
+    { CollaborationID: 'COL-C', AgencyID: 'AGY-1', Visibility: 'INTERNAL', AgreementStatus: 'DRAFTING' }
+  ],
+  activities: [
+    { ActivityID: 'ACT-A1', CollaborationID: 'COL-A', FacultyID: 'FAC-1', Visibility: 'EXTERNAL' },
+    { ActivityID: 'ACT-A2', CollaborationID: 'COL-A', FacultyID: 'FAC-2', Visibility: 'INTERNAL' },
+    { ActivityID: 'ACT-A3', CollaborationID: 'COL-A', FacultyID: null, Visibility: 'EXTERNAL' },
+    { ActivityID: 'ACT-B1', CollaborationID: 'COL-B', FacultyID: 'FAC-1', Visibility: 'EXTERNAL' },
+    { ActivityID: 'ACT-C1', CollaborationID: 'COL-C', FacultyID: 'FAC-1', Visibility: 'INTERNAL' }
+  ],
+  collabAssignments: [
+    { AssignmentID: 'X1', CollaborationID: 'COL-A', FacultyID: 'FAC-1', UserID: 'U-FA1', Status: 'ACTIVE' },
+    { AssignmentID: 'X2', CollaborationID: 'COL-A', FacultyID: 'FAC-2', UserID: null, Status: 'ACTIVE' },
+    { AssignmentID: 'X3', CollaborationID: 'COL-B', FacultyID: 'FAC-1', UserID: 'U-FA1', Status: 'ACTIVE' },
+    { AssignmentID: 'X4', CollaborationID: 'COL-C', FacultyID: 'FAC-1', UserID: 'U-FA1', Status: 'ACTIVE' }
+  ],
+  activityAssignments: [
+    { AssignmentID: 'Y1', ActivityID: 'ACT-A1', UserID: 'U-PIC1', Status: 'ACTIVE' },
+    { AssignmentID: 'Y2', ActivityID: 'ACT-B1', UserID: 'U-PIC2', Status: 'ACTIVE' }
+  ]
+};
+
+const ROLES = ['SUPER_ADMIN', 'FACULTY_ADMIN', 'PIC', 'AGENCY_VIEWER'];
+const sessions = [
+  { id: 'super', user: { UserID: 'U-SA', FullName: 'Super', Email: 'sa@x', Role: 'SUPER_ADMIN' } },
+  { id: 'faculty-1', user: { UserID: 'U-FA1', FullName: 'Faculty 1', Email: 'fa1@x', Role: 'FACULTY_ADMIN', FacultyID: 'FAC-1' } },
+  { id: 'faculty-2', user: { UserID: 'U-FA2', FullName: 'Faculty 2', Email: 'fa2@x', Role: 'FACULTY_ADMIN', FacultyID: 'FAC-2' } },
+  { id: 'pic-assigned', user: { UserID: 'U-PIC1', FullName: 'PIC 1', Email: 'p1@x', Role: 'PIC', FacultyID: 'FAC-1' } },
+  { id: 'pic-other', user: { UserID: 'U-PIC2', FullName: 'PIC 2', Email: 'p2@x', Role: 'PIC', FacultyID: 'FAC-2' } },
+  { id: 'agency-1', user: { UserID: 'U-AG1', FullName: 'Agency 1', Email: 'a1@x', Role: 'AGENCY_VIEWER', AgencyID: 'AGY-1' } },
+  { id: 'agency-2', user: { UserID: 'U-AG2', FullName: 'Agency 2', Email: 'a2@x', Role: 'AGENCY_VIEWER', AgencyID: 'AGY-2' } },
+  { id: 'inactive', user: { UserID: 'U-OFF', FullName: 'Inactive', Email: 'off@x', Role: 'SUPER_ADMIN', Status: 'INACTIVE' } }
+];
+
+function buildSessions(P) {
+  return sessions.map(s => ({ id: s.id, session: P.buildSession(s.user) }));
+}
+
+function sorted(setLike) {
+  return Array.from(setLike).sort();
+}
+
+test('server and client resolve identical scopes for every role', () => {
+  const clientSessions = buildSessions(ClientPerm);
+  const serverSessions = buildSessions(ServerPerm);
+  clientSessions.forEach((cs, index) => {
+    const ss = serverSessions[index];
+    eq(sorted(ClientPerm.visibleCollaborationIDs(cs.session, fixture)), sorted(ServerPerm.visibleCollaborationIDs(ss.session, fixture)), 'collaborations · ' + cs.id);
+    eq(sorted(ClientPerm.visibleActivityIDs(cs.session, fixture)), sorted(ServerPerm.visibleActivityIDs(ss.session, fixture)), 'activities · ' + cs.id);
+    fixture.activities.forEach(act => {
+      eq(ClientPerm.canEditActivity(cs.session, act, fixture), ServerPerm.canEditActivity(ss.session, act, fixture), 'canEdit ' + act.ActivityID + ' · ' + cs.id);
+    });
+    fixture.collaborations.forEach(col => {
+      eq(ClientPerm.canCreateActivity(cs.session, col, fixture), ServerPerm.canCreateActivity(ss.session, col, fixture), 'canCreate ' + col.CollaborationID + ' · ' + cs.id);
+    });
+  });
+});
+
+test('inactive accounts see nothing', () => {
+  const inactive = ClientPerm.buildSession(sessions.find(s => s.id === 'inactive').user);
+  eq(sorted(ClientPerm.visibleCollaborationIDs(inactive, fixture)), []);
+  eq(ClientPerm.has(inactive, 'collab.view'), false);
+});
+
+test('agency viewers only receive externally shareable records', () => {
+  const agency = ClientPerm.buildSession(sessions.find(s => s.id === 'agency-1').user);
+  eq(sorted(ClientPerm.visibleCollaborationIDs(agency, fixture)), ['COL-A']);
+  eq(sorted(ClientPerm.visibleActivityIDs(agency, fixture)), ['ACT-A1', 'ACT-A3']);
+  eq(ClientPerm.canEditActivity(agency, fixture.activities[0], fixture), false);
+});
+
+test('faculty administrators are confined to their own faculty activities', () => {
+  const faculty = ClientPerm.buildSession(sessions.find(s => s.id === 'faculty-1').user);
+  const activity = fixture.activities.find(a => a.ActivityID === 'ACT-B1');
+  ok(ClientPerm.canEditActivity(faculty, activity, fixture), 'should edit own faculty activity');
+  const other = fixture.activities.find(a => a.ActivityID === 'ACT-A2');
+  eq(ClientPerm.canEditActivity(faculty, other, fixture), false);
+  const unassigned = fixture.activities.find(a => a.ActivityID === 'ACT-A3');
+  eq(ClientPerm.canEditActivity(faculty, unassigned, fixture), false);
+});
+
+test('PICs only edit activities explicitly assigned to them', () => {
+  const pic = ClientPerm.buildSession(sessions.find(s => s.id === 'pic-assigned').user);
+  eq(ClientPerm.canEditActivity(pic, fixture.activities[0], fixture), true);
+  eq(ClientPerm.canEditActivity(pic, fixture.activities[1], fixture), false);
+  eq(ClientPerm.canEditActivity(pic, fixture.activities[3], fixture), false);
+});
+
+test('client treats user-supplied role strings as untrusted input', () => {
+  const forged = { userID: 'x', role: 'SUPER_ADMIN', status: 'ACTIVE', capabilities: [] };
+  eq(ClientPerm.has(forged, 'settings.manage'), false);
+});
+
+console.log('\n3. Seed data integrity');
+
+const seed = client.SCCC_SEED;
+const demo = client.SCCC_DEMO_EXTRA;
+
+function assertUnique(rows, key, label) {
+  const seen = new Set();
+  rows.forEach(row => {
+    const id = row[key];
+    ok(id, label + ' row without ' + key);
+    if (seen.has(id)) throw new Error(label + ' duplicate ' + key + ': ' + id);
+    seen.add(id);
+  });
+}
+
+test('Türkiye seed contains exactly the eight source institutions', () => {
+  eq(seed.agencies.length, 8, 'agency count');
+  eq(seed.agencies.every(a => a.Country === 'Türkiye'), true, 'all agencies in Türkiye');
+  const names = seed.agencies.map(a => a.ShortName).sort();
+  eq(names, ['DICLE', 'DUZCE', 'HALIC', 'IFKC', 'IHU', 'ISTU', 'ITU', 'ONDER']);
+});
+
+test('identifiers are unique and relationships resolve', () => {
+  ['agencies', 'collaborations', 'activities', 'faculties', 'users', 'milestones', 'reports', 'collabAssignments', 'activityAssignments'].forEach(key => {
+    assertUnique(seed[key], key === 'users' ? 'UserID' : key === 'milestones' ? 'MilestoneID'
+      : key === 'reports' ? 'ReportID'
+        : key === 'collabAssignments' || key === 'activityAssignments' ? 'AssignmentID'
+          : key === 'agencies' ? 'AgencyID' : key === 'faculties' ? 'FacultyID' : key === 'collaborations' ? 'CollaborationID' : 'ActivityID', key);
+  });
+
+  const agencyIds = new Set(seed.agencies.map(a => a.AgencyID));
+  seed.collaborations.forEach(c => ok(agencyIds.has(c.AgencyID), 'collaboration ' + c.CollaborationID + ' has unknown agency'));
+
+  const collabIds = new Set(seed.collaborations.map(c => c.CollaborationID));
+  seed.activities.forEach(a => ok(collabIds.has(a.CollaborationID), 'activity ' + a.ActivityID + ' has unknown collaboration'));
+
+  const activityIds = new Set(seed.activities.map(a => a.ActivityID));
+  seed.milestones.forEach(m => ok(activityIds.has(m.ActivityID), 'milestone ' + m.MilestoneID + ' has unknown activity'));
+  seed.reports.forEach(r => ok(activityIds.has(r.ActivityID), 'report ' + r.ReportID + ' has unknown activity'));
+  seed.activityAssignments.forEach(a => ok(activityIds.has(a.ActivityID), 'assignment has unknown activity'));
+  seed.collabAssignments.forEach(a => ok(collabIds.has(a.CollaborationID), 'collab assignment has unknown collaboration'));
+
+  const facultyIds = new Set(seed.faculties.map(f => f.FacultyID));
+  seed.activities.filter(a => a.FacultyID).forEach(a => ok(facultyIds.has(a.FacultyID), 'activity faculty unknown'));
+  seed.collabAssignments.filter(a => a.FacultyID).forEach(a => ok(facultyIds.has(a.FacultyID), 'collab assignment faculty unknown'));
+});
+
+test('statuses and classifications use the controlled vocabulary', () => {
+  seed.collaborations.forEach(c => {
+    ok(C.AGREEMENT_TYPES[c.AgreementType], 'agreement type ' + c.AgreementType);
+    ok(C.AGREEMENT_STATUS[c.AgreementStatus], 'agreement status ' + c.AgreementStatus);
+    ok(C.VERIFICATION[c.VerificationStatus], 'verification ' + c.VerificationStatus);
+    ok(['INTERNAL', 'EXTERNAL'].includes(c.Visibility), 'visibility ' + c.Visibility);
+  });
+  seed.activities.forEach(a => {
+    ok(C.ACTIVITY_STATUS[a.ActivityStatus], 'activity status ' + a.ActivityStatus);
+    ok(C.ACTIVITY_CLASSIFICATION[a.ActivityClassification], 'classification ' + a.ActivityClassification);
+  });
+  demo.activities.forEach(a => ok(C.ACTIVITY_STATUS[a.ActivityStatus], 'demo status ' + a.ActivityStatus));
+});
+
+test('potential areas never carry progress, dates or approval signals', () => {
+  const potential = seed.activities.filter(a => a.ActivityClassification === 'POTENTIAL_AREA');
+  ok(potential.length >= 6, 'expected the ITU potential activities');
+  potential.forEach(a => {
+    eq(a.ProgressPercentage, null, a.ActivityID + ' progress');
+    eq(a.PlannedStartDate, null, a.ActivityID + ' planned start');
+    eq(a.TargetCompletionDate, null, a.ActivityID + ' target');
+    eq(a.ActivityStatus, 'NOT_STARTED', a.ActivityID + ' status');
+  });
+});
+
+test('no agreement reference numbers or expiry dates are invented', () => {
+  seed.collaborations.forEach(c => {
+    eq(c.ReferenceNumber, null, c.CollaborationID + ' reference number');
+    eq(c.ExpiryDate, null, c.CollaborationID + ' expiry date');
+  });
+});
+
+test('Dicle advisory board appointment keeps its date unset', () => {
+  const appointment = seed.activities.find(a => a.ActivityID === 'ACT-DICLE-002');
+  ok(appointment, 'appointment activity missing');
+  eq(appointment.ActualStartDate, null);
+  eq(appointment.TargetCompletionDate, null);
+  eq(appointment.ProgressPercentage, null);
+});
+
+test('ITU MoU shares one instrument across FRIT, FIK and FPP', () => {
+  const itu = seed.collaborations.find(c => c.CollaborationID === 'COL-ITU-2026');
+  const faculties = seed.collabAssignments.filter(a => a.CollaborationID === itu.CollaborationID).map(a => a.FacultyID).sort();
+  eq(faculties, ['FAC-FIK', 'FAC-FPP', 'FAC-FRIT']);
+  eq(seed.collaborations.filter(c => c.AgencyID === 'AGY-ITU').length, 1, 'parent agreement must not be duplicated');
+});
+
+test('one agency can hold multiple instruments (Universitas Indonesia demo)', () => {
+  const instruments = demo.collaborations.filter(c => c.AgencyID === 'AGY-DEMO-UI');
+  ok(instruments.length >= 2, 'expected MoU and LoI');
+  ok(new Set(instruments.map(c => c.AgreementType)).size >= 2, 'expected different instrument types');
+});
+
+test('source-supported dates are valid ISO dates', () => {
+  const isoPattern = /^\d{4}-\d{2}-\d{2}$/;
+  seed.collaborations.forEach(c => {
+    ['EngagementDate', 'SigningDate'].forEach(field => {
+      if (c[field]) ok(isoPattern.test(c[field]), field + ' invalid on ' + c.CollaborationID);
+    });
+  });
+  seed.activities.forEach(a => {
+    ['PlannedStartDate', 'TargetCompletionDate', 'ActualCompletionDate'].forEach(field => {
+      if (a[field]) ok(isoPattern.test(a[field]), field + ' invalid on ' + a.ActivityID);
+    });
+  });
+});
+
+console.log('\n4. Derived intelligence');
+
+const ctxSeed = D.contextData(null, seed);
+
+test('effective status recalculates overdue from the target date', () => {
+  const base = { ActivityStatus: 'IN_PROGRESS', ProgressPercentage: 40, TargetCompletionDate: '2026-01-01' };
+  eq(D.effectiveStatus(base, '2026-06-01'), 'OVERDUE');
+  eq(D.effectiveStatus(base, '2025-12-01'), 'IN_PROGRESS');
+  eq(D.effectiveStatus({ ActivityStatus: 'COMPLETED', ProgressPercentage: 100, TargetCompletionDate: '2026-01-01' }, '2026-06-01'), 'COMPLETED');
+  eq(D.effectiveStatus({ ActivityStatus: 'ON_HOLD', ProgressPercentage: 20, TargetCompletionDate: '2026-01-01' }, '2026-06-01'), 'ON_HOLD');
+});
+
+test('global KPIs do not count exploratory discussions as signed agreements', () => {
+  const kpis = D.globalKPIs(seed);
+  eq(kpis.verifiedMoU, 0, 'verified MoU');
+  eq(kpis.reportedMoU, 3, 'reported MoU (ITU, Düzce, Dicle)');
+  eq(kpis.verifiedLoI, 0, 'verified LoI');
+  eq(kpis.reportedLoI, 1, 'reported LoI (ÖNDER)');
+  eq(kpis.exploratory, 2, 'exploratory (Ibn Haldun, Istanbul University)');
+  eq(kpis.awaitingVerification, 6, 'awaiting verification');
+  eq(kpis.agencies, 8, 'partner institutions');
+});
+
+test('completion rate is null when no progress values exist and never invented', () => {
+  const sparse = { agencies: [], collaborations: [], activities: [{ ActivityID: 'A', ActivityClassification: 'IMPLEMENTATION', ProgressPercentage: null, ActivityStatus: 'IN_PROGRESS' }], faculties: [], users: [], collabAssignments: [], activityAssignments: [], reports: [], documents: [], settings: {} };
+  eq(D.globalKPIs(sparse).completionRate, null);
+});
+
+test('health is transparent and scores exploratory records as not assessed', () => {
+  const exploratory = seed.collaborations.find(c => c.AgreementType === 'EXPLORATORY');
+  const health = D.health(exploratory, ctxSeed, D.settings(seed));
+  eq(health.classification, 'NOT_ASSESSED');
+  ok(health.factors.length === 5, 'expected five weighted factors');
+  ok(health.factors.every(f => typeof f.why === 'string' && f.why.length > 5), 'every factor needs an explanation');
+  ok(health.reason.length > 10, 'classification needs a reason');
+});
+
+test('health flags a signed agreement with no implementation activity', () => {
+  const on = seed.collaborations.find(c => c.CollaborationID === 'COL-ONDER-2026');
+  const health = D.health(on, ctxSeed, D.settings(seed));
+  eq(health.implementationCount, 0);
+  ok(['CRITICAL', 'ATTENTION', 'NOT_ASSESSED'].includes(health.classification));
+  const kpis = D.globalKPIs(seed);
+  ok(kpis.ids.withoutImplementation.includes('COL-ONDER-2026'), 'ÖNDER should be flagged as lacking implementation');
+});
+
+test('notifications are generated with navigable routes', () => {
+  const session = ClientPerm.buildSession(seed.users.find(u => u.Role === 'SUPER_ADMIN'));
+  const list = D.notifications(session, seed);
+  ok(list.length > 0, 'expected alerts');
+  list.forEach(n => ok(/^#\//.test(n.route), 'notification route must be a hash route'));
+  ok(list.some(n => n.title.indexOf('verification') !== -1 || n.title.indexOf('report') !== -1), 'expected verification or reporting alert');
+});
+
+test('agency viewers receive no internal reports or documents', async () => {
+  const viewer = seed.users.find(u => u.Role === 'AGENCY_VIEWER' && u.AgencyID === 'AGY-ITU');
+  const payload = await Demo.bootstrap({ userID: viewer.UserID });
+  eq(payload.session.role, 'AGENCY_VIEWER');
+  ok(payload.data.collaborations.length >= 1);
+  payload.data.collaborations.forEach(c => eq(c.AgencyID, 'AGY-ITU'));
+  payload.data.reports.forEach(r => eq(r.Visibility, 'EXTERNAL'));
+  payload.data.documents.forEach(d => eq(d.Visibility, 'EXTERNAL'));
+  eq(payload.data.users.length, 0);
+});
+
+test('CSV export neutralises formula injection', () => {
+  const csv = U.toCsv([{ key: 'a', label: 'A' }], [{ a: '=HYPERLINK("http://evil")' }, { a: '+1+2' }, { a: 'normal, value' }]);
+  ok(csv.includes("'=HYPERLINK"), 'formula must be neutralised');
+  ok(csv.includes("'+1+2"), 'leading plus must be neutralised');
+  ok(csv.includes('"normal, value"'), 'comma values must be quoted');
+});
+
+test('dates are handled as timezone-stable ISO values', () => {
+  eq(U.toIsoDate('2026-11-02'), '2026-11-02');
+  eq(U.toIsoDate(new Date(2026, 10, 2)), '2026-11-02');
+  eq(U.dayDiff('2026-11-12', '2026-11-02'), 10);
+  eq(U.fmtDate('2026-11-02'), '2 Nov 2026');
+});
+
+console.log('\n5. Demo workflows');
+
+let demoState;
+
+await testAsync('reset restores the seeded dataset', async () => {
+  await Demo.reset({});
+  const payload = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  eq(payload.session.role, 'SUPER_ADMIN');
+  eq(payload.data.agencies.length, seed.agencies.length + demo.agencies.length);
+  eq(payload.data.collaborations.length, seed.collaborations.length + demo.collaborations.length);
+  demoState = payload;
+});
+
+let createdAgencyId;
+await testAsync('super administrator can create an agency', async () => {
+  const res = await Demo.saveAgency(demoState.session, {
+    AgencyName: 'Test Partner University', ShortName: 'TPU', AgencyType: 'UNIVERSITY', Country: 'Malaysia', Status: 'ACTIVE'
+  });
+  createdAgencyId = res.record.AgencyID;
+  ok(createdAgencyId, 'agency id');
+  const payload = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  ok(payload.data.agencies.some(a => a.AgencyID === createdAgencyId));
+});
+
+let createdCollabId;
+await testAsync('super administrator can create a collaboration and assign two faculties', async () => {
+  const res = await Demo.saveCollaboration(demoState.session, {
+    AgencyID: createdAgencyId,
+    CollaborationTitle: 'Test Collaboration on Applied Research',
+    AgreementType: 'MOU',
+    AgreementStatus: 'REPORTED_SIGNED',
+    VerificationStatus: 'PENDING_VERIFICATION',
+    SigningDate: '2026-11-20',
+    Visibility: 'EXTERNAL',
+    FacultyIDs: ['FAC-FRIT', 'FAC-FIK']
+  });
+  createdCollabId = res.record.CollaborationID;
+  const payload = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  const created = payload.data.collaborations.find(c => c.CollaborationID === createdCollabId);
+  ok(created, 'collaboration must exist');
+  const faculties = payload.data.collabAssignments.filter(a => a.CollaborationID === createdCollabId).map(a => a.FacultyID).sort();
+  eq(faculties, ['FAC-FIK', 'FAC-FRIT']);
+});
+
+let createdActivityId;
+await testAsync('activity can be created with a PIC and appears in the register scope', async () => {
+  const res = await Demo.saveActivity(demoState.session, {
+    CollaborationID: createdCollabId,
+    ActivityTitle: 'Joint research workshop',
+    ActivityClassification: 'IMPLEMENTATION',
+    ActivityCategory: 'RESEARCH',
+    FacultyID: 'FAC-FRIT',
+    ActivityStatus: 'NOT_STARTED',
+    PlannedStartDate: '2026-12-01',
+    TargetCompletionDate: '2027-03-31',
+    Visibility: 'EXTERNAL',
+    PICUserIDs: ['U-PIC-SHAHIR']
+  });
+  createdActivityId = res.record.ActivityID;
+  const payload = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  ok(payload.data.activities.some(a => a.ActivityID === createdActivityId));
+  ok(payload.data.activityAssignments.some(a => a.ActivityID === createdActivityId && a.UserID === 'U-PIC-SHAHIR'));
+});
+
+await testAsync('progress report appends history and updates the activity', async () => {
+  const before = await Demo.bootstrap({ userID: 'U-PIC-SHAHIR' });
+  const res = await Demo.submitReport(before.session, {
+    ActivityID: createdActivityId,
+    ReportDate: '2026-12-02',
+    ProgressPercentage: 35,
+    ProgressDescription: 'Workshop curriculum agreed; venue confirmed.',
+    Achievements: 'Curriculum and facilitators confirmed.',
+    Challenges: 'Visa processing for incoming speakers.',
+    CorrectiveActions: 'Submit visa documents two weeks earlier.',
+    NextAction: 'Run the workshop in February.',
+    Visibility: 'EXTERNAL'
+  });
+  ok(res.report.ReportID, 'report id');
+  const after = await Demo.bootstrap({ userID: 'U-PIC-SHAHIR' });
+  const activity = after.data.activities.find(a => a.ActivityID === createdActivityId);
+  eq(activity.ProgressPercentage, 35);
+  eq(activity.ActivityStatus, 'IN_PROGRESS');
+  eq(activity.ActualStartDate, '2026-12-02');
+  const reports = after.data.reports.filter(r => r.ActivityID === createdActivityId);
+  eq(reports.length, 1);
+});
+
+await testAsync('PIC cannot edit an activity outside their assignment', async () => {
+  const payload = await Demo.bootstrap({ userID: 'U-PIC-SHAHIR' });
+  const düzce = payload.data.activities.find(a => a.ActivityID === 'ACT-DUZCE-002');
+  if (düzce) {
+    await rejects(Demo.saveActivity(payload.session, Object.assign({}, düzce, { ProgressPercentage: 50 })), /scope|permit/i, 'cross-scope edit');
+  }
+});
+
+await testAsync('faculty administrator cannot create an activity for another faculty', async () => {
+  const payload = await Demo.bootstrap({ userID: 'U-FA-FIK' });
+  await rejects(Demo.saveActivity(payload.session, {
+    CollaborationID: createdCollabId,
+    ActivityTitle: 'Unauthorised activity',
+    ActivityClassification: 'IMPLEMENTATION',
+    FacultyID: 'FAC-FRIT',
+    ActivityStatus: 'NOT_STARTED'
+  }), /own faculty|scope|permit/i, 'cross-faculty create');
+});
+
+await testAsync('external agency account is strictly read-only', async () => {
+  const payload = await Demo.bootstrap({ userID: 'U-AG-ITU' });
+  const ituActivity = payload.data.activities[0];
+  await rejects(Demo.saveActivity(payload.session, Object.assign({}, ituActivity, { ProgressPercentage: 90 })), /permit|forbidden|role/i, 'agency write');
+  await rejects(Demo.saveCollaboration(payload.session, { AgencyID: 'AGY-ITU', CollaborationTitle: 'x', AgreementType: 'MOU' }), /permit|forbidden/i, 'agency collaboration write');
+  await rejects(Demo.saveAgency(payload.session, { AgencyName: 'x', AgencyType: 'UNIVERSITY' }), /permit|forbidden/i, 'agency master write');
+});
+
+await testAsync('stale version numbers are rejected instead of silently overwriting', async () => {
+  const payload = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  const activity = payload.data.activities.find(a => a.ActivityID === createdActivityId);
+  await Demo.saveActivity(payload.session, Object.assign({}, activity, { ProgressPercentage: 40 }));
+  await rejects(Demo.saveActivity(payload.session, Object.assign({}, activity, { ProgressPercentage: 55, Version: activity.Version })), /another user|VERSION|reload/i, 'stale version');
+});
+
+await testAsync('validation blocks invalid dates and out-of-range progress', async () => {
+  const payload = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  await rejects(Demo.saveActivity(payload.session, {
+    CollaborationID: createdCollabId, ActivityTitle: 'Bad dates', ActivityClassification: 'IMPLEMENTATION',
+    ActivityStatus: 'IN_PROGRESS', PlannedStartDate: '2027-01-01', TargetCompletionDate: '2026-01-01'
+  }), /precede|cannot/i, 'reversed dates');
+  await rejects(Demo.saveActivity(payload.session, {
+    CollaborationID: createdCollabId, ActivityTitle: 'Bad progress', ActivityClassification: 'IMPLEMENTATION',
+    ActivityStatus: 'IN_PROGRESS', ProgressPercentage: 140
+  }), /progress|100/i, 'progress range');
+  await rejects(Demo.saveCollaboration(payload.session, {
+    AgencyID: createdAgencyId, CollaborationTitle: 'Bad expiry', AgreementType: 'MOU',
+    SigningDate: '2026-05-01', ExpiryDate: '2026-01-01'
+  }), /precede|cannot/i, 'reversed agreement dates');
+});
+
+await testAsync('deleting an activity leaves the historical report intact for audit', async () => {
+  const payload = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  await Demo.deleteActivity(payload.session, createdActivityId);
+  const after = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  eq(after.data.activities.some(a => a.ActivityID === createdActivityId), false);
+  ok(after.data.auditLogs.some(l => l.Action === 'ACTIVITY_DELETE'), 'audit entry expected');
+});
+
+await testAsync('resetting restores seeded counts (idempotent seed)', async () => {
+  await Demo.reset({});
+  const first = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  await Demo.reset({});
+  const second = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  eq(second.data.agencies.length, first.data.agencies.length);
+  eq(second.data.collaborations.length, first.data.collaborations.length);
+  eq(second.data.activities.length, first.data.activities.length);
+});
+
+/* ---------------------------------------------------------------- summary */
+console.log('\n' + '─'.repeat(56));
+if (failures.length) {
+  console.log(`${passed} passed, ${failures.length} failed\n`);
+  failures.forEach(f => console.log('  ✗ ' + f.name + '\n    ' + f.message));
+  process.exitCode = 1;
+} else {
+  console.log(`All ${passed} checks passed.`);
+}

@@ -67,9 +67,10 @@ The interface follows the approved UniSZA executive reference:
 - **Analytics cards**: health donut with percentage legend, stacked delivery bars per faculty,
   country list with flags and a dotted globe motif, implementation timeline with a Today marker,
   and an Upcoming Actions list.
+- The mark is the **GS monogram** (concentric C and S strokes) drawn as inline SVG in
+  `App.CREST` (`src/app/80-app.js`), paired with the "UniSZA · Graduate School" wordmark.
 - Typography uses the rounded system stack (`"SF Pro Rounded", ui-rounded, …`) so it stays
-  dependency-free and works from `file://`. The official crest asset can replace the placeholder
-  monogram in `App.CREST` (`src/app/80-app.js`) without touching layout.
+  dependency-free and works from `file://`.
 - Light and dark themes, 2-column mobile KPI grid, and print styles are all preserved.
 
 > The reference's world map was replaced with a stylised dotted globe. Plotting real geography

@@ -60,14 +60,32 @@
   }
 
   /* ------------------------------------------------------------- navigation */
-  const CREST = '<svg viewBox="0 0 44 44" aria-hidden="true">' +
-    '<circle cx="22" cy="22" r="20.5" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".45"/>' +
-    '<circle cx="22" cy="22" r="17" fill="rgba(219,183,102,.12)"/>' +
-    '<path d="M14 27.5V17.4L22 14l8 3.4v10.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>' +
-    '<path d="M18.6 20.6h6.8M18.6 24h6.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>' +
-    '<path d="M22 8.6l1 2.3 2.4.2-1.8 1.6.5 2.4-2.1-1.3-2.1 1.3.5-2.4-1.8-1.6 2.4-.2z" fill="currentColor"/>' +
-    '<path d="M13.5 31.5h17" stroke="currentColor" stroke-width="1.2" opacity=".6" stroke-linecap="round"/>' +
-  '</svg>';
+  /**
+   * "GS" monogram — concentric C and S strokes, echoing the UniSZA Graduate
+   * School mark. Generated as inline SVG so it stays dependency-free and crisp
+   * at any size; colour comes from currentColor (gold on the navy sidebar).
+   */
+  const CREST = (function () {
+    const cx = 19;
+    const cy = 24;
+    const angle = (52 * Math.PI) / 180;
+    const arcs = [12.6, 9.8, 7, 4.2].map(r => {
+      const x1 = (cx + r * Math.cos(-angle)).toFixed(2);
+      const y1 = (cy + r * Math.sin(-angle)).toFixed(2);
+      const x2 = (cx + r * Math.cos(angle)).toFixed(2);
+      const y2 = (cy + r * Math.sin(angle)).toFixed(2);
+      return '<path d="M' + x1 + ' ' + y1 + 'A' + r + ' ' + r + ' 0 1 0 ' + x2 + ' ' + y2 + '"/>';
+    }).join('');
+    const sPath = 'M40.6 17.4C40.6 11.9 28.9 11.2 27.4 17.6C25.9 24 41.1 24.6 40.6 30.9C40.1 37.1 28.2 36.6 27.2 31.4';
+    const sNest = [1, 0.8, 0.6].map(k =>
+      '<path transform="translate(33.9 24.2) scale(' + k + ') translate(-33.9 -24.2)" d="' + sPath + '"/>'
+    ).join('');
+
+    return '<svg viewBox="0 0 48 48" aria-hidden="true">' +
+      '<g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+      arcs + sNest +
+      '</g></svg>';
+  })();
 
   const SKYLINE = '<svg viewBox="0 0 240 96" preserveAspectRatio="xMidYMax meet" aria-hidden="true">' +
     '<g fill="none" stroke="currentColor" stroke-width="1.1" opacity=".9">' +
@@ -84,7 +102,7 @@
   function navMarkup(state) {
     return '<div class="sidebar__brand">' +
         '<div class="brand-crest">' + CREST + '</div>' +
-        '<div class="brand-wordmark"><strong>UniSZA</strong><span>Universiti Sultan Zainal Abidin</span></div>' +
+        '<div class="brand-wordmark"><strong>UniSZA</strong><span>Graduate School</span></div>' +
       '</div>' +
       '<div class="brand-product"><div class="brand-product__name">SCCC</div>' +
         '<div class="brand-product__sub">Strategic Collaboration<br>Command Centre</div></div>' +

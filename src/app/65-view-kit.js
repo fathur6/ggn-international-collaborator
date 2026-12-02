@@ -525,7 +525,7 @@
 
     const table = '<div class="register">' +
       '<div class="register__scroll">' +
-        '<table class="rtable sticky-3">' +
+        '<table class="rtable sticky-3 rtable--frozen">' +
           '<thead><tr>' +
             '<th class="col-agency">AGENSI</th>' +
             '<th class="col-activity">AKTIVITI</th>' +

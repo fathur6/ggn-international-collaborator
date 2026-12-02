@@ -207,7 +207,7 @@
         '<div class="card span-6"><div class="card__head"><div class="card__title">MoU vs LoI performance</div></div>' +
           '<div class="card__body"><div class="dlist">' +
             perf.map(p => '<div class="dlist__row"><div class="dlist__main"><div class="dlist__title">' + U.escapeHtml((C.AGREEMENT_TYPES[p.type] || {}).label) + '</div>' +
-              '<div class="dlist__sub">' + p.count + ' agreements · ' + p.activities + ' activities</div></div>' +
+              '<div class="dlist__sub">' + p.count + ' agreements · ' + p.activities + ' activities · ' + p.implementation + ' implementation</div></div>' +
               '<div class="dlist__side"><span class="tiny mono">' + (p.avgProgress === null ? 'n/a' : p.avgProgress + '%') + '</span>' + UI.badge(p.overdue ? 'AT_RISK' : 'COMPLETED', { label: p.overdue + ' overdue' }) + '</div></div>').join('') +
           '</div><div class="note note--info" style="margin-top:10px">Completion rates exclude activities without a recorded progress value; they are never estimated from missing data.</div></div></div>' +
 

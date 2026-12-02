@@ -77,7 +77,7 @@
     ];
 
     const progressKpis = [
-      { label: 'Avg. activity completion', value: k.completionRate === null ? '—' : k.completionRate + '%', note: k.completionRate === null ? 'No progress values recorded' : 'Mean of recorded progress values', icon: 'chart', drill: { kind: 'activity', key: 'withProgress' } },
+      { label: 'Avg. activity completion', value: k.completionRate === null ? '—' : k.completionRate + '%', note: k.completionRate === null ? 'No implementation progress recorded' : 'Mean of implementation progress values', icon: 'chart', drill: { kind: 'activity', key: 'withProgress' } },
       { label: 'Reporting compliance', value: k.reportingCompliance === null ? '—' : k.reportingCompliance + '%', note: 'Activities with a fresh report', icon: 'checkCircle', drill: { kind: 'activity', key: 'outdatedReports' } },
       { label: 'Verification rate', value: k.verificationRate === null ? '—' : k.verificationRate + '%', note: 'Collaborations with a verified instrument', icon: 'shield', drill: { kind: 'collab', key: 'all' } }
     ];
@@ -169,7 +169,7 @@
 
       '<div class="dash-grid" style="margin-top:14px">' +
         '<div class="card"><div class="card__head"><div><div class="card__title">MoU vs LoI implementation performance</div>' +
-          '<div class="card__sub">Average recorded progress and delivery status by instrument type</div></div></div>' +
+          '<div class="card__sub">Average recorded implementation progress and delivery status by instrument type</div></div></div>' +
           '<div class="card__body">' + (perf.some(p => p.activities) ? Charts.hbars([
             { label: 'MoU', value: perf[0].avgProgress === null ? 0 : perf[0].avgProgress, display: perf[0].avgProgress === null ? 'n/a' : perf[0].avgProgress + '%', hint: perf[0].activities + ' activities', color: C.STATUS_COLOR.IN_PROGRESS },
             { label: 'LoI', value: perf[1].avgProgress === null ? 0 : perf[1].avgProgress, display: perf[1].avgProgress === null ? 'n/a' : perf[1].avgProgress + '%', hint: perf[1].activities + ' activities', color: '#6532c9' }
@@ -285,17 +285,16 @@
         '<td><div class="activity-cell"><div class="activity-cell__title">' + U.escapeHtml(act.ActivityTitle) + '</div>' +
           '<div class="activity-cell__meta">' + UI.classificationChip(act.ActivityClassification) +
           '<span class="tiny faint">' + U.escapeHtml((C.ACTIVITY_CATEGORIES[act.ActivityCategory] || '')) + '</span>' + UI.demoChip(act) + '</div></div></td>' +
-        '<td><div class="activity-cell"><div class="activity-cell__title" style="font-weight:540">' + U.escapeHtml(collab ? collab.CollaborationTitle : '—') + '</div>' +
+        '<td><div class="activity-cell"><button class="activity-cell__title link-btn" style="font-weight:540;text-align:left;padding:0" data-act="open-collab" data-id="' + U.attr(collab ? collab.CollaborationID : '') + '" type="button">' + U.escapeHtml(collab ? collab.CollaborationTitle : '—') + '</button>' +
           '<div class="tiny faint">' + U.escapeHtml(agency ? agency.AgencyName : '') + '</div></div></td>' +
         '<td>' + Kit.picCell(collab || {}, act, ctx) + '</td>' +
         '<td>' + UI.badge(status) + '</td>' +
         '<td style="min-width:120px">' + UI.progress(U.pct(act.ProgressPercentage), status) + '</td>' +
         '<td class="nowrap tiny">' + (act.TargetCompletionDate ? U.fmtDate(act.TargetCompletionDate) : '<span class="faint">Not scheduled</span>') + '</td>' +
         '<td class="nowrap tiny">' + (report ? U.fmtDate(report.ReportDate) : '<span class="faint">None</span>') + '</td>' +
-        '<td><div class="row" style="gap:4px">' +
+        '<td><div class="row" style="gap:2px">' +
           (canEdit ? '<button class="link-btn" data-act="edit-activity" data-id="' + U.attr(act.ActivityID) + '" type="button">Update</button>' : '') +
           (P.canSubmitReport(state.session, act, ctx) ? '<button class="link-btn" data-act="report-activity" data-id="' + U.attr(act.ActivityID) + '" type="button">Report</button>' : '') +
-          (collab ? '<button class="link-btn link-btn--muted" data-act="open-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">Open</button>' : '') +
         '</div></td>' +
       '</tr>';
     };
@@ -308,9 +307,9 @@
       }) +
       demoBanner(state) +
       Kit.filterBar(state, ctx, 'activities') +
-      (acts.length ? '<div class="register"><div class="register__scroll"><table class="rtable" style="min-width:1180px"><thead><tr>' +
-        '<th style="min-width:280px">ACTIVITY</th><th style="min-width:220px">COLLABORATION</th><th style="min-width:150px">PIC</th>' +
-        '<th>STATUS</th><th style="min-width:130px">PROGRESS</th><th>TARGET</th><th>LAST REPORT</th><th></th>' +
+      (acts.length ? '<div class="register"><div class="register__scroll"><table class="rtable rtable--activities"><thead><tr>' +
+        '<th>ACTIVITY</th><th>COLLABORATION</th><th>PIC</th>' +
+        '<th>STATUS</th><th>PROGRESS</th><th>TARGET</th><th>LAST REPORT</th><th></th>' +
       '</tr></thead><tbody>' + acts.map(row).join('') + '</tbody></table></div></div>'
         : '<div class="register">' + UI.empty({ icon: 'activity', title: 'No activities match', text: 'Adjust filters, or create an activity inside an authorised collaboration.' }) + '</div>') +
 

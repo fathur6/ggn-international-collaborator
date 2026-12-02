@@ -138,7 +138,10 @@
   };
 
   D.collabProgress = function (collabID, ctx) {
-    const acts = D.collabActivities(collabID, ctx).filter(a => !D.isPotential(a) && U.pct(a.ProgressPercentage) !== null);
+    // Delivery progress is measured on approved implementation activities only;
+    // one-off reported engagements must not read as implementation progress.
+    const acts = D.collabActivities(collabID, ctx)
+      .filter(a => D.isImplementation(a) && U.pct(a.ProgressPercentage) !== null);
     if (!acts.length) return null;
     return Math.round(U.sum(acts, a => U.pct(a.ProgressPercentage)) / acts.length);
   };
@@ -368,7 +371,7 @@
       const isSigned = (C.AGREEMENT_STATUS[c.AgreementStatus] || {}).signed;
       return isSigned && c.AgreementType !== 'EXPLORATORY' && implementationCount(c.CollaborationID) === 0;
     });
-    const progressValues = real.map(a => U.pct(a.ProgressPercentage)).filter(v => v !== null);
+    const progressValues = real.filter(D.isImplementation).map(a => U.pct(a.ProgressPercentage)).filter(v => v !== null);
 
     return {
       agencies: ctx.agencies.filter(a => (a.Status || 'ACTIVE') === 'ACTIVE').length,
@@ -581,11 +584,13 @@
     const bucket = type => {
       const collabs = ctx.collaborations.filter(c => c.AgreementType === type);
       const acts = ctx.activities.filter(a => !D.isPotential(a) && collabs.some(c => c.CollaborationID === a.CollaborationID));
-      const withProgress = acts.filter(a => U.pct(a.ProgressPercentage) !== null);
+      const impl = acts.filter(a => D.isImplementation(a));
+      const withProgress = impl.filter(a => U.pct(a.ProgressPercentage) !== null);
       return {
         type: type,
         count: collabs.length,
         activities: acts.length,
+        implementation: impl.length,
         avgProgress: withProgress.length ? Math.round(U.sum(withProgress, a => U.pct(a.ProgressPercentage)) / withProgress.length) : null,
         completed: acts.filter(a => D.effectiveStatus(a) === 'COMPLETED').length,
         overdue: acts.filter(a => D.effectiveStatus(a) === 'OVERDUE').length

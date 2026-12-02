@@ -706,15 +706,29 @@ html[data-theme="dark"] .nav-item.is-active .nav-item__count { color: #04130f; }
 .rtable tbody td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 .rtable tbody tr:last-child td { border-bottom: 0; }
 
-.col-agency { width: 238px; min-width: 238px; }
-.col-activity { min-width: 340px; }
-.col-pic { width: 190px; min-width: 190px; }
-.col-timeline { width: 390px; min-width: 390px; }
+.rtable--frozen { table-layout: fixed; min-width: 1115px; width: 100%; }
+.rtable--activities { table-layout: fixed; width: 100%; min-width: 980px; }
+.rtable--activities th:nth-child(3), .rtable--activities td:nth-child(3) { width: 150px; }
+.rtable--activities th:nth-child(4), .rtable--activities td:nth-child(4) { width: 100px; }
+.rtable--activities th:nth-child(5), .rtable--activities td:nth-child(5) { width: 116px; }
+.rtable--activities th:nth-child(6), .rtable--activities td:nth-child(6) { width: 88px; }
+.rtable--activities th:nth-child(7), .rtable--activities td:nth-child(7) { width: 88px; }
+.rtable--activities th:nth-child(8), .rtable--activities td:nth-child(8) { width: 118px; }
+.rtable--activities .link-btn { padding: 2px 3px; font-size: 11px; }
+.rtable--activities th, .rtable--activities td { overflow: hidden; }
+.rtable--activities th:nth-child(1), .rtable--activities td:nth-child(1) { width: 237px; }
+.rtable--activities th:nth-child(2), .rtable--activities td:nth-child(2) { width: 237px; }
+.rtable--activities .activity-cell__title { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.col-agency { width: 230px; }
+.col-activity { width: 400px; }
+.col-pic { width: 185px; }
+.col-timeline { width: auto; min-width: 300px; }
 
-/* sticky agency / activity / pic when the timeline overflows */
+/* Frozen Agency / Activity / PIC columns. Widths are fixed so the sticky
+   offsets stay exact while the Timeline column absorbs remaining width. */
 .rtable.sticky-3 th:nth-child(1), .rtable.sticky-3 td:nth-child(1) { position: sticky; left: 0; z-index: 6; background: var(--surface); }
-.rtable.sticky-3 th:nth-child(2), .rtable.sticky-3 td:nth-child(2) { position: sticky; left: 238px; z-index: 6; background: var(--surface); }
-.rtable.sticky-3 th:nth-child(3), .rtable.sticky-3 td:nth-child(3) { position: sticky; left: 638px; z-index: 6; background: var(--surface); }
+.rtable.sticky-3 th:nth-child(2), .rtable.sticky-3 td:nth-child(2) { position: sticky; left: 230px; z-index: 6; background: var(--surface); }
+.rtable.sticky-3 th:nth-child(3), .rtable.sticky-3 td:nth-child(3) { position: sticky; left: 630px; z-index: 6; background: var(--surface); }
 .rtable.sticky-3 th:nth-child(1), .rtable.sticky-3 th:nth-child(2), .rtable.sticky-3 th:nth-child(3) { z-index: 9; background: var(--surface-2); }
 .rtable.sticky-3 tbody tr:hover td:nth-child(-n+3) { background: var(--surface-hover); }
 .rtable.sticky-3 tbody tr.is-selected td:nth-child(-n+3) { background: var(--brand-tint); }
@@ -745,6 +759,7 @@ html[data-theme="dark"] .agency-cell__logo { color: var(--brand); }
 
 .activity-cell { display: grid; gap: 3px; }
 .activity-cell__title { font-size: 12.5px; font-weight: 590; line-height: 1.35; letter-spacing: -0.004em; display: flex; gap: 6px; align-items: flex-start; }
+.rtable--frozen .activity-cell__title > span:last-child { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .activity-cell__title .caret { flex: 0 0 auto; margin-top: 2px; color: var(--faint); transition: transform var(--t-fast); }
 .activity-cell__title .caret.is-open { transform: rotate(90deg); }
 .activity-cell__meta { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
@@ -2221,7 +2236,10 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
   };
 
   D.collabProgress = function (collabID, ctx) {
-    const acts = D.collabActivities(collabID, ctx).filter(a => !D.isPotential(a) && U.pct(a.ProgressPercentage) !== null);
+    // Delivery progress is measured on approved implementation activities only;
+    // one-off reported engagements must not read as implementation progress.
+    const acts = D.collabActivities(collabID, ctx)
+      .filter(a => D.isImplementation(a) && U.pct(a.ProgressPercentage) !== null);
     if (!acts.length) return null;
     return Math.round(U.sum(acts, a => U.pct(a.ProgressPercentage)) / acts.length);
   };
@@ -2451,7 +2469,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
       const isSigned = (C.AGREEMENT_STATUS[c.AgreementStatus] || {}).signed;
       return isSigned && c.AgreementType !== 'EXPLORATORY' && implementationCount(c.CollaborationID) === 0;
     });
-    const progressValues = real.map(a => U.pct(a.ProgressPercentage)).filter(v => v !== null);
+    const progressValues = real.filter(D.isImplementation).map(a => U.pct(a.ProgressPercentage)).filter(v => v !== null);
 
     return {
       agencies: ctx.agencies.filter(a => (a.Status || 'ACTIVE') === 'ACTIVE').length,
@@ -2664,11 +2682,13 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
     const bucket = type => {
       const collabs = ctx.collaborations.filter(c => c.AgreementType === type);
       const acts = ctx.activities.filter(a => !D.isPotential(a) && collabs.some(c => c.CollaborationID === a.CollaborationID));
-      const withProgress = acts.filter(a => U.pct(a.ProgressPercentage) !== null);
+      const impl = acts.filter(a => D.isImplementation(a));
+      const withProgress = impl.filter(a => U.pct(a.ProgressPercentage) !== null);
       return {
         type: type,
         count: collabs.length,
         activities: acts.length,
+        implementation: impl.length,
         avgProgress: withProgress.length ? Math.round(U.sum(withProgress, a => U.pct(a.ProgressPercentage)) / withProgress.length) : null,
         completed: acts.filter(a => D.effectiveStatus(a) === 'COMPLETED').length,
         overdue: acts.filter(a => D.effectiveStatus(a) === 'OVERDUE').length
@@ -4920,7 +4940,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
 
     const table = '<div class="register">' +
       '<div class="register__scroll">' +
-        '<table class="rtable sticky-3">' +
+        '<table class="rtable sticky-3 rtable--frozen">' +
           '<thead><tr>' +
             '<th class="col-agency">AGENSI</th>' +
             '<th class="col-activity">AKTIVITI</th>' +
@@ -5054,7 +5074,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
     ];
 
     const progressKpis = [
-      { label: 'Avg. activity completion', value: k.completionRate === null ? '—' : k.completionRate + '%', note: k.completionRate === null ? 'No progress values recorded' : 'Mean of recorded progress values', icon: 'chart', drill: { kind: 'activity', key: 'withProgress' } },
+      { label: 'Avg. activity completion', value: k.completionRate === null ? '—' : k.completionRate + '%', note: k.completionRate === null ? 'No implementation progress recorded' : 'Mean of implementation progress values', icon: 'chart', drill: { kind: 'activity', key: 'withProgress' } },
       { label: 'Reporting compliance', value: k.reportingCompliance === null ? '—' : k.reportingCompliance + '%', note: 'Activities with a fresh report', icon: 'checkCircle', drill: { kind: 'activity', key: 'outdatedReports' } },
       { label: 'Verification rate', value: k.verificationRate === null ? '—' : k.verificationRate + '%', note: 'Collaborations with a verified instrument', icon: 'shield', drill: { kind: 'collab', key: 'all' } }
     ];
@@ -5146,7 +5166,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
 
       '<div class="dash-grid" style="margin-top:14px">' +
         '<div class="card"><div class="card__head"><div><div class="card__title">MoU vs LoI implementation performance</div>' +
-          '<div class="card__sub">Average recorded progress and delivery status by instrument type</div></div></div>' +
+          '<div class="card__sub">Average recorded implementation progress and delivery status by instrument type</div></div></div>' +
           '<div class="card__body">' + (perf.some(p => p.activities) ? Charts.hbars([
             { label: 'MoU', value: perf[0].avgProgress === null ? 0 : perf[0].avgProgress, display: perf[0].avgProgress === null ? 'n/a' : perf[0].avgProgress + '%', hint: perf[0].activities + ' activities', color: C.STATUS_COLOR.IN_PROGRESS },
             { label: 'LoI', value: perf[1].avgProgress === null ? 0 : perf[1].avgProgress, display: perf[1].avgProgress === null ? 'n/a' : perf[1].avgProgress + '%', hint: perf[1].activities + ' activities', color: '#6532c9' }
@@ -5262,17 +5282,16 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
         '<td><div class="activity-cell"><div class="activity-cell__title">' + U.escapeHtml(act.ActivityTitle) + '</div>' +
           '<div class="activity-cell__meta">' + UI.classificationChip(act.ActivityClassification) +
           '<span class="tiny faint">' + U.escapeHtml((C.ACTIVITY_CATEGORIES[act.ActivityCategory] || '')) + '</span>' + UI.demoChip(act) + '</div></div></td>' +
-        '<td><div class="activity-cell"><div class="activity-cell__title" style="font-weight:540">' + U.escapeHtml(collab ? collab.CollaborationTitle : '—') + '</div>' +
+        '<td><div class="activity-cell"><button class="activity-cell__title link-btn" style="font-weight:540;text-align:left;padding:0" data-act="open-collab" data-id="' + U.attr(collab ? collab.CollaborationID : '') + '" type="button">' + U.escapeHtml(collab ? collab.CollaborationTitle : '—') + '</button>' +
           '<div class="tiny faint">' + U.escapeHtml(agency ? agency.AgencyName : '') + '</div></div></td>' +
         '<td>' + Kit.picCell(collab || {}, act, ctx) + '</td>' +
         '<td>' + UI.badge(status) + '</td>' +
         '<td style="min-width:120px">' + UI.progress(U.pct(act.ProgressPercentage), status) + '</td>' +
         '<td class="nowrap tiny">' + (act.TargetCompletionDate ? U.fmtDate(act.TargetCompletionDate) : '<span class="faint">Not scheduled</span>') + '</td>' +
         '<td class="nowrap tiny">' + (report ? U.fmtDate(report.ReportDate) : '<span class="faint">None</span>') + '</td>' +
-        '<td><div class="row" style="gap:4px">' +
+        '<td><div class="row" style="gap:2px">' +
           (canEdit ? '<button class="link-btn" data-act="edit-activity" data-id="' + U.attr(act.ActivityID) + '" type="button">Update</button>' : '') +
           (P.canSubmitReport(state.session, act, ctx) ? '<button class="link-btn" data-act="report-activity" data-id="' + U.attr(act.ActivityID) + '" type="button">Report</button>' : '') +
-          (collab ? '<button class="link-btn link-btn--muted" data-act="open-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">Open</button>' : '') +
         '</div></td>' +
       '</tr>';
     };
@@ -5285,9 +5304,9 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
       }) +
       demoBanner(state) +
       Kit.filterBar(state, ctx, 'activities') +
-      (acts.length ? '<div class="register"><div class="register__scroll"><table class="rtable" style="min-width:1180px"><thead><tr>' +
-        '<th style="min-width:280px">ACTIVITY</th><th style="min-width:220px">COLLABORATION</th><th style="min-width:150px">PIC</th>' +
-        '<th>STATUS</th><th style="min-width:130px">PROGRESS</th><th>TARGET</th><th>LAST REPORT</th><th></th>' +
+      (acts.length ? '<div class="register"><div class="register__scroll"><table class="rtable rtable--activities"><thead><tr>' +
+        '<th>ACTIVITY</th><th>COLLABORATION</th><th>PIC</th>' +
+        '<th>STATUS</th><th>PROGRESS</th><th>TARGET</th><th>LAST REPORT</th><th></th>' +
       '</tr></thead><tbody>' + acts.map(row).join('') + '</tbody></table></div></div>'
         : '<div class="register">' + UI.empty({ icon: 'activity', title: 'No activities match', text: 'Adjust filters, or create an activity inside an authorised collaboration.' }) + '</div>') +
 
@@ -5568,7 +5587,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
         '<div class="card span-6"><div class="card__head"><div class="card__title">MoU vs LoI performance</div></div>' +
           '<div class="card__body"><div class="dlist">' +
             perf.map(p => '<div class="dlist__row"><div class="dlist__main"><div class="dlist__title">' + U.escapeHtml((C.AGREEMENT_TYPES[p.type] || {}).label) + '</div>' +
-              '<div class="dlist__sub">' + p.count + ' agreements · ' + p.activities + ' activities</div></div>' +
+              '<div class="dlist__sub">' + p.count + ' agreements · ' + p.activities + ' activities · ' + p.implementation + ' implementation</div></div>' +
               '<div class="dlist__side"><span class="tiny mono">' + (p.avgProgress === null ? 'n/a' : p.avgProgress + '%') + '</span>' + UI.badge(p.overdue ? 'AT_RISK' : 'COMPLETED', { label: p.overdue + ' overdue' }) + '</div></div>').join('') +
           '</div><div class="note note--info" style="margin-top:10px">Completion rates exclude activities without a recorded progress value; they are never estimated from missing data.</div></div></div>' +
 

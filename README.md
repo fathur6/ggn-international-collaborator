@@ -68,7 +68,9 @@ The interface follows the approved UniSZA executive reference:
   country list with flags and a dotted globe motif, implementation timeline with a Today marker,
   and an Upcoming Actions list.
 - The mark is the **GS monogram** (concentric C and S strokes) drawn as inline SVG in
-  `App.CREST` (`src/app/80-app.js`), paired with the "UniSZA · Graduate School" wordmark.
+  `App.CREST` (`src/app/80-app.js`). It signs off the bottom of the sidebar as the
+  "UniSZA · Graduate School" lockup above a rule and the sync-status card, and doubles as the
+  compact rail emblem when the sidebar collapses.
 - Typography uses the rounded system stack (`"SF Pro Rounded", ui-rounded, …`) so it stays
   dependency-free and works from `file://`.
 - Light and dark themes, 2-column mobile KPI grid, and print styles are all preserved.

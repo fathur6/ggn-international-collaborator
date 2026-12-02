@@ -5310,25 +5310,11 @@
       '</g></svg>';
   })();
 
-  const SKYLINE = '<svg viewBox="0 0 240 96" preserveAspectRatio="xMidYMax meet" aria-hidden="true">' +
-    '<g fill="none" stroke="currentColor" stroke-width="1.1" opacity=".9">' +
-      '<path d="M0 94h240"/>' +
-      '<path d="M18 94V66c0-7 6-12 13-12s13 5 13 12v28"/>' +
-      '<path d="M31 44c0-8 7-14 15-14s15 6 15 15"/>' +
-      '<path d="M74 94V58h26v36M87 44c0-6 5-11 12-11s12 5 12 12"/>' +
-      '<path d="M124 94V50h22v44M135 38c0-6 5-10 11-10s11 4 11 10"/>' +
-      '<path d="M162 94V28h6v66M168 20l3 6h-6z"/>' +
-      '<path d="M186 94V62c0-6 5-11 12-11s12 5 12 11v32M198 42c0-6 5-11 11-11"/>' +
-      '<path d="M60 94V70h6v24M214 94V74h6v20"/>' +
-    '</g></svg>';
-
   function navMarkup(state) {
     return '<div class="sidebar__brand">' +
         '<div class="brand-crest">' + CREST + '</div>' +
-        '<div class="brand-wordmark"><strong>UniSZA</strong><span>Graduate School</span></div>' +
+        '<div class="brand-wordmark"><strong>SCCC</strong><span>Strategic Collaboration<br>Command Centre</span></div>' +
       '</div>' +
-      '<div class="brand-product"><div class="brand-product__name">SCCC</div>' +
-        '<div class="brand-product__sub">Strategic Collaboration<br>Command Centre</div></div>' +
       '<nav class="nav">' +
         C.NAV.map(group => {
           const items = group.items.filter(item => !item.cap || P.has(state.session, item.cap));
@@ -5343,7 +5329,11 @@
             }).join('') + '</div>';
         }).join('') +
       '</nav>' +
-      '<div class="sidebar__art">' + SKYLINE + '</div>' +
+      '<div class="sidebar-signoff">' +
+        '<span class="signoff-mark">' + CREST + '</span>' +
+        '<span class="signoff-text"><span>UniSZA</span><span>Graduate</span><span>School</span></span>' +
+      '</div>' +
+      '<div class="sidebar-rule"></div>' +
       '<div class="sidebar__footer">' +
         '<div class="sync-card">' +
           '<div class="sync-card__row"><span class="sync-dot ' + (state.syncStatus === 'error' ? 'is-error' : state.syncStatus === 'syncing' ? 'is-busy' : '') + '"></span>' +

@@ -316,9 +316,7 @@ Step-by-step instructions, access settings and the verification checklist:
 
 ```bash
 # after sharing the spreadsheet and script project with the deploying account
-cp .clasp.json.example .clasp.json      # scriptId is pre-filled
-npx clasp login                          # (or the global clasp you already have)
-npx clasp push
+bash tools/deploy.sh     # build → test → clasp push → clasp deploy
 # then, in the Apps Script editor:
 #   initialiseDatabase()      → creates schema, seeds 8 agencies + source records
 #   diagnoseIdentity()        → check Session.getActiveUser() returns an email

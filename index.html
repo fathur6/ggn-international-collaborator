@@ -1391,8 +1391,8 @@ html[data-theme="dark"] .main {
 .brand-crest { width: 40px; height: 40px; color: #d8b45a; flex: 0 0 auto; }
 .brand-crest svg { width: 100%; height: 100%; }
 .brand-wordmark { min-width: 0; }
-.brand-wordmark strong { display: block; color: #fff; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
-.brand-wordmark span { display: block; color: var(--sidebar-muted); font-size: 7.5px; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 3px; line-height: 1.35; white-space: normal; max-width: 150px; }
+.brand-wordmark strong { display: block; color: #fff; font-size: 18px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.1; }
+.brand-wordmark span { display: block; color: var(--sidebar-muted); font-size: 9.5px; letter-spacing: 0.01em; text-transform: none; margin-top: 2px; line-height: 1.3; white-space: normal; max-width: 152px; }
 
 .brand-product { padding: 12px 6px 16px; margin-bottom: 4px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
 .brand-product__name { color: #fff; font-size: 21px; font-weight: 700; letter-spacing: 0.03em; line-height: 1; }
@@ -1424,8 +1424,10 @@ html[data-theme="dark"] .main {
 .nav-item__count { background: rgba(255, 255, 255, 0.16); color: #fff; }
 
 .sidebar__art {
-  position: absolute; left: -10px; right: -10px; bottom: 66px;
-  color: #93a8cf; opacity: 0.22; pointer-events: none;
+  position: absolute; left: -10px; right: -10px; bottom: 104px;
+  color: #93a8cf; opacity: 0.18; pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 28%, #000 72%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 28%, #000 72%, transparent 100%);
 }
 .sidebar__art svg { width: 100%; height: auto; }
 
@@ -7832,24 +7834,32 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
    * at any size; colour comes from currentColor (gold on the navy sidebar).
    */
   const CREST = (function () {
-    const cx = 19;
-    const cy = 24;
-    const angle = (52 * Math.PI) / 180;
-    const arcs = [12.6, 9.8, 7, 4.2].map(r => {
+    // "GS" monogram built from concentric strokes, after the official
+    // UniSZA Graduate School mark: four nested C arcs closed by the G stem,
+    // and four nested S curves. Butt caps match the engraved look.
+    const cx = 18.6;
+    const cy = 23.4;
+    const angle = (54 * Math.PI) / 180;
+    const arcs = [12.9, 10.1, 7.3, 4.5].map(r => {
       const x1 = (cx + r * Math.cos(-angle)).toFixed(2);
       const y1 = (cy + r * Math.sin(-angle)).toFixed(2);
       const x2 = (cx + r * Math.cos(angle)).toFixed(2);
       const y2 = (cy + r * Math.sin(angle)).toFixed(2);
       return '<path d="M' + x1 + ' ' + y1 + 'A' + r + ' ' + r + ' 0 1 0 ' + x2 + ' ' + y2 + '"/>';
     }).join('');
-    const sPath = 'M40.6 17.4C40.6 11.9 28.9 11.2 27.4 17.6C25.9 24 41.1 24.6 40.6 30.9C40.1 37.1 28.2 36.6 27.2 31.4';
-    const sNest = [1, 0.8, 0.6].map(k =>
-      '<path transform="translate(33.9 24.2) scale(' + k + ') translate(-33.9 -24.2)" d="' + sPath + '"/>'
+
+    const stem = '<path d="M27.6 8.2V37.4"/>' +
+      '<path d="M27.6 37.4C27.6 42.4 22.6 44 18.4 41.4"/>' +
+      '<path d="M27.6 33.2C27.6 39 23.4 40.6 20.2 39"/>';
+
+    const sPath = 'M41.4 16.4C41.4 10.4 28.4 9.6 27.2 16.6C26 23.6 42.2 24.2 41.4 31.2C40.6 38.2 27.6 37.4 26.8 31.8';
+    const sNest = [1, 0.84, 0.68, 0.52].map(k =>
+      '<path transform="translate(34.1 23.8) scale(' + k + ') translate(-34.1 -23.8)" d="' + sPath + '"/>'
     ).join('');
 
     return '<svg viewBox="0 0 48 48" aria-hidden="true">' +
-      '<g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
-      arcs + sNest +
+      '<g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="butt" stroke-linejoin="miter">' +
+      arcs + stem + sNest +
       '</g></svg>';
   })();
 

@@ -66,24 +66,32 @@
    * at any size; colour comes from currentColor (gold on the navy sidebar).
    */
   const CREST = (function () {
-    const cx = 19;
-    const cy = 24;
-    const angle = (52 * Math.PI) / 180;
-    const arcs = [12.6, 9.8, 7, 4.2].map(r => {
+    // "GS" monogram built from concentric strokes, after the official
+    // UniSZA Graduate School mark: four nested C arcs closed by the G stem,
+    // and four nested S curves. Butt caps match the engraved look.
+    const cx = 18.6;
+    const cy = 23.4;
+    const angle = (54 * Math.PI) / 180;
+    const arcs = [12.9, 10.1, 7.3, 4.5].map(r => {
       const x1 = (cx + r * Math.cos(-angle)).toFixed(2);
       const y1 = (cy + r * Math.sin(-angle)).toFixed(2);
       const x2 = (cx + r * Math.cos(angle)).toFixed(2);
       const y2 = (cy + r * Math.sin(angle)).toFixed(2);
       return '<path d="M' + x1 + ' ' + y1 + 'A' + r + ' ' + r + ' 0 1 0 ' + x2 + ' ' + y2 + '"/>';
     }).join('');
-    const sPath = 'M40.6 17.4C40.6 11.9 28.9 11.2 27.4 17.6C25.9 24 41.1 24.6 40.6 30.9C40.1 37.1 28.2 36.6 27.2 31.4';
-    const sNest = [1, 0.8, 0.6].map(k =>
-      '<path transform="translate(33.9 24.2) scale(' + k + ') translate(-33.9 -24.2)" d="' + sPath + '"/>'
+
+    const stem = '<path d="M27.6 8.2V37.4"/>' +
+      '<path d="M27.6 37.4C27.6 42.4 22.6 44 18.4 41.4"/>' +
+      '<path d="M27.6 33.2C27.6 39 23.4 40.6 20.2 39"/>';
+
+    const sPath = 'M41.4 16.4C41.4 10.4 28.4 9.6 27.2 16.6C26 23.6 42.2 24.2 41.4 31.2C40.6 38.2 27.6 37.4 26.8 31.8';
+    const sNest = [1, 0.84, 0.68, 0.52].map(k =>
+      '<path transform="translate(34.1 23.8) scale(' + k + ') translate(-34.1 -23.8)" d="' + sPath + '"/>'
     ).join('');
 
     return '<svg viewBox="0 0 48 48" aria-hidden="true">' +
-      '<g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
-      arcs + sNest +
+      '<g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="butt" stroke-linejoin="miter">' +
+      arcs + stem + sNest +
       '</g></svg>';
   })();
 

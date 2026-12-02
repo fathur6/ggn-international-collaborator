@@ -409,9 +409,9 @@
             '<span class="tiny faint">' + (isDemo ? 'localStorage' : 'SpreadsheetApp') + '</span></div>' +
             '<div class="meta"><span class="meta__label">Revision</span><span class="meta__value mono">' + state.revision + '</span></div>' +
             '<div class="meta"><span class="meta__label">Last synchronised</span><span class="meta__value">' + (state.lastSyncAt ? U.fmtDateTime(state.lastSyncAt) : '—') + '</span></div>' +
-            (isDemo ? '<div class="form-row"><label>Demonstration overlay</label><select class="select" data-act="pref-demo-data">' +
-              '<option value="on"' + (state.prefs.demoData ? ' selected' : '') + '>Include fictional demo records</option>' +
-              '<option value="off"' + (!state.prefs.demoData ? ' selected' : '') + '>Source data only</option></select>' +
+            (isDemo ? '<div class="form-row"><label>Additional demo examples</label><select class="select" data-act="pref-demo-data">' +
+              '<option value="on"' + (state.prefs.demoData ? ' selected' : '') + '>Include additional synthetic examples</option>' +
+              '<option value="off"' + (!state.prefs.demoData ? ' selected' : '') + '>Core synthetic examples only</option></select>' +
               '<span class="form-hint">Fictional records are tagged DEMO and never written to the institutional spreadsheet.</span></div>' +
               '<button class="btn btn--danger" data-act="reset-demo" type="button">' + C.icon('refresh', 15) + ' Reset demonstration data</button>' : '') +
           '</div></div>' +

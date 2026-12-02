@@ -1,13 +1,11 @@
 /**
  * Config.gs — environment, schema and constants.
  *
- * The spreadsheet ID is held in Script Properties (SPREADSHEET_ID) with the
- * value below as a fallback so a fresh clone still targets the institutional
- * database. Nothing sensitive is stored in source control.
+ * The spreadsheet ID must be configured in Script Properties (SPREADSHEET_ID).
+ * Deployment-specific identifiers never belong in source control.
  */
 
 var CONFIG = {
-  SPREADSHEET_ID: '1DKjd0p0SQ7kKtwXYRGqdaUugXwBVgXyyOe4idFOFZ1k',
   SYSTEM_NAME: 'UniSZA Strategic Collaboration Command Centre',
   SYSTEM_SHORT: 'SCCC',
   VERSION: '2.0.0',
@@ -112,7 +110,11 @@ function setProp_(key, value) {
 }
 
 function getSpreadsheet_() {
-  var id = getProp_('SPREADSHEET_ID') || CONFIG.SPREADSHEET_ID;
+  var id = getProp_('SPREADSHEET_ID');
+  if (!id || !String(id).trim()) {
+    throw new Error('SPREADSHEET_ID must be configured in Script Properties.');
+  }
+  id = String(id).trim();
   return SpreadsheetApp.openById(id);
 }
 

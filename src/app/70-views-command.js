@@ -27,7 +27,7 @@
   function demoBanner(state) {
     if (state.source !== 'demo') return '';
     return '<div class="demo-banner">' + C.icon('info', 15) +
-      '<span><strong>Demonstration data.</strong> Records marked <span class="badge badge--demo">DEMO</span> are fictional and exist only in this browser. The Türkiye 2026 records are seeded from the JAPSU report.</span>' +
+      '<span><strong>Demonstration data.</strong> All records and identities are synthetic and stored only in this browser. No institutional records are included.</span>' +
       '<button class="link-btn" data-act="goto-settings" type="button">Data settings</button></div>';
   }
 
@@ -60,7 +60,7 @@
     const ctx = D.contextData(state.session, data);
 
     let collabs = (data.collaborations || []).slice();
-    if (f.programme === 'TR') collabs = collabs.filter(c => !c.IsDemo);
+    if (f.programme === 'LIVE') collabs = collabs.filter(c => !c.IsDemo);
     if (f.programme === 'DEMO') collabs = collabs.filter(c => !!c.IsDemo);
     if (f.type !== 'ALL') collabs = collabs.filter(c => c.AgreementType === f.type);
     if (f.status !== 'ALL') collabs = collabs.filter(c => c.AgreementStatus === f.status);
@@ -378,7 +378,7 @@
 
     const filterRow = '<div class="filter-row">' +
       '<label class="filter"><span class="filter__label">Programme</span><select data-act="exec-filter" data-name="programme">' +
-        [['ALL', 'All Programmes'], ['TR', 'Türkiye Programme 2026'], ['DEMO', 'Demonstration records']].map(([v, label]) =>
+        (state.source === 'demo' ? [['ALL', 'All synthetic examples']] : [['ALL', 'All Programmes'], ['LIVE', 'Institutional records']]).map(([v, label]) =>
           '<option value="' + v + '"' + (filters.programme === v ? ' selected' : '') + '>' + U.escapeHtml(label) + '</option>').join('') +
       '</select></label>' +
       '<label class="filter"><span class="filter__label">Faculty</span><select data-act="exec-filter" data-name="faculty">' +
@@ -433,7 +433,7 @@
         '</div>' +
       '</div>' +
       (state.source === 'demo' ? '<div class="demo-banner">' + C.icon('info', 15) +
-        '<span><strong>Demonstration data.</strong> Records marked <span class="badge badge--demo">DEMO</span> are fictional; the Türkiye 2026 records are seeded from the JAPSU report.</span>' +
+        '<span><strong>Demonstration data.</strong> All records and identities are synthetic and stored only in this browser. No institutional records are included.</span>' +
         '<button class="link-btn" data-act="goto-settings" type="button">Data settings</button></div>' : '') +
       filterRow +
       kpiRow +

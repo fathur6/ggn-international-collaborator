@@ -13,7 +13,7 @@
   const D = window.SCCC.Derive;
 
   // Bump when the demo seed shape changes; stale local data is discarded.
-  const SCHEMA = 3;
+  const SCHEMA = 4;
   const COLLECTIONS = ['agencies', 'collaborations', 'faculties', 'users', 'collabAssignments', 'activityAssignments', 'activities', 'milestones', 'reports', 'documents', 'auditLogs'];
 
   function store() {
@@ -97,7 +97,7 @@
     if (state.demoOverlay !== false) return state;
     const scoped = Object.assign({}, state);
     ['agencies', 'collaborations', 'activities', 'reports', 'documents', 'milestones'].forEach(key => {
-      scoped[key] = (state[key] || []).filter(r => !r.IsDemo);
+      scoped[key] = (state[key] || []).filter(r => !r.IsDemoExtra);
     });
     return scoped;
   }

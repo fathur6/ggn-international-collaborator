@@ -5,7 +5,7 @@
  * Covers:
  *   1. Syntax of every application and Apps Script source file.
  *   2. Client/server permission parity across a scenario matrix.
- *   3. Seed data integrity and "no fabrication" assertions.
+ *   3. Synthetic fixture integrity and production data isolation.
  *   4. Derived status, KPI and health calculations.
  *   5. End-to-end demo workflows: create, report, scope, deny, version conflict.
  */
@@ -183,6 +183,39 @@ test('index.html contains the demo seed and application shell', () => {
 
 console.log('\n2. Permission parity (client ↔ server)');
 
+test('spreadsheet access requires the configured property and never falls back', () => {
+  let property = null;
+  const opened = [];
+  server.PropertiesService = { getScriptProperties: () => ({ getProperty: () => property }) };
+  server.SpreadsheetApp = { openById: id => { opened.push(id); return { id }; } };
+  server.CONFIG.SPREADSHEET_ID = 'ignored-legacy-value';
+  [null, '', '   '].forEach(value => {
+    property = value;
+    throws(() => server.getSpreadsheet_(), /SPREADSHEET_ID.*Script Properties/);
+  });
+  eq(opened.length, 0, 'must fail before spreadsheet access');
+  property = ' configured-test-sheet ';
+  eq(server.getSpreadsheet_().id, 'configured-test-sheet');
+  eq(opened, ['configured-test-sheet']);
+  delete server.CONFIG.SPREADSHEET_ID;
+});
+
+test('production seeding makes no reads or writes and preserves existing records', () => {
+  const production = makeSandbox();
+  const existing = [{ AgencyID: 'EXISTING-PRIVATE-ROW', AgencyName: 'Existing record' }];
+  const before = JSON.stringify(existing);
+  ['readObjects_', 'appendObject_', 'updateObject_', 'deleteObject_'].forEach(name => {
+    production[name] = () => { throw new Error('Production seeding must not access spreadsheet rows'); };
+  });
+  load(production, 'apps-script/SeedData.gs');
+  for (let run = 0; run < 2; run++) {
+    eq(production.seedInitialData_(), { disabled: true, inserted: 0, skipped: 0 });
+  }
+  eq(JSON.stringify(existing), before);
+  const deployed = read('apps-script/SeedData.gs') + read('apps-script/Scripts.html');
+  ok(!/SCCC_SEED|SCCC_DEMO_EXTRA|var SEED_DATA|Northstar Institute|demo\.pic@example\.org/.test(deployed), 'demo fixtures leaked into production bundle');
+});
+
 test('role capability matrices are identical', () => {
   Object.keys(SERVER_CONFIG.ROLE_CAPABILITIES).forEach(role => {
     const serverCaps = ServerPerm.capabilitiesFor(role).slice().sort();
@@ -305,11 +338,19 @@ function assertUnique(rows, key, label) {
   });
 }
 
-test('Türkiye seed contains exactly the eight source institutions', () => {
-  eq(seed.agencies.length, 8, 'agency count');
-  eq(seed.agencies.every(a => a.Country === 'Türkiye'), true, 'all agencies in Türkiye');
-  const names = seed.agencies.map(a => a.ShortName).sort();
-  eq(names, ['DICLE', 'DUZCE', 'HALIC', 'IFKC', 'IHU', 'ISTU', 'ITU', 'ONDER']);
+test('public fixtures contain only explicitly synthetic records and reserved addresses', () => {
+  for (const data of [seed, demo]) {
+    eq(data.meta.synthetic, true);
+    for (const [key, rows] of Object.entries(data)) {
+      if (!Array.isArray(rows)) continue;
+      rows.forEach(row => eq(row.IsDemo, true, key + ' must be labelled synthetic'));
+    }
+    const emails = JSON.stringify(data).match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || [];
+    emails.forEach(email => ok(email.endsWith('@example.org'), 'non-example account in fixture'));
+    const urls = JSON.stringify(data).match(/https?:[^"\s]+/g) || [];
+    urls.forEach(url => eq(new URL(url).hostname, 'example.org', 'fixture URL host'));
+  }
+  eq(seed.agencies.length, 5);
 });
 
 test('identifiers are unique and relationships resolve', () => {
@@ -353,7 +394,7 @@ test('statuses and classifications use the controlled vocabulary', () => {
 
 test('potential areas never carry progress, dates or approval signals', () => {
   const potential = seed.activities.filter(a => a.ActivityClassification === 'POTENTIAL_AREA');
-  ok(potential.length >= 6, 'expected the ITU potential activities');
+  ok(potential.length >= 1, 'expected synthetic potential activities');
   potential.forEach(a => {
     eq(a.ProgressPercentage, null, a.ActivityID + ' progress');
     eq(a.PlannedStartDate, null, a.ActivityID + ' planned start');
@@ -362,35 +403,32 @@ test('potential areas never carry progress, dates or approval signals', () => {
   });
 });
 
-test('no agreement reference numbers or expiry dates are invented', () => {
-  seed.collaborations.forEach(c => {
-    eq(c.ReferenceNumber, null, c.CollaborationID + ' reference number');
-    eq(c.ExpiryDate, null, c.CollaborationID + ' expiry date');
-  });
+test('synthetic agreement references are explicitly marked as demo values', () => {
+  seed.collaborations.filter(c => c.ReferenceNumber).forEach(c => ok(c.ReferenceNumber.startsWith('DEMO-')));
 });
 
-test('Dicle advisory board appointment keeps its date unset', () => {
-  const appointment = seed.activities.find(a => a.ActivityID === 'ACT-DICLE-002');
+test('unscheduled synthetic engagement keeps its date unset', () => {
+  const appointment = seed.activities.find(a => a.ActivityID === 'ACT-LUMEN-001');
   ok(appointment, 'appointment activity missing');
   eq(appointment.ActualStartDate, null);
   eq(appointment.TargetCompletionDate, null);
   eq(appointment.ProgressPercentage, null);
 });
 
-test('ITU MoU shares one instrument across FRIT, FIK and FPP', () => {
-  const itu = seed.collaborations.find(c => c.CollaborationID === 'COL-ITU-2026');
+test('one synthetic MoU shares an instrument across three faculties', () => {
+  const itu = seed.collaborations.find(c => c.CollaborationID === 'COL-NORTHSTAR-2026');
   const faculties = seed.collabAssignments.filter(a => a.CollaborationID === itu.CollaborationID).map(a => a.FacultyID).sort();
   eq(faculties, ['FAC-FIK', 'FAC-FPP', 'FAC-FRIT']);
-  eq(seed.collaborations.filter(c => c.AgencyID === 'AGY-ITU').length, 1, 'parent agreement must not be duplicated');
+  eq(seed.collaborations.filter(c => c.AgencyID === 'AGY-NORTHSTAR').length, 1, 'parent agreement must not be duplicated');
 });
 
-test('one agency can hold multiple instruments (Universitas Indonesia demo)', () => {
-  const instruments = demo.collaborations.filter(c => c.AgencyID === 'AGY-DEMO-UI');
+test('one agency can hold multiple instruments (synthetic Pinebridge examples)', () => {
+  const instruments = demo.collaborations.filter(c => c.AgencyID === 'AGY-PINEBRIDGE');
   ok(instruments.length >= 2, 'expected MoU and LoI');
   ok(new Set(instruments.map(c => c.AgreementType)).size >= 2, 'expected different instrument types');
 });
 
-test('source-supported dates are valid ISO dates', () => {
+test('synthetic dates are valid ISO dates', () => {
   const isoPattern = /^\d{4}-\d{2}-\d{2}$/;
   seed.collaborations.forEach(c => {
     ['EngagementDate', 'SigningDate'].forEach(field => {
@@ -418,13 +456,13 @@ test('effective status recalculates overdue from the target date', () => {
 
 test('global KPIs do not count exploratory discussions as signed agreements', () => {
   const kpis = D.globalKPIs(seed);
-  eq(kpis.verifiedMoU, 0, 'verified MoU');
-  eq(kpis.reportedMoU, 3, 'reported MoU (ITU, Düzce, Dicle)');
+  eq(kpis.verifiedMoU, 1, 'verified MoU');
+  eq(kpis.reportedMoU, 2, 'reported MoU');
   eq(kpis.verifiedLoI, 0, 'verified LoI');
-  eq(kpis.reportedLoI, 1, 'reported LoI (ÖNDER)');
-  eq(kpis.exploratory, 2, 'exploratory (Ibn Haldun, Istanbul University)');
-  eq(kpis.awaitingVerification, 6, 'awaiting verification');
-  eq(kpis.agencies, 8, 'partner institutions');
+  eq(kpis.reportedLoI, 1, 'reported LoI');
+  eq(kpis.exploratory, 1, 'exploratory');
+  eq(kpis.awaitingVerification, 3, 'awaiting verification');
+  eq(kpis.agencies, 5, 'synthetic partner institutions');
 });
 
 test('completion rate is null when no progress values exist and never invented', () => {
@@ -442,12 +480,12 @@ test('health is transparent and scores exploratory records as not assessed', () 
 });
 
 test('health flags a signed agreement with no implementation activity', () => {
-  const on = seed.collaborations.find(c => c.CollaborationID === 'COL-ONDER-2026');
+  const on = seed.collaborations.find(c => c.CollaborationID === 'COL-LUMEN-2026');
   const health = D.health(on, ctxSeed, D.settings(seed));
   eq(health.implementationCount, 0);
   ok(['CRITICAL', 'ATTENTION', 'NOT_ASSESSED'].includes(health.classification));
   const kpis = D.globalKPIs(seed);
-  ok(kpis.ids.withoutImplementation.includes('COL-ONDER-2026'), 'ÖNDER should be flagged as lacking implementation');
+  ok(kpis.ids.withoutImplementation.includes('COL-LUMEN-2026'), 'the sample LoI should be flagged as lacking implementation');
 });
 
 test('notifications are generated with navigable routes', () => {
@@ -458,12 +496,12 @@ test('notifications are generated with navigable routes', () => {
   ok(list.some(n => n.title.indexOf('verification') !== -1 || n.title.indexOf('report') !== -1), 'expected verification or reporting alert');
 });
 
-test('agency viewers receive no internal reports or documents', async () => {
-  const viewer = seed.users.find(u => u.Role === 'AGENCY_VIEWER' && u.AgencyID === 'AGY-ITU');
+await testAsync('agency viewers receive no internal reports or documents', async () => {
+  const viewer = seed.users.find(u => u.Role === 'AGENCY_VIEWER' && u.AgencyID === 'AGY-NORTHSTAR');
   const payload = await Demo.bootstrap({ userID: viewer.UserID });
   eq(payload.session.role, 'AGENCY_VIEWER');
   ok(payload.data.collaborations.length >= 1);
-  payload.data.collaborations.forEach(c => eq(c.AgencyID, 'AGY-ITU'));
+  payload.data.collaborations.forEach(c => eq(c.AgencyID, 'AGY-NORTHSTAR'));
   payload.data.reports.forEach(r => eq(r.Visibility, 'EXTERNAL'));
   payload.data.documents.forEach(d => eq(d.Visibility, 'EXTERNAL'));
   eq(payload.data.users.length, 0);
@@ -505,9 +543,27 @@ console.log('\n5. Demo workflows');
 
 let demoState;
 
+await testAsync('opening this build replaces legacy cached records with synthetic fixtures', async () => {
+  client.localStorage.setItem(C.APP.storageKey, JSON.stringify({
+    schema: 3, agencies: [{ AgencyID: 'LEGACY-CACHED-RECORD' }], users: []
+  }));
+  const payload = await Demo.bootstrap({ userID: 'demo.nc@example.org' });
+  eq(payload.session.role, 'SUPER_ADMIN');
+  ok(payload.data.agencies.every(a => a.IsDemo), 'all restored records must be synthetic');
+  ok(!client.localStorage.getItem(C.APP.storageKey).includes('LEGACY-CACHED-RECORD'), 'legacy cache was retained');
+});
+
+await testAsync('disabling extra examples retains the core synthetic dataset', async () => {
+  await Demo.setDemoOverlay(false);
+  const payload = await Demo.bootstrap({ userID: 'demo.nc@example.org' });
+  eq(payload.data.agencies.length, seed.agencies.length);
+  eq(payload.data.collaborations.length, seed.collaborations.length);
+  ok(payload.data.agencies.every(a => a.IsDemo && !a.IsDemoExtra));
+});
+
 await testAsync('reset restores the seeded dataset', async () => {
   await Demo.reset({});
-  const payload = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
+  const payload = await Demo.bootstrap({ userID: 'demo.nc@example.org' });
   eq(payload.session.role, 'SUPER_ADMIN');
   eq(payload.data.agencies.length, seed.agencies.length + demo.agencies.length);
   eq(payload.data.collaborations.length, seed.collaborations.length + demo.collaborations.length);
@@ -521,7 +577,7 @@ await testAsync('super administrator can create an agency', async () => {
   });
   createdAgencyId = res.record.AgencyID;
   ok(createdAgencyId, 'agency id');
-  const payload = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
+  const payload = await Demo.bootstrap({ userID: 'demo.nc@example.org' });
   ok(payload.data.agencies.some(a => a.AgencyID === createdAgencyId));
 });
 
@@ -538,7 +594,7 @@ await testAsync('super administrator can create a collaboration and assign two f
     FacultyIDs: ['FAC-FRIT', 'FAC-FIK']
   });
   createdCollabId = res.record.CollaborationID;
-  const payload = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
+  const payload = await Demo.bootstrap({ userID: 'demo.nc@example.org' });
   const created = payload.data.collaborations.find(c => c.CollaborationID === createdCollabId);
   ok(created, 'collaboration must exist');
   const faculties = payload.data.collabAssignments.filter(a => a.CollaborationID === createdCollabId).map(a => a.FacultyID).sort();
@@ -557,16 +613,16 @@ await testAsync('activity can be created with a PIC and appears in the register 
     PlannedStartDate: '2026-12-01',
     TargetCompletionDate: '2027-03-31',
     Visibility: 'EXTERNAL',
-    PICUserIDs: ['demo.shahir@unisza.edu.my']
+    PICUserIDs: ['demo.pic@example.org']
   });
   createdActivityId = res.record.ActivityID;
-  const payload = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
+  const payload = await Demo.bootstrap({ userID: 'demo.nc@example.org' });
   ok(payload.data.activities.some(a => a.ActivityID === createdActivityId));
-  ok(payload.data.activityAssignments.some(a => a.ActivityID === createdActivityId && a.UserID === 'demo.shahir@unisza.edu.my'));
+  ok(payload.data.activityAssignments.some(a => a.ActivityID === createdActivityId && a.UserID === 'demo.pic@example.org'));
 });
 
 await testAsync('progress report appends history and updates the activity', async () => {
-  const before = await Demo.bootstrap({ userID: 'demo.shahir@unisza.edu.my' });
+  const before = await Demo.bootstrap({ userID: 'demo.pic@example.org' });
   const res = await Demo.submitReport(before.session, {
     ActivityID: createdActivityId,
     ReportDate: '2026-12-02',
@@ -579,7 +635,7 @@ await testAsync('progress report appends history and updates the activity', asyn
     Visibility: 'EXTERNAL'
   });
   ok(res.report.ReportID, 'report id');
-  const after = await Demo.bootstrap({ userID: 'demo.shahir@unisza.edu.my' });
+  const after = await Demo.bootstrap({ userID: 'demo.pic@example.org' });
   const activity = after.data.activities.find(a => a.ActivityID === createdActivityId);
   eq(activity.ProgressPercentage, 35);
   eq(activity.ActivityStatus, 'IN_PROGRESS');
@@ -589,15 +645,14 @@ await testAsync('progress report appends history and updates the activity', asyn
 });
 
 await testAsync('PIC cannot edit an activity outside their assignment', async () => {
-  const payload = await Demo.bootstrap({ userID: 'demo.shahir@unisza.edu.my' });
-  const düzce = payload.data.activities.find(a => a.ActivityID === 'ACT-DUZCE-002');
-  if (düzce) {
-    await rejects(Demo.saveActivity(payload.session, Object.assign({}, düzce, { ProgressPercentage: 50 })), /scope|permit/i, 'cross-scope edit');
-  }
+  const payload = await Demo.bootstrap({ userID: 'demo.pic@example.org' });
+  const other = seed.activities.find(a => a.ActivityID === 'ACT-CEDAR-003');
+  ok(other, 'cross-scope fixture must exist');
+  await rejects(Demo.saveActivity(payload.session, Object.assign({}, other, { ProgressPercentage: 50 })), /scope|permit/i, 'cross-scope edit');
 });
 
 await testAsync('faculty administrator cannot create an activity for another faculty', async () => {
-  const payload = await Demo.bootstrap({ userID: 'demo.fik@unisza.edu.my' });
+  const payload = await Demo.bootstrap({ userID: 'demo.fik@example.org' });
   await rejects(Demo.saveActivity(payload.session, {
     CollaborationID: createdCollabId,
     ActivityTitle: 'Unauthorised activity',
@@ -608,22 +663,22 @@ await testAsync('faculty administrator cannot create an activity for another fac
 });
 
 await testAsync('external agency account is strictly read-only', async () => {
-  const payload = await Demo.bootstrap({ userID: 'demo.viewer@itu.edu.tr' });
+  const payload = await Demo.bootstrap({ userID: 'demo.northstar@example.org' });
   const ituActivity = payload.data.activities[0];
   await rejects(Demo.saveActivity(payload.session, Object.assign({}, ituActivity, { ProgressPercentage: 90 })), /permit|forbidden|role/i, 'agency write');
-  await rejects(Demo.saveCollaboration(payload.session, { AgencyID: 'AGY-ITU', CollaborationTitle: 'x', AgreementType: 'MOU' }), /permit|forbidden/i, 'agency collaboration write');
+  await rejects(Demo.saveCollaboration(payload.session, { AgencyID: 'AGY-NORTHSTAR', CollaborationTitle: 'x', AgreementType: 'MOU' }), /permit|forbidden/i, 'agency collaboration write');
   await rejects(Demo.saveAgency(payload.session, { AgencyName: 'x', AgencyType: 'UNIVERSITY' }), /permit|forbidden/i, 'agency master write');
 });
 
 await testAsync('stale version numbers are rejected instead of silently overwriting', async () => {
-  const payload = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
+  const payload = await Demo.bootstrap({ userID: 'demo.nc@example.org' });
   const activity = payload.data.activities.find(a => a.ActivityID === createdActivityId);
   await Demo.saveActivity(payload.session, Object.assign({}, activity, { ProgressPercentage: 40 }));
   await rejects(Demo.saveActivity(payload.session, Object.assign({}, activity, { ProgressPercentage: 55, Version: activity.Version })), /another user|VERSION|reload/i, 'stale version');
 });
 
 await testAsync('validation blocks invalid dates and out-of-range progress', async () => {
-  const payload = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
+  const payload = await Demo.bootstrap({ userID: 'demo.nc@example.org' });
   await rejects(Demo.saveActivity(payload.session, {
     CollaborationID: createdCollabId, ActivityTitle: 'Bad dates', ActivityClassification: 'IMPLEMENTATION',
     ActivityStatus: 'IN_PROGRESS', PlannedStartDate: '2027-01-01', TargetCompletionDate: '2026-01-01'
@@ -639,49 +694,49 @@ await testAsync('validation blocks invalid dates and out-of-range progress', asy
 });
 
 await testAsync('deleting an activity leaves the historical report intact for audit', async () => {
-  const payload = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
+  const payload = await Demo.bootstrap({ userID: 'demo.nc@example.org' });
   await Demo.deleteActivity(payload.session, createdActivityId);
-  const after = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
+  const after = await Demo.bootstrap({ userID: 'demo.nc@example.org' });
   eq(after.data.activities.some(a => a.ActivityID === createdActivityId), false);
   ok(after.data.auditLogs.some(l => l.Action === 'ACTIVITY_DELETE'), 'audit entry expected');
 });
 
 await testAsync('email is enforced as the user ID and cannot be changed', async () => {
-  const payload = await Demo.bootstrap({ userID: 'demo.pps@unisza.edu.my' });
+  const payload = await Demo.bootstrap({ userID: 'demo.pps@example.org' });
   const created = await Demo.saveUser(payload.session, {
-    FullName: 'New Faculty Admin', Email: 'New.Admin@UniSZA.edu.my', Role: 'FACULTY_ADMIN',
+    FullName: 'New Faculty Admin', Email: 'New.Admin@Example.org', Role: 'FACULTY_ADMIN',
     FacultyID: 'FAC-FRIT', Status: 'ACTIVE'
   });
-  eq(created.record.UserID, 'new.admin@unisza.edu.my', 'user id must equal the lower-cased email');
+  eq(created.record.UserID, 'new.admin@example.org', 'user id must equal the lower-cased email');
 
   await rejects(Demo.saveUser(payload.session, {
-    UserID: created.record.UserID, FullName: 'Renamed', Email: 'other@unisza.edu.my', Role: 'FACULTY_ADMIN', FacultyID: 'FAC-FRIT'
+    UserID: created.record.UserID, FullName: 'Renamed', Email: 'other@example.org', Role: 'FACULTY_ADMIN', FacultyID: 'FAC-FRIT'
   }), /cannot be changed/i, 'email change');
 });
 
 await testAsync('PPS can delete a faculty user and their assignments are unlinked', async () => {
-  const payload = await Demo.bootstrap({ userID: 'demo.pps@unisza.edu.my' });
-  const before = await Demo.bootstrap({ userID: 'demo.shahir@unisza.edu.my' });
+  const payload = await Demo.bootstrap({ userID: 'demo.pps@example.org' });
+  const before = await Demo.bootstrap({ userID: 'demo.pic@example.org' });
   ok(before.session, 'PIC must exist before deletion');
-  const res = await Demo.deleteUser(payload.session, 'demo.shahir@unisza.edu.my');
+  const res = await Demo.deleteUser(payload.session, 'demo.pic@example.org');
   ok(res.removedAssignments >= 1, 'expected at least one assignment to be removed');
 
-  const after = await Demo.bootstrap({ userID: 'demo.pps@unisza.edu.my' });
-  eq(after.data.users.some(u => u.UserID === 'demo.shahir@unisza.edu.my'), false, 'user removed');
-  eq(after.data.activityAssignments.some(a => a.UserID === 'demo.shahir@unisza.edu.my'), false, 'assignments removed');
-  ok(after.data.reports.some(r => r.ReportedBy === 'demo.shahir@unisza.edu.my'), 'historical reports retained');
-  const ghost = await Demo.bootstrap({ userID: 'demo.shahir@unisza.edu.my' });
+  const after = await Demo.bootstrap({ userID: 'demo.pps@example.org' });
+  eq(after.data.users.some(u => u.UserID === 'demo.pic@example.org'), false, 'user removed');
+  eq(after.data.activityAssignments.some(a => a.UserID === 'demo.pic@example.org'), false, 'assignments removed');
+  ok(after.data.reports.some(r => r.ReportedBy === 'demo.pic@example.org'), 'historical reports retained');
+  const ghost = await Demo.bootstrap({ userID: 'demo.pic@example.org' });
   eq(ghost.session, null, 'deleted user must not receive a session');
 });
 
 await testAsync('faculty administrator can delete an activity in their own faculty only', async () => {
   await Demo.reset({});
-  const faculty = await Demo.bootstrap({ userID: 'demo.frit@unisza.edu.my' });
+  const faculty = await Demo.bootstrap({ userID: 'demo.frit@example.org' });
   const own = faculty.data.activities.find(a => a.FacultyID === 'FAC-FRIT' && a.ActivityClassification !== 'POTENTIAL_AREA');
   ok(own, 'expected an FRIT activity');
   await Demo.deleteActivity(faculty.session, own.ActivityID);
 
-  const after = await Demo.bootstrap({ userID: 'demo.frit@unisza.edu.my' });
+  const after = await Demo.bootstrap({ userID: 'demo.frit@example.org' });
   eq(after.data.activities.some(a => a.ActivityID === own.ActivityID), false);
 
   const other = faculty.data.activities.find(a => a.FacultyID && a.FacultyID !== 'FAC-FRIT');
@@ -692,18 +747,18 @@ await testAsync('faculty administrator can delete an activity in their own facul
 
 await testAsync('a PIC and an agency viewer cannot delete activities', async () => {
   await Demo.reset({});
-  const pic = await Demo.bootstrap({ userID: 'demo.shahir@unisza.edu.my' });
-  const assigned = pic.data.activities.find(a => a.ActivityID === 'ACT-DUZCE-003');
+  const pic = await Demo.bootstrap({ userID: 'demo.pic@example.org' });
+  const assigned = pic.data.activities.find(a => a.ActivityID === 'ACT-CEDAR-001');
   await rejects(Demo.deleteActivity(pic.session, assigned.ActivityID), /permit|own faculty/i, 'PIC delete');
-  const agency = await Demo.bootstrap({ userID: 'demo.viewer@itu.edu.tr' });
+  const agency = await Demo.bootstrap({ userID: 'demo.northstar@example.org' });
   await rejects(Demo.deleteActivity(agency.session, agency.data.activities[0].ActivityID), /permit/i, 'agency delete');
 });
 
 await testAsync('resetting restores seeded counts (idempotent seed)', async () => {
   await Demo.reset({});
-  const first = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
+  const first = await Demo.bootstrap({ userID: 'demo.nc@example.org' });
   await Demo.reset({});
-  const second = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
+  const second = await Demo.bootstrap({ userID: 'demo.nc@example.org' });
   eq(second.data.agencies.length, first.data.agencies.length);
   eq(second.data.collaborations.length, first.data.collaborations.length);
   eq(second.data.activities.length, first.data.activities.length);

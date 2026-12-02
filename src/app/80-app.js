@@ -792,7 +792,7 @@
     else if (act === 'pref-demo-data') {
       const on = el.value === 'on';
       Store.savePrefs({ demoData: on });
-      Store.setDemoOverlay(on).then(() => UI.toast('Dataset updated', on ? 'Fictional demo records included.' : 'Only source-backed records are shown.')).catch(err => UI.toast('Update failed', err.message, 'error'));
+      Store.setDemoOverlay(on).then(() => UI.toast('Dataset updated', on ? 'Fictional demo records included.' : 'Only core synthetic examples are shown.')).catch(err => UI.toast('Update failed', err.message, 'error'));
     }
   }
 

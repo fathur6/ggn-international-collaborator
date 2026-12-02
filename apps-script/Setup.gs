@@ -16,7 +16,7 @@ function initialiseDatabaseLocked_() {
     system: CONFIG.SYSTEM_NAME,
     version: CONFIG.VERSION,
     startedAt: Utilities.formatDate(started, CONFIG.TIMEZONE, 'yyyy-MM-dd HH:mm:ss'),
-    spreadsheetId: getProp_('SPREADSHEET_ID') || CONFIG.SPREADSHEET_ID,
+    spreadsheetId: getSpreadsheet_().getId(),
     migration: null,
     settingsAdded: 0,
     seed: null,

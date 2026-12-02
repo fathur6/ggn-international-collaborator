@@ -149,7 +149,7 @@ await check('role switcher scopes navigation and data to the PIC', async () => {
   await go('#/executive');
   await evaluate(`document.getElementById('role-switch').click()`);
   await sleep(300);
-  await evaluate(`document.querySelector('[data-act="switch-user"][data-id="demo.shahir@unisza.edu.my"]').click()`);
+  await evaluate(`document.querySelector('[data-act="switch-user"][data-id="demo.pic@example.org"]').click()`);
   await sleep(1200);
   const data = await evaluate(`({
     role: document.getElementById('role-switch').innerText,
@@ -169,7 +169,7 @@ await check('PIC sees only assigned collaborations in the register', async () =>
     agencies: Array.from(document.querySelectorAll('.agency-cell__name')).map(n => n.textContent)
   })`);
   assert(data.rows > 0 && data.rows <= 3, 'expected a small scoped set, saw ' + data.rows + ' rows');
-  assert(data.agencies.indexOf('Istanbul Technical University') === -1, 'PIC should not see ITU');
+  assert(data.agencies.indexOf('Northstar Institute') === -1, 'PIC should not see the unassigned institution');
 });
 
 await check('hierarchy expands to sub-activities', async () => {
@@ -180,7 +180,7 @@ await check('hierarchy expands to sub-activities', async () => {
 });
 
 await check('a permitted PIC can submit a structured report through the UI', async () => {
-  await go('#/collaboration/COL-DUZCE-2026?tab=reports');
+  await go('#/collaboration/COL-CEDAR-2026?tab=reports');
   await evaluate(`document.querySelector('[data-act="report-activity"]').click()`);
   await sleep(600);
   const opened = await evaluate(`!!document.querySelector('#report-form')`);
@@ -205,12 +205,12 @@ await check('a permitted PIC can submit a structured report through the UI', asy
 });
 
 await check('the reported progress persists after a full reload', async () => {
-  await go('#/collaboration/COL-DUZCE-2026?tab=reports');
+  await go('#/collaboration/COL-CEDAR-2026?tab=reports');
   const text = await evaluate(`document.getElementById('view').innerText`);
   assert(/UI flow test: progress description/.test(text), 'submitted report not persisted');
   const progress = await evaluate(`(function(){
     var rows = Array.from(document.querySelectorAll('.dlist__row'));
-    var row = rows.filter(r => /Professor Talk/.test(r.innerText))[0];
+    var row = rows.filter(r => /Prototype sensor workshop/.test(r.innerText))[0];
     return row ? row.innerText : '';
   })()`);
   assert(/80%|Last report/.test(progress), 'expected updated activity progress');
@@ -220,7 +220,7 @@ await check('super administrator can open and cancel the activity editor', async
   await go('#/settings');
   await evaluate(`document.getElementById('role-switch').click()`);
   await sleep(300);
-  await evaluate(`document.querySelector('[data-act="switch-user"][data-id="demo.nc@unisza.edu.my"]').click()`);
+  await evaluate(`document.querySelector('[data-act="switch-user"][data-id="demo.nc@example.org"]').click()`);
   await sleep(1200);
   await go('#/activities');
   await evaluate(`document.querySelector('[data-act="edit-activity"]').click()`);
@@ -257,7 +257,7 @@ await check('CSV export produces a permission-scoped file', async () => {
 
 await check('collaboration detail tabs render all five sections', async () => {
   for (const tab of ['overview', 'activities', 'timeline', 'documents', 'reports']) {
-    await go('#/collaboration/COL-ITU-2026?tab=' + tab);
+    await go('#/collaboration/COL-NORTHSTAR-2026?tab=' + tab);
     const chars = await evaluate(`document.getElementById('view').innerText.length`);
     assert(chars > 400, 'tab ' + tab + ' rendered too little content');
   }
@@ -265,6 +265,12 @@ await check('collaboration detail tabs render all five sections', async () => {
 
 await check('calendar view renders a month grid with events', async () => {
   await go('#/register');
+  // Test a month with a fixture event, regardless of the computer's current date.
+  await evaluate(`(function () {
+    const S = window.SCCC;
+    const activity = S.Store.state.data.activities.find(a => a.TargetCompletionDate);
+    S.Store.state.calendarMonth = S.U.parseDate(activity.TargetCompletionDate);
+  })()`);
   await evaluate(`document.querySelector('[data-act="set-view"][data-view="calendar"]').click()`);
   await sleep(600);
   const data = await evaluate(`({ cells: document.querySelectorAll('.calendar__cell').length, events: document.querySelectorAll('.calendar__event').length })`);

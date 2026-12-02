@@ -96,7 +96,8 @@ await send('Runtime.enable');
 await send('Log.enable');
 
 const routes = process.argv.slice(2).filter(a => a.startsWith('#'));
-const targets = routes.length ? routes : ['#/executive', '#/register', '#/agencies', '#/activities', '#/timeline', '#/reports', '#/notifications', '#/users', '#/settings', '#/collaboration/COL-ITU-2026?tab=overview'];
+const sampleCollaboration = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/seed.json'), 'utf8')).collaborations[0].CollaborationID;
+const targets = routes.length ? routes : ['#/executive', '#/register', '#/agencies', '#/activities', '#/timeline', '#/reports', '#/notifications', '#/users', '#/settings', '#/collaboration/' + sampleCollaboration + '?tab=overview'];
 
 for (const route of targets) {
   await send('Page.navigate', { url: url + route });
@@ -110,12 +111,22 @@ for (const route of targets) {
       title: document.title,
       chars: view ? view.innerText.length : 0,
       cards: document.querySelectorAll('.card').length,
-      kpis: document.querySelectorAll('.kpi').length,
+      kpis: document.querySelectorAll('.kpi-card').length,
       navActive: (document.querySelector('.nav-item.is-active') || {}).textContent || ''
     };
   })()`);
+  if (summary.chars < 150) pageErrors.push(route + ': view missing or unexpectedly empty');
   console.log(route.padEnd(52), JSON.stringify(summary));
 }
+
+await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+await send('Page.navigate', { url: url + '#/executive' });
+await sleep(1400);
+const mobile = await evaluate(`({ width: innerWidth, content: document.documentElement.scrollWidth })`);
+if (mobile.content > mobile.width) pageErrors.push('Mobile page overflows horizontally');
+const mobileShot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+fs.writeFileSync(path.join(OUT, 'mobile-executive.png'), Buffer.from(mobileShot.data, 'base64'));
+console.log('mobile 390 × 844', JSON.stringify(mobile));
 
 console.log('\nconsole warnings/errors:', consoleErrors.length ? '\n  ' + consoleErrors.join('\n  ') : 'none');
 console.log('uncaught exceptions:', pageErrors.length ? '\n  ' + pageErrors.join('\n  ') : 'none');

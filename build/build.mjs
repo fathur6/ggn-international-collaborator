@@ -8,7 +8,7 @@
  *      apps-script/Styles.html     inline CSS partial
  *      apps-script/Components.html inline body partial
  *      apps-script/Scripts.html    app bundle (live adapter only)
- *      apps-script/SeedData.gs     idempotent seed generated from data/seed.json
+ *      apps-script/SeedData.gs     no-op production seed (demo fixtures excluded)
  *
  * No package manager, no bundler dependency — plain Node (used only at author
  * time, never at runtime).
@@ -158,74 +158,19 @@ fs.writeFileSync(path.join(GAS_DIR, 'Components.html'), gasComponents);
 fs.writeFileSync(path.join(GAS_DIR, 'Scripts.html'), gasScripts);
 
 /* ------------------------------------------------------- server seed data */
-const USER_REF_FIELDS = ['CreatedBy', 'AssignedBy', 'ReportedBy', 'UserID'];
-
-function stripDemoUsers(rows) {
-  return (rows || []).map(row => {
-    const copy = { ...row };
-    USER_REF_FIELDS.forEach(field => {
-      if (Object.prototype.hasOwnProperty.call(copy, field)) copy[field] = null;
-    });
-    delete copy.IsDemo;
-    return copy;
-  });
-}
-
-const serverSeed = {
-  meta: seed.meta,
-  agencies: seed.agencies.map(({ IsDemo, ...rest }) => rest),
-  collaborations: stripDemoUsers(seed.collaborations),
-  faculties: seed.faculties,
-  activities: stripDemoUsers(seed.activities),
-  activityAssignments: stripDemoUsers(seed.activityAssignments),
-  collabAssignments: stripDemoUsers(seed.collabAssignments),
-  milestones: seed.milestones,
-  reports: stripDemoUsers(seed.reports),
-  documents: seed.documents || []
-};
-
+// Production data is managed in the existing spreadsheet. Never serialise either
+// browser fixture into the Apps Script project, even after a demo fixture edit.
 const seedGs = `/**
  * SeedData.gs — GENERATED FILE. Do not edit by hand.
- * Source: data/seed.json · regenerate with \`node build/build.mjs\`.
+ * Regenerate with \`node build/build.mjs\`.
  *
- * Only source-supported records are seeded. Demo users, fictional overlay rows
- * and audit fixtures are excluded. Person references are intentionally null
- * until real accounts are registered in the Users worksheet.
- *
- * seedInitialData_() is idempotent: existing IDs are never duplicated or
- * overwritten, so manual edits survive repeated setup runs.
+ * Production seeding is intentionally disabled. Browser fixtures are synthetic
+ * and must never enter the institutional spreadsheet. Existing rows are left
+ * untouched, including when initialiseDatabase() is run again.
  */
 
-var SEED_DATA = ${JSON.stringify(serverSeed, null, 2)};
-
 function seedInitialData_() {
-  var report = {};
-  var collections = ['agencies', 'faculties', 'collaborations', 'collabAssignments', 'activities', 'activityAssignments', 'milestones', 'reports', 'documents'];
-
-  collections.forEach(function (key) {
-    var rows = SEED_DATA[key] || [];
-    if (!rows.length) { report[key] = { inserted: 0, skipped: 0 }; return; }
-    var existing = readObjects_(key);
-    var existingIds = {};
-    existing.forEach(function (row) { existingIds[String(row[CONFIG.ID_COLUMNS[key]])] = true; });
-
-    var inserted = 0;
-    var skipped = 0;
-    rows.forEach(function (row) {
-      var id = String(row[CONFIG.ID_COLUMNS[key]]);
-      if (existingIds[id]) { skipped++; return; }
-      var record = {};
-      CONFIG.SCHEMAS[key].forEach(function (header) {
-        record[header] = Object.prototype.hasOwnProperty.call(row, header) ? row[header] : null;
-      });
-      appendObject_(key, record);
-      existingIds[id] = true;
-      inserted++;
-    });
-    report[key] = { inserted: inserted, skipped: skipped };
-  });
-
-  return report;
+  return { disabled: true, inserted: 0, skipped: 0 };
 }
 `;
 

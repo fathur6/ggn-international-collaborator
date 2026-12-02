@@ -19,13 +19,15 @@ Tinggi di Negara Türkiye 2026”*. The application itself is country-agnostic.
 | Four roles + scoped views | **Implemented** |
 | Executive KPIs, health scoring, notifications | **Implemented** |
 | Reporting workflow, audit trail, CSV export | **Implemented** |
-| Google Apps Script backend (Sheets as database) | **Implemented in source, not deployed** |
-| Remote spreadsheet / script project access | **Blocked** — see §8 |
+| Google Apps Script backend (Sheets as database) | **Pushed and deployed** — version 2 (2026-12-02) |
+| Web app deployment | **Live**: `/exec` under deployment `AKfycbz…` |
+| Database initialisation | **Pending** — run `initialiseDatabase()` once in the editor |
 
-> **No remote deployment has been performed.** The Apps Script files in `apps-script/` are
-> complete and syntax-checked, but the authenticated Google account in this environment has no
-> permission on the target spreadsheet or script project (details and evidence in §8). Every
-> claim below about the live system is limited to what is verifiable locally.
+> **Deployment record.** 23 files pushed and deployment `AKfycbzPSioL_tZLmMPN5BNKjhoa8mKwTKdVx1ulPQ930eFLAXrPT-_PXp6b1X7WHySEXJj0`
+> updated to version 2 on 2 December 2026. Web app:
+> <https://script.google.com/macros/s/AKfycbzPSioL_tZLmMPN5BNKjhoa8mKwTKdVx1ulPQ930eFLAXrPT-_PXp6b1X7WHySEXJj0/exec>
+> The URL returns a Google sign-in redirect, which is expected for a "Anyone with a Google account"
+> deployment. The database still needs one manual `initialiseDatabase()` run — see §7.3.
 
 ---
 
@@ -334,30 +336,21 @@ the target deployment first.
 
 ---
 
-## 8. Access restrictions encountered (important)
+## 8. Access restrictions encountered (resolved)
 
-The environment already had Node 22 and `clasp` 3.3, and `clasp` was authenticated as
-**fathurrahman@unisza.edu.my**. Both target resources rejected that identity:
+`clasp` was authenticated as **fathurrahman@unisza.edu.my**, which initially had no access to the
+existing Apps Script project: every call returned `403 PERMISSION_DENIED — The caller does not have
+permission`, so `clasp pull` and `clasp push` both failed and the remote script contents could not be
+inspected beforehand.
 
-| Resource | Call | Result |
-|---|---|---|
-| Apps Script project `174Lhj-…Zfc` | `script.projects.get` | `403 PERMISSION_DENIED — The caller does not have permission` |
-| Apps Script content | `script.projects.getContent` | `403 PERMISSION_DENIED` |
-| Spreadsheet `1DKjd0p0…Z1k` | Drive `files.get` | `404 File not found` (no sharing with this account) |
-| Sheets API | `spreadsheets.get` | `403` — Sheets API not enabled on the clasp OAuth project |
+**Resolution (2 Dec 2026):** the project owner added `fathurrahman@unisza.edu.my` as an **Editor**.
+`clasp push --force` then uploaded all 23 files and `clasp deploy --deploymentId AKfycbz…` published
+version 2. The earlier `404` on the spreadsheet was the `drive.file` OAuth scope (clasp only sees
+files it created), not a sharing failure — the Apps Script runtime opens the sheet with the user's
+own authority, so the sheet must still be shared with every account that will use the web app.
 
-`clasp pull` fails with the same 403, so **the existing spreadsheet structure and the remote script
-contents could not be inspected**. Consequently:
-
-- No `clasp push`, no deployment, no `initialiseDatabase()` run against the live sheet.
-- The migration is written defensively (create-if-missing, append-only columns) precisely because
-  the current sheet contents are unknown. Running it will not delete anything.
-- No remote result is claimed anywhere in this repository.
-
-**To unblock**, either
-1. share the spreadsheet (Editor) and the Apps Script project with `fathurrahman@unisza.edu.my`, or
-2. run `clasp login` as the Google account that owns both resources, then follow
-   `docs/DEPLOYMENT.md`.
+Still outstanding: `initialiseDatabase()` has not been run, because `clasp run` needs a standard GCP
+project for the script. That is a one-click action in the editor (see §7.3).
 
 Additional blockers to note: the Visual Design Reference (Dribbble) and the ChatGPT share link were
 not machine-readable from this environment; the design follows the described conventions (premium
@@ -386,7 +379,8 @@ The referenced `C:\Users\HP\…\_preview_mobile.html` does not exist on this mac
 
 ## 10. Recommendations for production
 
-1. Deploy as described, then verify with two real accounts per role before opening to faculties.
+1. Run `initialiseDatabase()` in the editor, then verify with two real accounts per role before
+   opening to faculties.
 2. Move the agency/agreement master data review into a short governance workflow: PPS confirms
    each reported instrument, then flips `VerificationStatus` to `VERIFIED` (the "Mark verified"
    action does this and is audited).

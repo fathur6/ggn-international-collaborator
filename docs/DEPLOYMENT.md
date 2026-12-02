@@ -5,9 +5,19 @@ Target resources (do not create replacements):
 - Spreadsheet `1DKjd0p0SQ7kKtwXYRGqdaUugXwBVgXyyOe4idFOFZ1k`
 - Apps Script project `174Lhj-MS_oYVRzy5Ahlt1VauyaCloAYBYPjRNTEI6k2k-q_vj9po2Zfc`
 
-> **Current state:** both resources refuse access to the Google account available in this
-> environment (`fathurrahman@unisza.edu.my`): `403 PERMISSION_DENIED` on the Apps Script API and
-> `404 File not found` on Drive. Nothing has been pushed or deployed. Complete steps 0–2 first.
+## Deployment record
+
+| Date | Version | Deployment ID | Web app |
+|---|---|---|---|
+| 2026-12-02 | 2 | `AKfycbzPSioL_tZLmMPN5BNKjhoa8mKwTKdVx1ulPQ930eFLAXrPT-_PXp6b1X7WHySEXJj0` | `/exec` |
+| 2026-12-02 | HEAD | `AKfycbx2K0B89bb4nbVaScdQc9561fca-3gNaZKx3APRZ28` | dev |
+
+Pushed with `clasp push --force` (23 files), deployed with
+`clasp deploy --deploymentId AKfycbz… --description "SCCC v3 …"`.
+
+> **Outstanding:** the database has **not** been initialised yet. `clasp run` needs a standard GCP
+> project for this script, so run `initialiseDatabase()` once in the editor (step 2 below) before
+> users open the web app.
 
 ---
 

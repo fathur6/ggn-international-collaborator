@@ -7408,6 +7408,11 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Demonstration overlay (fictional)",
     if (el.tagName === 'A') event.preventDefault();
     if (['filter-search', 'filter-status', 'filter-faculty', 'filter-country', 'pref-theme', 'pref-sidebar', 'pref-poll', 'pref-demo-data'].indexOf(act) !== -1) return;
     event.preventDefault();
+    // Any menu action closes its menu, so stale check marks never linger.
+    if (el.closest('.menu')) {
+      const root = document.getElementById('menu-root');
+      if (root) root.innerHTML = '';
+    }
     try { ACTIONS[act](el, event); } catch (err) { console.error(err); UI.toast('Action failed', err.message, 'error'); }
   }
 

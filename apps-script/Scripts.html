@@ -609,7 +609,7 @@
       'analytics.view', 'export.data', 'document.manage'
     ],
     FACULTY_ADMIN: [
-      'collab.view', 'activity.view', 'activity.create', 'activity.edit',
+      'collab.view', 'activity.view', 'activity.create', 'activity.edit', 'activity.delete',
       'milestone.manage', 'report.submit', 'agency.view',
       'analytics.view', 'export.data', 'document.manage'
     ],
@@ -768,8 +768,19 @@
     return P.visibleCollaborationIDs(session, ctx).has(activity.CollaborationID);
   };
 
-  P.canDeleteActivity = function (session, activity) {
-    return P.has(session, 'activity.delete') && session.role === 'SUPER_ADMIN';
+  /**
+   * Faculty administrators may delete their own faculty's activities; PICs may
+   * never delete. Instruments (MoU/LoI) stay PPS-controlled.
+   */
+  P.canDeleteActivity = function (session, activity, ctx) {
+    if (!P.has(session, 'activity.delete')) return false;
+    if (session.role === 'SUPER_ADMIN') return true;
+    if (session.role === 'FACULTY_ADMIN') {
+      if (!activity || !ctx) return false;
+      if (activity.FacultyID !== session.facultyID) return false;
+      return P.visibleCollabForActivity(session, activity, ctx);
+    }
+    return false;
   };
 
   P.canSubmitReport = function (session, activity, ctx) {
@@ -1565,6 +1576,7 @@
   Gas.saveDocument = function (session, record) { return call('apiSaveDocument', record); };
   Gas.submitReport = function (session, payload) { return call('apiSubmitReport', payload); };
   Gas.saveUser = function (session, record) { return call('apiSaveUser', record); };
+  Gas.deleteUser = function (session, id) { return call('apiDeleteUser', id); };
   Gas.saveSettings = function (session, patch) { return call('apiSaveSettings', patch); };
   Gas.setDemoOverlay = function () { return Promise.resolve({ demoOverlay: false }); };
 
@@ -1981,7 +1993,13 @@
       }
       this.state.syncStatus = 'syncing';
       try {
-        const payload = await adapter.bootstrap({ userID: this.state.prefs.demoUserID });
+        let payload = await adapter.bootstrap({ userID: this.state.prefs.demoUserID });
+        if (!payload.session && this.state.source === 'demo' && this.state.prefs.demoUserID) {
+          // The remembered demo identity no longer exists (deleted user); fall back
+          // to the default demonstration account and forget the stale preference.
+          this.savePrefs({ demoUserID: null });
+          payload = await adapter.bootstrap({});
+        }
         this.state.session = payload.session;
         this.state.data = payload.data;
         this.state.revision = payload.revision;
@@ -2109,6 +2127,12 @@
 
     async saveUser(record) {
       const res = await adapter.saveUser(this.state.session, record);
+      await this.load({ silent: true });
+      return res;
+    },
+
+    async deleteUser(userID) {
+      const res = await adapter.deleteUser(this.state.session, userID);
       await this.load({ silent: true });
       return res;
     },
@@ -3715,7 +3739,10 @@
         '<td class="tiny">' + U.escapeHtml(faculty ? faculty.FacultyCode + ' — ' + faculty.FacultyName : (agency ? agency.ShortName || agency.AgencyName : 'Institution-wide')) + '</td>' +
         '<td>' + UI.badge(user.Status || 'ACTIVE') + '</td>' +
         '<td class="tiny faint">' + (user.LastLogin ? U.fmtDateTime(user.LastLogin) : 'Never') + '</td>' +
-        '<td>' + (canManage ? '<button class="link-btn" data-act="edit-user" data-id="' + U.attr(user.UserID) + '" type="button">Edit</button>' : '') + '</td>' +
+        '<td><div class="row" style="gap:2px">' +
+          (canManage ? '<button class="link-btn" data-act="edit-user" data-id="' + U.attr(user.UserID) + '" type="button">Edit</button>' : '') +
+          (canManage && user.UserID !== state.session.userID ? '<button class="link-btn link-btn--muted" data-act="delete-user" data-id="' + U.attr(user.UserID) + '" type="button">Delete</button>' : '') +
+        '</div></td>' +
       '</tr>';
     }).join('');
 
@@ -3734,12 +3761,14 @@
     return '<div class="page">' +
       pageHead({
         title: 'User Management',
-        sub: 'The Users worksheet is an authorisation registry, not an authentication provider. In the live deployment identity is resolved server-side from the Google session.',
+        sub: 'The Users worksheet is an authorisation registry keyed by institutional email, not an authentication provider. In the live deployment identity is resolved server-side from the Google session.',
         actions: canManage ? '<button class="btn btn--primary" data-act="new-user" type="button">' + C.icon('plus', 15) + ' Add user</button>' : ''
       }) +
       demoBanner(state) +
       (state.source === 'demo' ? '<div class="note note--warn" style="margin-bottom:14px"><div class="note__title">' + C.icon('shield', 13) + ' Demonstration role switching</div>' +
         'Switching the active user in demo mode is a UI convenience for validating workflows. It is not authentication and does not exist in the live deployment.</div>' : '') +
+      '<div class="note note--info" style="margin-bottom:14px"><div class="note__title">' + C.icon('info', 13) + ' How identities work</div>' +
+        'Each user is stored once, keyed by their institutional email. PPS can add or delete faculty users; deleting an account unlinks its live assignments but keeps every report and audit entry attributed to that email.</div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px">' + roleCards + '</div>' +
       '<div class="register"><div class="register__scroll"><table class="rtable" style="min-width:820px"><thead><tr>' +
         '<th>USER</th><th>ROLE</th><th>SCOPE</th><th>STATUS</th><th>LAST LOGIN</th><th></th>' +
@@ -4470,7 +4499,7 @@
       wide: true,
       body: body,
       footer: '<button class="btn" data-act="cancel" type="button">Cancel</button><span class="spacer"></span>' +
-        (activity && P.canDeleteActivity(state.session, activity) ? '<button class="btn btn--danger" data-act="delete" type="button">Delete</button>' : '') +
+        (activity && P.canDeleteActivity(state.session, activity, ctx) ? '<button class="btn btn--danger" data-act="delete" type="button">Delete</button>' : '') +
         '<button class="btn btn--primary" id="activity-save" type="button">' + C.icon('check', 14) + ' Save activity</button>'
     });
 
@@ -4630,7 +4659,8 @@
     const user = userID ? (ctx.users || []).find(u => u.UserID === userID) : null;
     const body = '<form id="user-form"><div class="form-grid">' +
       UI.field({ name: 'FullName', label: 'Full name', value: user ? user.FullName : '', required: true }) +
-      UI.field({ name: 'Email', label: 'Email', type: 'email', value: user ? user.Email : '', required: true, hint: 'In production this must match the verified Google identity.' }) +
+      UI.field({ name: 'Email', label: 'Email (also the user ID)', type: 'email', value: user ? user.Email : '', required: true, disabled: !!user,
+        hint: user ? 'Email is the user ID and cannot be changed. Deactivate this account and register a new one instead.' : 'Must match the verified Google account. This email becomes the user ID.' }) +
       UI.field({ name: 'Role', label: 'Role', type: 'select', value: user ? user.Role : 'PIC',
         options: Object.keys(C.ROLES).map(r => ({ value: r, label: C.ROLES[r].label })) }) +
       UI.field({ name: 'Status', label: 'Status', type: 'select', value: user ? user.Status : 'ACTIVE',
@@ -5248,6 +5278,22 @@
     'new-milestone': el => Forms.milestone(el.getAttribute('data-id'), null),
     'new-user': () => Forms.user(null),
     'edit-user': el => Forms.user(el.getAttribute('data-id')),
+    'delete-user': async el => {
+      const id = el.getAttribute('data-id');
+      const user = (Store.state.data.users || []).find(u => u.UserID === id);
+      const ok = await UI.confirm({
+        title: 'Delete user',
+        danger: true,
+        confirmLabel: 'Delete user',
+        message: 'The account is removed from the authorisation registry. Reports and audit entries stay attributed to this email; live activity assignments are unlinked.',
+        detail: user ? user.FullName + ' · ' + user.Email + ' · ' + C.roleLabel(user.Role) : id
+      });
+      if (!ok) return;
+      try {
+        const res = await Store.deleteUser(id);
+        UI.toast('User deleted', (res && res.removedAssignments ? res.removedAssignments + ' assignment(s) unlinked' : 'Account removed'));
+      } catch (err) { UI.toast('Delete failed', err.message, 'error'); }
+    },
     'new-document': el => Forms.document(el.getAttribute('data-id')),
     'filter-agency': el => {
       const id = el.getAttribute('data-id');

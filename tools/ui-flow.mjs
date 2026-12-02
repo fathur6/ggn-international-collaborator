@@ -147,7 +147,7 @@ await check('role switcher scopes navigation and data to the PIC', async () => {
   await go('#/executive');
   await evaluate(`document.getElementById('role-switch').click()`);
   await sleep(300);
-  await evaluate(`document.querySelector('[data-act="switch-user"][data-id="U-PIC-SHAHIR"]').click()`);
+  await evaluate(`document.querySelector('[data-act="switch-user"][data-id="demo.shahir@unisza.edu.my"]').click()`);
   await sleep(1200);
   const data = await evaluate(`({
     role: document.getElementById('role-switch').innerText,
@@ -218,7 +218,7 @@ await check('super administrator can open and cancel the activity editor', async
   await go('#/settings');
   await evaluate(`document.getElementById('role-switch').click()`);
   await sleep(300);
-  await evaluate(`document.querySelector('[data-act="switch-user"][data-id="U-SA-NC"]').click()`);
+  await evaluate(`document.querySelector('[data-act="switch-user"][data-id="demo.nc@unisza.edu.my"]').click()`);
   await sleep(1200);
   await go('#/activities');
   await evaluate(`document.querySelector('[data-act="edit-activity"]').click()`);

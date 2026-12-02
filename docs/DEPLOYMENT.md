@@ -142,6 +142,8 @@ access over unverified authentication.
 □ 8 agencies present, all Country = Türkiye
 □ Login as SUPER_ADMIN  → sees all 8 collaborations
 □ Login as FACULTY_ADMIN (FRIT) → sees Düzce + ITU only, cannot edit FIK/FPP activities
+□ FACULTY_ADMIN deletes an FRIT activity → succeeds; deleting a FIK activity → rejected
+□ PPS deletes a faculty user → account gone, assignments unlinked, past reports still attributed
 □ Login as PIC (assigned to ACT-DUZCE-003) → sees only that assignment; cannot create in ITU
 □ Login as AGENCY_VIEWER (ITU) → read-only, no internal reports, no Users/Settings nav
 □ Call apiSaveAgency from the browser console as AGENCY_VIEWER → rejected
@@ -181,6 +183,7 @@ Automated equivalents for the demo build: `node tests/run.mjs` and `node tools/u
 | "identity could not be verified" | deployed as owner | redeploy as *User accessing* |
 | Login denied for a partner | external gate closed | verify identity, then enable |
 | Empty dashboard, no rows | user not in `Users`, or no faculty/agency assignment | fix scope columns |
+| `Email is the user ID and cannot be changed` | tried to rename an account | register a new account instead |
 | `Worksheet "…" is missing` | setup not run | run `initialiseDatabase()` |
 | KPI mismatch with the sheet | a view is filtered | clear filters / check the drill-down banner |
 | `VERSION_CONFLICT` toast | someone else saved first | reload; reapply the change |

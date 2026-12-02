@@ -93,3 +93,68 @@ function ensureSettings_() {
   }
   return toAppend.length;
 }
+
+/**
+ * Moves the user key from a generated ID to the institutional email address.
+ *
+ * The Users worksheet, assignments, reports, creators and audit rows are all
+ * remapped in one pass. Idempotent: once every UserID equals its email the
+ * function returns without writing. Collisions are reported, never merged
+ * silently.
+ */
+function migrateUserKeysToEmail_() {
+  var users = readObjects_('users', { noCache: true });
+  var plan = {};
+  var warnings = [];
+  var usedIDs = {};
+  users.forEach(function (u) { usedIDs[String(u.UserID)] = true; });
+
+  users.forEach(function (u) {
+    var email = String(u.Email || '').trim().toLowerCase();
+    var current = String(u.UserID || '');
+    if (!email || email.indexOf('@') === -1) return;
+    if (current === email) return;
+    if (usedIDs[email]) {
+      warnings.push('Cannot rename "' + current + '" to "' + email + '": that email is already a user key.');
+      return;
+    }
+    plan[current] = email;
+  });
+
+  var keys = Object.keys(plan);
+  if (!keys.length) return { usersUpdated: 0, referencesUpdated: 0, warnings: warnings };
+
+  var usersUpdated = 0;
+  var referencesUpdated = 0;
+
+  users.forEach(function (u) {
+    var next = plan[String(u.UserID)];
+    if (!next) return;
+    updateObject_('users', u.UserID, { UserID: next });
+    usersUpdated++;
+  });
+
+  function remap(key, idColumn, field) {
+    readObjects_(key, { noCache: true }).forEach(function (row) {
+      var value = row[field];
+      if (!value) return;
+      var next = plan[String(value)];
+      if (!next) return;
+      var changes = {};
+      changes[field] = next;
+      updateObject_(key, row[idColumn], changes);
+      referencesUpdated++;
+    });
+  }
+
+  remap('activityAssignments', 'AssignmentID', 'UserID');
+  remap('collabAssignments', 'AssignmentID', 'UserID');
+  remap('collabAssignments', 'AssignmentID', 'AssignedBy');
+  remap('reports', 'ReportID', 'ReportedBy');
+  remap('collaborations', 'CollaborationID', 'CreatedBy');
+  remap('activities', 'ActivityID', 'CreatedBy');
+  remap('auditLogs', 'LogID', 'UserID');
+
+  invalidate_('users');
+  return { usersUpdated: usersUpdated, referencesUpdated: referencesUpdated, warnings: warnings };
+}

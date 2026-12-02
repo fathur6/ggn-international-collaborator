@@ -21,7 +21,7 @@
       'analytics.view', 'export.data', 'document.manage'
     ],
     FACULTY_ADMIN: [
-      'collab.view', 'activity.view', 'activity.create', 'activity.edit',
+      'collab.view', 'activity.view', 'activity.create', 'activity.edit', 'activity.delete',
       'milestone.manage', 'report.submit', 'agency.view',
       'analytics.view', 'export.data', 'document.manage'
     ],
@@ -180,8 +180,19 @@
     return P.visibleCollaborationIDs(session, ctx).has(activity.CollaborationID);
   };
 
-  P.canDeleteActivity = function (session, activity) {
-    return P.has(session, 'activity.delete') && session.role === 'SUPER_ADMIN';
+  /**
+   * Faculty administrators may delete their own faculty's activities; PICs may
+   * never delete. Instruments (MoU/LoI) stay PPS-controlled.
+   */
+  P.canDeleteActivity = function (session, activity, ctx) {
+    if (!P.has(session, 'activity.delete')) return false;
+    if (session.role === 'SUPER_ADMIN') return true;
+    if (session.role === 'FACULTY_ADMIN') {
+      if (!activity || !ctx) return false;
+      if (activity.FacultyID !== session.facultyID) return false;
+      return P.visibleCollabForActivity(session, activity, ctx);
+    }
+    return false;
   };
 
   P.canSubmitReport = function (session, activity, ctx) {

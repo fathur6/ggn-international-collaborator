@@ -42,8 +42,17 @@ Objectives · DocumentURL · SourceReference · Visibility · CreatedBy · Creat
 ### Users
 `UserID` · FullName · Email · Role · FacultyID · AgencyID · Status · LastLogin · CreatedAt · UpdatedAt
 
+`UserID` **is the institutional email** (lower-cased) and `Email` must match it. Every foreign key
+(assignments, `ReportedBy`, `CreatedBy`, audit rows) therefore stores an email rather than an opaque
+code. Email is immutable after registration; a change of address is a new account.
+
 `Role ∈ {SUPER_ADMIN, FACULTY_ADMIN, PIC, AGENCY_VIEWER}`. The sheet is an authorisation registry:
 it never authenticates anybody. Identity is resolved from the Google session and matched by email.
+
+Deleting a user removes live `ActivityAssignments` and nulls `CollaborationAssignments.UserID`, then
+deletes the row. Reports and audit rows are **not** touched, so history stays attributable. Deleting
+yourself or the last active super administrator is rejected. A one-off migration
+(`migrateUserKeysToEmail_`) rewrites legacy IDs and every reference.
 
 ### CollaborationAssignments
 `AssignmentID` · CollaborationID · FacultyID · UserID · AssignmentRole · AssignedBy · AssignedAt · Status
@@ -64,6 +73,10 @@ SourceReference · CreatedBy · CreatedAt · UpdatedAt · Version
 | `IMPLEMENTATION` | Approved activity under a signed instrument | Yes |
 | `ENGAGEMENT` | Historical institutional engagement reported in a source document | No |
 | `POTENTIAL_AREA` | Stated ambition, not approved | No (and must have no dates/progress) |
+
+Deletion rights: a super administrator may delete any activity; a **faculty administrator may delete
+activities of their own faculty only**; PICs and agency viewers never delete. Instruments
+(MoU/LoI) remain PPS-controlled.
 
 `ActivityStatus ∈ {NOT_STARTED, IN_PROGRESS, AT_RISK, OVERDUE, ON_HOLD, COMPLETED, CANCELLED}`.
 `OVERDUE` is **derived** at read time (`TargetCompletionDate < today && progress < 100`), so a stale

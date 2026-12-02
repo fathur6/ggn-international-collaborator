@@ -26,6 +26,7 @@ function initialiseDatabaseLocked_() {
   };
 
   report.migration = migrateSchema_();
+  report.userKeys = migrateUserKeysToEmail_();
   report.settingsAdded = ensureSettings_();
   report.seed = seedInitialData_();
   report.bootstrapAdmin = ensureBootstrapAdmin_();
@@ -62,7 +63,7 @@ function ensureBootstrapAdmin_() {
 
   var fullName = email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
   appendObject_('users', {
-    UserID: newId_('USR'),
+    UserID: email.toLowerCase(),
     FullName: fullName,
     Email: email.toLowerCase(),
     Role: 'SUPER_ADMIN',

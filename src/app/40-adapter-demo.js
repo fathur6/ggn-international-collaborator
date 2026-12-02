@@ -12,7 +12,8 @@
   const P = window.SCCC.Permissions;
   const D = window.SCCC.Derive;
 
-  const SCHEMA = 2;
+  // Bump when the demo seed shape changes; stale local data is discarded.
+  const SCHEMA = 3;
   const COLLECTIONS = ['agencies', 'collaborations', 'faculties', 'users', 'collabAssignments', 'activityAssignments', 'activities', 'milestones', 'reports', 'documents', 'auditLogs'];
 
   function store() {
@@ -193,8 +194,13 @@
     const options = opts || {};
     const state = ensure();
     let user = null;
-    if (options.userID) user = state.users.find(u => u.UserID === options.userID) || null;
-    if (!user) user = state.users.find(u => u.Role === 'SUPER_ADMIN' && u.Status === 'ACTIVE') || null;
+    if (options.userID) {
+      // Deny by default: a requested identity that no longer exists gets no session.
+      user = state.users.find(u => u.UserID === options.userID) || null;
+      if (!user) return Promise.resolve(project(state, null));
+    } else {
+      user = state.users.find(u => u.Role === 'SUPER_ADMIN' && u.Status === 'ACTIVE') || null;
+    }
     const session = user ? P.buildSession(user) : null;
     return Promise.resolve(project(state, session));
   };
@@ -442,7 +448,9 @@
     const activity = state.activities.find(a => a.ActivityID === activityID);
     if (!activity) fail('Activity not found.', 'NOT_FOUND');
     requireSession(session, 'activity.delete');
-    if (!P.canDeleteActivity(session, activity)) fail('Only super administrators may delete activities.', 'FORBIDDEN');
+    if (!P.canDeleteActivity(session, activity, D.contextData(session, state))) {
+      fail('You may only delete activities assigned to your own faculty.', 'FORBIDDEN');
+    }
     state.activities = state.activities.filter(a => a.ActivityID !== activityID);
     state.milestones = state.milestones.filter(m => m.ActivityID !== activityID);
     state.activityAssignments = state.activityAssignments.filter(a => a.ActivityID !== activityID);
@@ -584,15 +592,19 @@
     if (input.Role === 'FACULTY_ADMIN' && !input.FacultyID) fail('Faculty administrators require a faculty.', 'VALIDATION');
     if (input.Role === 'AGENCY_VIEWER' && !input.AgencyID) fail('External viewers require an agency.', 'VALIDATION');
 
+    const email = String(input.Email).trim().toLowerCase();
     const existing = input.UserID ? state.users.find(u => u.UserID === input.UserID) : null;
-    const duplicate = state.users.find(u => String(u.Email).toLowerCase() === String(input.Email).toLowerCase() && (!existing || u.UserID !== existing.UserID));
+    if (existing && String(existing.Email).toLowerCase() !== email) {
+      fail('Email is the user ID and cannot be changed. Deactivate this account and register a new one instead.', 'VALIDATION');
+    }
+    const duplicate = state.users.find(u => String(u.Email).toLowerCase() === email && (!existing || u.UserID !== existing.UserID));
     if (duplicate) fail('That email address is already registered.', 'VALIDATION');
 
     const now = U.nowIso();
     const record = Object.assign({}, existing || {}, input, {
-      UserID: existing ? existing.UserID : (input.UserID || U.uid('USR')),
+      UserID: email,
       FullName: String(input.FullName).trim(),
-      Email: String(input.Email).trim().toLowerCase(),
+      Email: email,
       FacultyID: input.Role === 'FACULTY_ADMIN' || input.Role === 'PIC' ? (input.FacultyID || null) : null,
       AgencyID: input.Role === 'AGENCY_VIEWER' ? input.AgencyID : null,
       Status: input.Status || 'ACTIVE',
@@ -610,6 +622,40 @@
       entry: { Action: existing ? 'USER_UPDATE' : 'USER_CREATE', EntityType: 'USER', EntityID: record.UserID, PreviousValue: existing ? JSON.stringify({ role: existing.Role, status: existing.Status }) : null, NewValue: JSON.stringify({ role: record.Role, status: record.Status }) }
     });
     return Promise.resolve({ record: clone(record), revision: state.revision, updatedAt: state.updatedAt });
+  };
+
+  /**
+   * Removing a person keeps the historical trail intact: their reports remain
+   * attributed to their email, while live assignments are unlinked.
+   */
+  Demo.deleteUser = function (session, userID) {
+    requireSession(session, 'user.manage');
+    const state = ensure();
+    const existing = state.users.find(u => u.UserID === userID);
+    if (!existing) fail('User not found.', 'NOT_FOUND');
+    if (session.userID === userID) fail('You cannot delete your own account.', 'FORBIDDEN');
+
+    if (existing.Role === 'SUPER_ADMIN') {
+      const remaining = state.users.filter(u => u.UserID !== userID && u.Role === 'SUPER_ADMIN' && (u.Status || 'ACTIVE') === 'ACTIVE').length;
+      if (remaining === 0) fail('At least one active super administrator must remain.', 'FORBIDDEN');
+    }
+    const lastAdminRole = existing.Role === 'SUPER_ADMIN' &&
+      state.users.filter(u => u.Role === 'SUPER_ADMIN' && (u.Status || 'ACTIVE') === 'ACTIVE').length <= 1;
+
+    const removedAssignments = state.activityAssignments.filter(a => a.UserID === userID).length;
+    state.activityAssignments = state.activityAssignments.filter(a => a.UserID !== userID);
+    state.collabAssignments = state.collabAssignments.map(a => a.UserID === userID ? Object.assign({}, a, { UserID: null }) : a);
+    state.users = state.users.filter(u => u.UserID !== userID);
+
+    bump(state, {
+      session,
+      entry: {
+        Action: 'USER_DELETE', EntityType: 'USER', EntityID: userID,
+        PreviousValue: JSON.stringify({ role: existing.Role, faculty: existing.FacultyID, agency: existing.AgencyID }),
+        NewValue: JSON.stringify({ removedAssignments: removedAssignments, lastSuperAdmin: lastAdminRole })
+      }
+    });
+    return Promise.resolve({ ok: true, removedAssignments: removedAssignments, revision: state.revision, updatedAt: state.updatedAt });
   };
 
   /* ------------------------------------------------------------ settings */

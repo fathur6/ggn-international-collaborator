@@ -13,6 +13,9 @@ function apiSaveUser(input) {
     if (payload.UserID && !existing) throw new Error('User not found.');
 
     var email = assertEmail_(payload.Email, 'Email');
+    if (existing && String(existing.Email || '').toLowerCase() !== email) {
+      throw new Error('Email is the user ID and cannot be changed. Deactivate this account and register a new one instead.');
+    }
     assertUniqueEmail_(email, users, existing ? existing.UserID : null);
 
     var role = assertEnum_(payload.Role, CONFIG.ROLES, 'Role');
@@ -35,7 +38,9 @@ function apiSaveUser(input) {
 
     return withLock_(function () {
       var record = {
-        UserID: existing ? existing.UserID : newId_('USR'),
+        // The institutional email is the relational key, so every assignment,
+        // report and audit entry points at a human-readable identity.
+        UserID: email,
         FullName: assertText_(payload.FullName, 'Full name', 200),
         Email: email,
         Role: role,
@@ -76,6 +81,51 @@ function apiSetExternalAccess(enabled) {
     setProp_('EXTERNAL_ACCESS_ENABLED', enabled === true || enabled === 'true' ? 'true' : 'false');
     audit_(session, 'SETTING_EXTERNAL_ACCESS', 'SETTINGS', 'EXTERNAL_ACCESS_ENABLED', null, String(enabled));
     return ok_({ externalAccessEnabled: externalAccessEnabled_() });
+  } catch (err) {
+    return fail_(err);
+  }
+}
+
+/**
+ * Removes a person from the authorisation registry.
+ * Reports and audit rows stay attributed to their email; live assignments are
+ * unlinked so no dangling scope remains.
+ */
+function apiDeleteUser(userID) {
+  try {
+    var session = requireCapability_('user.manage');
+    var target = String(userID || '').trim().toLowerCase();
+    if (!target) throw new Error('User is required.');
+    var existing = getObjectById_('users', target);
+    if (!existing) throw new Error('User not found.');
+    if (target === String(session.userID).toLowerCase()) throw new Error('You cannot delete your own account.');
+    if (existing.Role === 'SUPER_ADMIN') {
+      var remaining = readObjects_('users', { noCache: true }).filter(function (u) {
+        return u.UserID !== target && u.Role === 'SUPER_ADMIN' && (u.Status || 'ACTIVE') === 'ACTIVE';
+      }).length;
+      if (remaining === 0) throw new Error('At least one active super administrator must remain.');
+    }
+
+    return withLock_(function () {
+      var removedAssignments = 0;
+      readObjects_('activityAssignments', { noCache: true }).forEach(function (a) {
+        if (String(a.UserID || '').toLowerCase() === target) {
+          deleteObject_('activityAssignments', a.AssignmentID);
+          removedAssignments++;
+        }
+      });
+      readObjects_('collabAssignments', { noCache: true }).forEach(function (a) {
+        if (String(a.UserID || '').toLowerCase() === target) {
+          updateObject_('collabAssignments', a.AssignmentID, { UserID: null });
+        }
+      });
+      deleteObject_('users', target);
+      audit_(session, 'USER_DELETE', 'USER', target,
+        { role: existing.Role, faculty: existing.FacultyID, agency: existing.AgencyID, name: existing.FullName },
+        { removedAssignments: removedAssignments });
+      var revision = bumpRevisionUnlocked_(session);
+      return ok_({ removedAssignments: removedAssignments, revision: revision, updatedAt: nowIso_() });
+    });
   } catch (err) {
     return fail_(err);
   }

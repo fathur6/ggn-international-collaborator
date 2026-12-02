@@ -159,8 +159,15 @@ var Perm = (function () {
     return false;
   }
 
-  function canDeleteActivity(session, activity) {
-    return has(session, 'activity.delete') && session.role === 'SUPER_ADMIN';
+  function canDeleteActivity(session, activity, ctx) {
+    if (!has(session, 'activity.delete')) return false;
+    if (session.role === 'SUPER_ADMIN') return true;
+    if (session.role === 'FACULTY_ADMIN') {
+      if (!activity || !ctx) return false;
+      if (activity.FacultyID !== session.facultyID) return false;
+      return visibleCollabForActivity(session, activity, ctx);
+    }
+    return false;
   }
 
   function canSubmitReport(session, activity, ctx) {

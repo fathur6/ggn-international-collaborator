@@ -234,7 +234,7 @@
       wide: true,
       body: body,
       footer: '<button class="btn" data-act="cancel" type="button">Cancel</button><span class="spacer"></span>' +
-        (activity && P.canDeleteActivity(state.session, activity) ? '<button class="btn btn--danger" data-act="delete" type="button">Delete</button>' : '') +
+        (activity && P.canDeleteActivity(state.session, activity, ctx) ? '<button class="btn btn--danger" data-act="delete" type="button">Delete</button>' : '') +
         '<button class="btn btn--primary" id="activity-save" type="button">' + C.icon('check', 14) + ' Save activity</button>'
     });
 
@@ -394,7 +394,8 @@
     const user = userID ? (ctx.users || []).find(u => u.UserID === userID) : null;
     const body = '<form id="user-form"><div class="form-grid">' +
       UI.field({ name: 'FullName', label: 'Full name', value: user ? user.FullName : '', required: true }) +
-      UI.field({ name: 'Email', label: 'Email', type: 'email', value: user ? user.Email : '', required: true, hint: 'In production this must match the verified Google identity.' }) +
+      UI.field({ name: 'Email', label: 'Email (also the user ID)', type: 'email', value: user ? user.Email : '', required: true, disabled: !!user,
+        hint: user ? 'Email is the user ID and cannot be changed. Deactivate this account and register a new one instead.' : 'Must match the verified Google account. This email becomes the user ID.' }) +
       UI.field({ name: 'Role', label: 'Role', type: 'select', value: user ? user.Role : 'PIC',
         options: Object.keys(C.ROLES).map(r => ({ value: r, label: C.ROLES[r].label })) }) +
       UI.field({ name: 'Status', label: 'Status', type: 'select', value: user ? user.Status : 'ACTIVE',

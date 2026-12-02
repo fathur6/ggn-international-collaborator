@@ -108,17 +108,32 @@ each alert deep-links to the record.
 | Create / edit collaborations | ✓ | — | — | — |
 | Create activities | ✓ | own faculty | authorised collaborations | — |
 | Edit activities / milestones | ✓ | own faculty | assigned only | — |
+| Delete activities | ✓ | **own faculty only** | — | — |
 | Submit reports | ✓ | own faculty | assigned only | — |
 | Verify instruments | ✓ | — | — | — |
 | Manage agencies / users / settings | ✓ | — | — | — |
+| Add / delete faculty users | ✓ (PPS) | — | — | — |
 | Export (permission-scoped) | ✓ | ✓ | ✓ | ✓ |
 | Read-only | — | — | — | ✓ |
 
 The same rules exist in `src/app/20-permissions.js` (UI affordances) and
-`apps-script/Permissions.gs` (authoritative). `tests/run.mjs` asserts both produce identical
-scopes for eight sessions across four roles.
+`apps-script/Permissions.gs` (authoritative). `tests/run.mjs` asserts both produce identical scopes, create/edit/delete rights and deletions for eight sessions across four roles.
 
-### 3.9 Demo role switcher
+### 3.9 Identity model
+Every user is stored **once, keyed by their institutional email** (`Users.UserID = Email`, lower-cased).
+The email is therefore the relational key used by assignments, reports, creators and audit rows — so a
+record always points at a human-readable identity, not an opaque code.
+
+- PPS (super administrator) can add or delete faculty users from **User Management**.
+- Deleting an account unlinks its live activity assignments and collaboration links, but **keeps**
+  every report and audit entry attributed to that email. You cannot delete yourself or the last
+  active super administrator.
+- Email is immutable after registration (change of address = new account), which protects every
+  historic reference.
+- On the live sheet, `initialiseDatabase()` runs `migrateUserKeysToEmail_()` once to rewrite any
+  legacy IDs and every reference to them.
+
+### 3.10 Demo role switcher
 Top-right avatar menu switches between seven seeded identities (2 super admins, 2 faculty admins,
 1 PIC, 2 agency viewers). A local build only; the live deployment resolves identity from Google.
 
@@ -162,7 +177,7 @@ ggn-international-collaborator/
 │   ├── Auth.gs                 # Google identity resolution
 │   ├── Agencies / Collaborations / Activities / Milestones / Reports / Documents / Users / Analytics / Audit / Validation .gs
 │   └── Index / Styles / Components / Scripts .html
-├── tests/run.mjs               # 72 checks
+├── tests/run.mjs               # 78 checks
 ├── tools/ui-flow.mjs           # 13 browser workflow checks
 ├── tools/ui-smoke.mjs          # route screenshots + console errors
 └── docs/
@@ -212,10 +227,10 @@ build, and are never written to the institutional spreadsheet.
 
 ```
 $ node tests/run.mjs
-All 72 checks passed.
+All 78 checks passed.
 ```
 
-Covers: syntax of every source file, client/server permission parity, seed integrity and
+Covers: syntax of every source file, client/server permission parity (including delete rights), seed integrity and
 "no fabrication" assertions, effective-status maths, KPI/health behaviour, notification routing,
 CSV formula-injection defence, and the full demo workflow (create agency → collaboration →
 activity → report → scope denials → version conflict → delete → idempotent reset).

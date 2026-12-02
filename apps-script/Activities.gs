@@ -133,7 +133,7 @@ function apiDeleteActivity(activityID) {
     var ctx = permissionContext_();
     var activity = getObjectById_('activities', activityID);
     if (!activity) throw new Error('Activity not found.');
-    if (!Perm.canDeleteActivity(session, activity)) throw new Error('Only super administrators may delete activities.');
+    if (!Perm.canDeleteActivity(session, activity, ctx)) throw new Error('You may only delete activities assigned to your faculty.');
 
     return withLock_(function () {
       readObjects_('milestones', { noCache: true })

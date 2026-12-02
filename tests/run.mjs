@@ -246,6 +246,9 @@ test('server and client resolve identical scopes for every role', () => {
     fixture.activities.forEach(act => {
       eq(ClientPerm.canEditActivity(cs.session, act, fixture), ServerPerm.canEditActivity(ss.session, act, fixture), 'canEdit ' + act.ActivityID + ' · ' + cs.id);
     });
+    fixture.activities.forEach(act => {
+      eq(ClientPerm.canDeleteActivity(cs.session, act, fixture), ServerPerm.canDeleteActivity(ss.session, act, fixture), 'canDelete ' + act.ActivityID + ' · ' + cs.id);
+    });
     fixture.collaborations.forEach(col => {
       eq(ClientPerm.canCreateActivity(cs.session, col, fixture), ServerPerm.canCreateActivity(ss.session, col, fixture), 'canCreate ' + col.CollaborationID + ' · ' + cs.id);
     });
@@ -480,13 +483,31 @@ test('dates are handled as timezone-stable ISO values', () => {
   eq(U.fmtDate('2026-11-02'), '2 Nov 2026');
 });
 
+test('faculty administrators may delete their own faculty activity, never another', () => {
+  const faculty = ClientPerm.buildSession(sessions.find(s => s.id === 'faculty-1').user);
+  const own = fixture.activities.find(a => a.ActivityID === 'ACT-B1');
+  const other = fixture.activities.find(a => a.ActivityID === 'ACT-A2');
+  eq(ClientPerm.canDeleteActivity(faculty, own, fixture), true, 'own faculty delete');
+  eq(ClientPerm.canDeleteActivity(faculty, other, fixture), false, 'other faculty delete');
+  const pic = ClientPerm.buildSession(sessions.find(s => s.id === 'pic-assigned').user);
+  eq(ClientPerm.canDeleteActivity(pic, fixture.activities[0], fixture), false, 'PIC cannot delete');
+  const agency = ClientPerm.buildSession(sessions.find(s => s.id === 'agency-1').user);
+  eq(ClientPerm.canDeleteActivity(agency, fixture.activities[0], fixture), false, 'agency cannot delete');
+});
+
+test('the user key is the institutional email', () => {
+  seed.users.forEach(u => eq(u.UserID, u.Email.toLowerCase(), 'user key mismatch for ' + u.Email));
+  seed.activityAssignments.forEach(a => ok(a.UserID.indexOf('@') !== -1, 'assignment must reference an email'));
+  seed.reports.forEach(r => ok(r.ReportedBy.indexOf('@') !== -1, 'report author must be an email'));
+});
+
 console.log('\n5. Demo workflows');
 
 let demoState;
 
 await testAsync('reset restores the seeded dataset', async () => {
   await Demo.reset({});
-  const payload = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  const payload = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
   eq(payload.session.role, 'SUPER_ADMIN');
   eq(payload.data.agencies.length, seed.agencies.length + demo.agencies.length);
   eq(payload.data.collaborations.length, seed.collaborations.length + demo.collaborations.length);
@@ -500,7 +521,7 @@ await testAsync('super administrator can create an agency', async () => {
   });
   createdAgencyId = res.record.AgencyID;
   ok(createdAgencyId, 'agency id');
-  const payload = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  const payload = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
   ok(payload.data.agencies.some(a => a.AgencyID === createdAgencyId));
 });
 
@@ -517,7 +538,7 @@ await testAsync('super administrator can create a collaboration and assign two f
     FacultyIDs: ['FAC-FRIT', 'FAC-FIK']
   });
   createdCollabId = res.record.CollaborationID;
-  const payload = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  const payload = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
   const created = payload.data.collaborations.find(c => c.CollaborationID === createdCollabId);
   ok(created, 'collaboration must exist');
   const faculties = payload.data.collabAssignments.filter(a => a.CollaborationID === createdCollabId).map(a => a.FacultyID).sort();
@@ -536,16 +557,16 @@ await testAsync('activity can be created with a PIC and appears in the register 
     PlannedStartDate: '2026-12-01',
     TargetCompletionDate: '2027-03-31',
     Visibility: 'EXTERNAL',
-    PICUserIDs: ['U-PIC-SHAHIR']
+    PICUserIDs: ['demo.shahir@unisza.edu.my']
   });
   createdActivityId = res.record.ActivityID;
-  const payload = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  const payload = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
   ok(payload.data.activities.some(a => a.ActivityID === createdActivityId));
-  ok(payload.data.activityAssignments.some(a => a.ActivityID === createdActivityId && a.UserID === 'U-PIC-SHAHIR'));
+  ok(payload.data.activityAssignments.some(a => a.ActivityID === createdActivityId && a.UserID === 'demo.shahir@unisza.edu.my'));
 });
 
 await testAsync('progress report appends history and updates the activity', async () => {
-  const before = await Demo.bootstrap({ userID: 'U-PIC-SHAHIR' });
+  const before = await Demo.bootstrap({ userID: 'demo.shahir@unisza.edu.my' });
   const res = await Demo.submitReport(before.session, {
     ActivityID: createdActivityId,
     ReportDate: '2026-12-02',
@@ -558,7 +579,7 @@ await testAsync('progress report appends history and updates the activity', asyn
     Visibility: 'EXTERNAL'
   });
   ok(res.report.ReportID, 'report id');
-  const after = await Demo.bootstrap({ userID: 'U-PIC-SHAHIR' });
+  const after = await Demo.bootstrap({ userID: 'demo.shahir@unisza.edu.my' });
   const activity = after.data.activities.find(a => a.ActivityID === createdActivityId);
   eq(activity.ProgressPercentage, 35);
   eq(activity.ActivityStatus, 'IN_PROGRESS');
@@ -568,7 +589,7 @@ await testAsync('progress report appends history and updates the activity', asyn
 });
 
 await testAsync('PIC cannot edit an activity outside their assignment', async () => {
-  const payload = await Demo.bootstrap({ userID: 'U-PIC-SHAHIR' });
+  const payload = await Demo.bootstrap({ userID: 'demo.shahir@unisza.edu.my' });
   const düzce = payload.data.activities.find(a => a.ActivityID === 'ACT-DUZCE-002');
   if (düzce) {
     await rejects(Demo.saveActivity(payload.session, Object.assign({}, düzce, { ProgressPercentage: 50 })), /scope|permit/i, 'cross-scope edit');
@@ -576,7 +597,7 @@ await testAsync('PIC cannot edit an activity outside their assignment', async ()
 });
 
 await testAsync('faculty administrator cannot create an activity for another faculty', async () => {
-  const payload = await Demo.bootstrap({ userID: 'U-FA-FIK' });
+  const payload = await Demo.bootstrap({ userID: 'demo.fik@unisza.edu.my' });
   await rejects(Demo.saveActivity(payload.session, {
     CollaborationID: createdCollabId,
     ActivityTitle: 'Unauthorised activity',
@@ -587,7 +608,7 @@ await testAsync('faculty administrator cannot create an activity for another fac
 });
 
 await testAsync('external agency account is strictly read-only', async () => {
-  const payload = await Demo.bootstrap({ userID: 'U-AG-ITU' });
+  const payload = await Demo.bootstrap({ userID: 'demo.viewer@itu.edu.tr' });
   const ituActivity = payload.data.activities[0];
   await rejects(Demo.saveActivity(payload.session, Object.assign({}, ituActivity, { ProgressPercentage: 90 })), /permit|forbidden|role/i, 'agency write');
   await rejects(Demo.saveCollaboration(payload.session, { AgencyID: 'AGY-ITU', CollaborationTitle: 'x', AgreementType: 'MOU' }), /permit|forbidden/i, 'agency collaboration write');
@@ -595,14 +616,14 @@ await testAsync('external agency account is strictly read-only', async () => {
 });
 
 await testAsync('stale version numbers are rejected instead of silently overwriting', async () => {
-  const payload = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  const payload = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
   const activity = payload.data.activities.find(a => a.ActivityID === createdActivityId);
   await Demo.saveActivity(payload.session, Object.assign({}, activity, { ProgressPercentage: 40 }));
   await rejects(Demo.saveActivity(payload.session, Object.assign({}, activity, { ProgressPercentage: 55, Version: activity.Version })), /another user|VERSION|reload/i, 'stale version');
 });
 
 await testAsync('validation blocks invalid dates and out-of-range progress', async () => {
-  const payload = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  const payload = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
   await rejects(Demo.saveActivity(payload.session, {
     CollaborationID: createdCollabId, ActivityTitle: 'Bad dates', ActivityClassification: 'IMPLEMENTATION',
     ActivityStatus: 'IN_PROGRESS', PlannedStartDate: '2027-01-01', TargetCompletionDate: '2026-01-01'
@@ -618,18 +639,71 @@ await testAsync('validation blocks invalid dates and out-of-range progress', asy
 });
 
 await testAsync('deleting an activity leaves the historical report intact for audit', async () => {
-  const payload = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  const payload = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
   await Demo.deleteActivity(payload.session, createdActivityId);
-  const after = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  const after = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
   eq(after.data.activities.some(a => a.ActivityID === createdActivityId), false);
   ok(after.data.auditLogs.some(l => l.Action === 'ACTIVITY_DELETE'), 'audit entry expected');
 });
 
+await testAsync('email is enforced as the user ID and cannot be changed', async () => {
+  const payload = await Demo.bootstrap({ userID: 'demo.pps@unisza.edu.my' });
+  const created = await Demo.saveUser(payload.session, {
+    FullName: 'New Faculty Admin', Email: 'New.Admin@UniSZA.edu.my', Role: 'FACULTY_ADMIN',
+    FacultyID: 'FAC-FRIT', Status: 'ACTIVE'
+  });
+  eq(created.record.UserID, 'new.admin@unisza.edu.my', 'user id must equal the lower-cased email');
+
+  await rejects(Demo.saveUser(payload.session, {
+    UserID: created.record.UserID, FullName: 'Renamed', Email: 'other@unisza.edu.my', Role: 'FACULTY_ADMIN', FacultyID: 'FAC-FRIT'
+  }), /cannot be changed/i, 'email change');
+});
+
+await testAsync('PPS can delete a faculty user and their assignments are unlinked', async () => {
+  const payload = await Demo.bootstrap({ userID: 'demo.pps@unisza.edu.my' });
+  const before = await Demo.bootstrap({ userID: 'demo.shahir@unisza.edu.my' });
+  ok(before.session, 'PIC must exist before deletion');
+  const res = await Demo.deleteUser(payload.session, 'demo.shahir@unisza.edu.my');
+  ok(res.removedAssignments >= 1, 'expected at least one assignment to be removed');
+
+  const after = await Demo.bootstrap({ userID: 'demo.pps@unisza.edu.my' });
+  eq(after.data.users.some(u => u.UserID === 'demo.shahir@unisza.edu.my'), false, 'user removed');
+  eq(after.data.activityAssignments.some(a => a.UserID === 'demo.shahir@unisza.edu.my'), false, 'assignments removed');
+  ok(after.data.reports.some(r => r.ReportedBy === 'demo.shahir@unisza.edu.my'), 'historical reports retained');
+  const ghost = await Demo.bootstrap({ userID: 'demo.shahir@unisza.edu.my' });
+  eq(ghost.session, null, 'deleted user must not receive a session');
+});
+
+await testAsync('faculty administrator can delete an activity in their own faculty only', async () => {
+  await Demo.reset({});
+  const faculty = await Demo.bootstrap({ userID: 'demo.frit@unisza.edu.my' });
+  const own = faculty.data.activities.find(a => a.FacultyID === 'FAC-FRIT' && a.ActivityClassification !== 'POTENTIAL_AREA');
+  ok(own, 'expected an FRIT activity');
+  await Demo.deleteActivity(faculty.session, own.ActivityID);
+
+  const after = await Demo.bootstrap({ userID: 'demo.frit@unisza.edu.my' });
+  eq(after.data.activities.some(a => a.ActivityID === own.ActivityID), false);
+
+  const other = faculty.data.activities.find(a => a.FacultyID && a.FacultyID !== 'FAC-FRIT');
+  if (other) {
+    await rejects(Demo.deleteActivity(faculty.session, other.ActivityID), /own faculty/i, 'other faculty delete');
+  }
+});
+
+await testAsync('a PIC and an agency viewer cannot delete activities', async () => {
+  await Demo.reset({});
+  const pic = await Demo.bootstrap({ userID: 'demo.shahir@unisza.edu.my' });
+  const assigned = pic.data.activities.find(a => a.ActivityID === 'ACT-DUZCE-003');
+  await rejects(Demo.deleteActivity(pic.session, assigned.ActivityID), /permit|own faculty/i, 'PIC delete');
+  const agency = await Demo.bootstrap({ userID: 'demo.viewer@itu.edu.tr' });
+  await rejects(Demo.deleteActivity(agency.session, agency.data.activities[0].ActivityID), /permit/i, 'agency delete');
+});
+
 await testAsync('resetting restores seeded counts (idempotent seed)', async () => {
   await Demo.reset({});
-  const first = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  const first = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
   await Demo.reset({});
-  const second = await Demo.bootstrap({ userID: 'U-SA-NC' });
+  const second = await Demo.bootstrap({ userID: 'demo.nc@unisza.edu.my' });
   eq(second.data.agencies.length, first.data.agencies.length);
   eq(second.data.collaborations.length, first.data.collaborations.length);
   eq(second.data.activities.length, first.data.activities.length);

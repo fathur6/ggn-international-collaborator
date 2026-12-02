@@ -540,6 +540,22 @@
     'new-milestone': el => Forms.milestone(el.getAttribute('data-id'), null),
     'new-user': () => Forms.user(null),
     'edit-user': el => Forms.user(el.getAttribute('data-id')),
+    'delete-user': async el => {
+      const id = el.getAttribute('data-id');
+      const user = (Store.state.data.users || []).find(u => u.UserID === id);
+      const ok = await UI.confirm({
+        title: 'Delete user',
+        danger: true,
+        confirmLabel: 'Delete user',
+        message: 'The account is removed from the authorisation registry. Reports and audit entries stay attributed to this email; live activity assignments are unlinked.',
+        detail: user ? user.FullName + ' · ' + user.Email + ' · ' + C.roleLabel(user.Role) : id
+      });
+      if (!ok) return;
+      try {
+        const res = await Store.deleteUser(id);
+        UI.toast('User deleted', (res && res.removedAssignments ? res.removedAssignments + ' assignment(s) unlinked' : 'Account removed'));
+      } catch (err) { UI.toast('Delete failed', err.message, 'error'); }
+    },
     'new-document': el => Forms.document(el.getAttribute('data-id')),
     'filter-agency': el => {
       const id = el.getAttribute('data-id');

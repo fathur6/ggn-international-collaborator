@@ -113,7 +113,13 @@
       }
       this.state.syncStatus = 'syncing';
       try {
-        const payload = await adapter.bootstrap({ userID: this.state.prefs.demoUserID });
+        let payload = await adapter.bootstrap({ userID: this.state.prefs.demoUserID });
+        if (!payload.session && this.state.source === 'demo' && this.state.prefs.demoUserID) {
+          // The remembered demo identity no longer exists (deleted user); fall back
+          // to the default demonstration account and forget the stale preference.
+          this.savePrefs({ demoUserID: null });
+          payload = await adapter.bootstrap({});
+        }
         this.state.session = payload.session;
         this.state.data = payload.data;
         this.state.revision = payload.revision;
@@ -241,6 +247,12 @@
 
     async saveUser(record) {
       const res = await adapter.saveUser(this.state.session, record);
+      await this.load({ silent: true });
+      return res;
+    },
+
+    async deleteUser(userID) {
+      const res = await adapter.deleteUser(this.state.session, userID);
       await this.load({ silent: true });
       return res;
     },

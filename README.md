@@ -19,15 +19,18 @@ Tinggi di Negara Türkiye 2026”*. The application itself is country-agnostic.
 | Four roles + scoped views | **Implemented** |
 | Executive KPIs, health scoring, notifications | **Implemented** |
 | Reporting workflow, audit trail, CSV export | **Implemented** |
-| Google Apps Script backend (Sheets as database) | **Pushed and deployed** — version 2 (2026-12-02) |
+| Google Apps Script backend (Sheets as database) | **Pushed, deployed and initialised** — version 3 (2026-12-02) |
 | Web app deployment | **Live**: `/exec` under deployment `AKfycbz…` |
-| Database initialisation | **Pending** — run `initialiseDatabase()` once in the editor |
+| Database initialisation | **Done** — 12 worksheets created, seed imported, revision 2 |
 
 > **Deployment record.** 23 files pushed and deployment `AKfycbzPSioL_tZLmMPN5BNKjhoa8mKwTKdVx1ulPQ930eFLAXrPT-_PXp6b1X7WHySEXJj0`
-> updated to version 2 on 2 December 2026. Web app:
+> updated to version 3 on 2 December 2026 (v2 fixed the `doGet` frame-mode crash, v3 adds the
+> audit-log tail read). Web app:
 > <https://script.google.com/macros/s/AKfycbzPSioL_tZLmMPN5BNKjhoa8mKwTKdVx1ulPQ930eFLAXrPT-_PXp6b1X7WHySEXJj0/exec>
 > The URL returns a Google sign-in redirect, which is expected for a "Anyone with a Google account"
-> deployment. The database still needs one manual `initialiseDatabase()` run — see §7.3.
+> deployment. `initialiseDatabase()` ran successfully: 12 worksheets created, 8 agencies, 9 faculties,
+> 8 collaborations, 12 activities, 6 milestones and 4 reports seeded; bootstrap super administrator
+> `pps_tdakademik@unisza.edu.my`.
 
 ---
 

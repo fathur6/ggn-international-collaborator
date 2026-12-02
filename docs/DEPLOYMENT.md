@@ -9,15 +9,15 @@ Target resources (do not create replacements):
 
 | Date | Version | Deployment ID | Web app |
 |---|---|---|---|
-| 2026-12-02 | 2 | `AKfycbzPSioL_tZLmMPN5BNKjhoa8mKwTKdVx1ulPQ930eFLAXrPT-_PXp6b1X7WHySEXJj0` | `/exec` |
+| 2026-12-02 | 3 | `AKfycbzPSioL_tZLmMPN5BNKjhoa8mKwTKdVx1ulPQ930eFLAXrPT-_PXp6b1X7WHySEXJj0` | `/exec` |
 | 2026-12-02 | HEAD | `AKfycbx2K0B89bb4nbVaScdQc9561fca-3gNaZKx3APRZ28` | dev |
 
 Pushed with `clasp push --force` (23 files), deployed with
 `clasp deploy --deploymentId AKfycbz… --description "SCCC v3 …"`.
 
-> **Outstanding:** the database has **not** been initialised yet. `clasp run` needs a standard GCP
-> project for this script, so run `initialiseDatabase()` once in the editor (step 2 below) before
-> users open the web app.
+> **Database initialised** on 2 Dec 2026 22:23 (12 worksheets, 8 agencies, 9 faculties,
+> 8 collaborations, 12 activities, revision 2). Bootstrap super administrator:
+> `pps_tdakademik@unisza.edu.my` — review it in the Users worksheet.
 
 ---
 

@@ -8,12 +8,13 @@
  */
 
 function doGet(e) {
-  var template = HtmlService.createTemplateFromFile('Index');
-  return template
+  // Note: do not call setXFrameOptionsMode here. The enum only exposes ALLOWALL
+  // and DEFAULT (same-origin is already the default); passing SAMEORIGIN throws
+  // "Argument cannot be null: mode".
+  return HtmlService.createTemplateFromFile('Index')
     .evaluate()
     .setTitle(CONFIG.SYSTEM_SHORT + ' · ' + CONFIG.SYSTEM_NAME)
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.SAMEORIGIN);
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
 }
 
 function include(filename) {

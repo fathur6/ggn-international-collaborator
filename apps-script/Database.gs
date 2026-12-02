@@ -116,9 +116,31 @@ function readAllTables_() {
     if (key === 'auditLogs' || key === 'settings') return;
     out[key] = readObjects_(key);
   });
-  out.auditLogs = [];
+  out.auditLogs = readAuditTail_(200);
   out.settings = getSettings_();
   return out;
+}
+
+/**
+ * Only the newest audit rows are needed by the dashboard. Reading the tail
+ * keeps bootstrap fast as the log grows into the tens of thousands.
+ */
+function readAuditTail_(limit) {
+  var sheet = getSheet_('auditLogs', false);
+  var lastRow = sheet.getLastRow();
+  var lastColumn = Math.max(sheet.getLastColumn(), CONFIG.SCHEMAS.auditLogs.length);
+  if (lastRow < 2) return [];
+  var take = Math.min(limit || 200, lastRow - 1);
+  var startRow = lastRow - take + 1;
+  var headers = sheet.getRange(1, 1, 1, lastColumn).getValues()[0]
+    .map(function (h) { return String(h || '').trim(); });
+  var values = sheet.getRange(startRow, 1, take, lastColumn).getValues();
+  var rows = [];
+  values.forEach(function (row) {
+    var obj = normaliseRow_('auditLogs', headers, row);
+    if (obj.LogID) rows.push(obj);
+  });
+  return rows.reverse();
 }
 
 function getSettings_() {

@@ -23,7 +23,7 @@
       const timer = setTimeout(function () {
         if (settled) return;
         settled = true;
-        reject(new Error('The server did not respond in time. Check your connection and retry.'));
+        reject(Object.assign(new Error('The server did not respond in time. Check your connection and retry.'), { code: 'TIMEOUT' }));
       }, 45000);
 
       const runner = google.script.run
@@ -31,7 +31,7 @@
           if (settled) return;
           settled = true; clearTimeout(timer);
           if (result && result.ok === false) {
-            reject(new Error(result.error || 'Request rejected by the server.'));
+            reject(Object.assign(new Error(result.error || 'Request rejected by the server.'), { code: result.code }));
             return;
           }
           resolve(result);

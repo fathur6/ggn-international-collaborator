@@ -6,13 +6,17 @@ function apiSaveMilestone(input) {
   try {
     var session = requireCapability_('milestone.manage');
     var payload = input || {};
-    var activity = getObjectById_('activities', assertText_(payload.ActivityID, 'Activity', 80));
-    if (!activity) throw new Error('Activity not found.');
-    var ctx = permissionContext_();
-    if (!Perm.canEditActivity(session, activity, ctx)) throw new Error('You may not edit milestones for this activity.');
+    var activityID = assertText_(payload.ActivityID, 'Activity', 80);
 
     return withLock_(function () {
       var existing = payload.MilestoneID ? getObjectById_('milestones', payload.MilestoneID) : null;
+      if (payload.MilestoneID && !existing) throw new Error('Milestone not found.');
+      if (existing && existing.ActivityID !== activityID) throw new Error('The milestone does not belong to this activity.');
+      var activity = getObjectById_('activities', activityID);
+      if (!activity) throw new Error('Activity not found.');
+      if (!Perm.canEditActivity(session, activity, permissionContext_())) {
+        throw new Error('You may not edit milestones for this activity.');
+      }
       var record = {
         MilestoneID: existing ? existing.MilestoneID : newId_('MS'),
         ActivityID: activity.ActivityID,
@@ -43,13 +47,11 @@ function apiSaveMilestone(input) {
 function apiDeleteMilestone(milestoneID) {
   try {
     var session = requireCapability_('milestone.manage');
-    var milestone = getObjectById_('milestones', milestoneID);
-    if (!milestone) throw new Error('Milestone not found.');
-    var activity = getObjectById_('activities', milestone.ActivityID);
-    var ctx = permissionContext_();
-    if (!activity || !Perm.canEditActivity(session, activity, ctx)) throw new Error('Not permitted.');
-
     return withLock_(function () {
+      var milestone = getObjectById_('milestones', milestoneID);
+      if (!milestone) throw new Error('Milestone not found.');
+      var activity = getObjectById_('activities', milestone.ActivityID);
+      if (!activity || !Perm.canEditActivity(session, activity, permissionContext_())) throw new Error('Not permitted.');
       deleteObject_('milestones', milestoneID);
       audit_(session, 'MILESTONE_DELETE', 'MILESTONE', milestoneID, { title: milestone.MilestoneTitle }, null);
       var revision = bumpRevisionUnlocked_(session);

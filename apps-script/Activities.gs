@@ -7,7 +7,7 @@
  */
 
 function syncActivityAssignments_(activityID, userIDs) {
-  var wanted = {};
+  var wanted = Object.create(null);
   (userIDs || []).forEach(function (id) { if (id) wanted[id] = true; });
 
   readObjects_('activityAssignments', { noCache: true }).forEach(function (a) {
@@ -65,6 +65,21 @@ function apiSaveActivity(input) {
       }
       if (facultyID && !getObjectById_('faculties', facultyID)) throw new Error('The selected faculty does not exist.');
 
+      var picIDs = null;
+      if (Object.prototype.hasOwnProperty.call(payload, 'PICUserIDs')) {
+        picIDs = Array.isArray(payload.PICUserIDs) ? payload.PICUserIDs : (payload.PICUserIDs ? [payload.PICUserIDs] : []);
+        var users = readObjects_('users');
+        picIDs = picIDs.map(function (id) {
+          var value = assertText_(id, 'Assigned PIC', 320);
+          var eligible = users.some(function (user) {
+            return user.UserID === value && (user.Status || 'ACTIVE') === 'ACTIVE' &&
+              ['PIC', 'FACULTY_ADMIN', 'SUPER_ADMIN'].indexOf(user.Role) !== -1;
+          });
+          if (!eligible) throw new Error('An assigned PIC is missing, inactive or ineligible.');
+          return value;
+        });
+      }
+
       var isPotential = classification === 'POTENTIAL_AREA';
       var progress = isPotential ? null : optionalPercent_(payload.ProgressPercentage, 'Progress');
       var status = assertEnum_(payload.ActivityStatus || 'NOT_STARTED', CONFIG.ACTIVITY_STATUSES, 'Activity status');
@@ -111,12 +126,7 @@ function apiSaveActivity(input) {
           { title: record.ActivityTitle, classification: record.ActivityClassification, faculty: record.FacultyID });
       }
 
-      if (Object.prototype.hasOwnProperty.call(payload, 'PICUserIDs')) {
-        var ids = payload.PICUserIDs;
-        if (!Array.isArray(ids)) ids = ids ? [ids] : [];
-        if (session.role === 'AGENCY_VIEWER') throw new Error('External agency accounts are read-only.');
-        syncActivityAssignments_(record.ActivityID, ids);
-      }
+      if (picIDs !== null) syncActivityAssignments_(record.ActivityID, picIDs);
 
       var revision = bumpRevisionUnlocked_(session);
       return ok_({ record: record, revision: revision, updatedAt: nowIso_() });

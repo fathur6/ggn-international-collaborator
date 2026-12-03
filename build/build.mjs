@@ -136,11 +136,11 @@ ${HEAD_COMMON}
   <base target="_top">
   <title><?= CONFIG.SYSTEM_SHORT ?> · <?= CONFIG.SYSTEM_NAME ?></title>
 ${BOOTSTRAP_THEME}
-  <?!= include('Styles'); ?>
+  <?!= include_('Styles'); ?>
 </head>
 <body>
-<?!= include('Components'); ?>
-<?!= include('Scripts'); ?>
+<?!= include_('Components'); ?>
+<?!= include_('Scripts'); ?>
 </body>
 </html>
 `;

@@ -75,23 +75,23 @@ function migrateSchema_() {
 function ensureSettings_() {
   var rows = readObjects_('settings');
   var existing = {};
-  rows.forEach(function (r) { existing[r.SettingKey] = true; });
+  rows.forEach(function (row) { existing[row.SettingKey] = true; });
 
-  var sheet = getSheet_('settings', true);
-  var toAppend = [];
-  Object.keys(CONFIG.DEFAULT_SETTINGS).forEach(function (key) {
-    if (!existing[key]) {
-      toAppend.push([key, CONFIG.DEFAULT_SETTINGS[key], 'Default institutional setting', 'SYSTEM', nowIso_()]);
-    }
+  var defaults = Object.assign({}, CONFIG.DEFAULT_SETTINGS);
+  defaults[CONFIG.REVISION_KEY] = 1;
+  var added = 0;
+  Object.keys(defaults).forEach(function (key) {
+    if (existing[key]) return;
+    appendObject_('settings', {
+      SettingKey: key,
+      SettingValue: defaults[key],
+      Description: key === CONFIG.REVISION_KEY ? 'Monotonic data revision used for polling.' : 'Default institutional setting',
+      UpdatedBy: 'SYSTEM',
+      UpdatedAt: nowIso_()
+    });
+    added++;
   });
-  if (!existing[CONFIG.REVISION_KEY]) {
-    toAppend.push([CONFIG.REVISION_KEY, 1, 'Monotonic data revision used for polling.', 'SYSTEM', nowIso_()]);
-  }
-  if (toAppend.length) {
-    sheet.getRange(sheet.getLastRow() + 1, 1, toAppend.length, toAppend[0].length).setValues(toAppend);
-    invalidate_('settings');
-  }
-  return toAppend.length;
+  return added;
 }
 
 /**

@@ -230,6 +230,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
+      a.target = '_self';
       a.download = filename;
       document.body.appendChild(a);
       a.click();

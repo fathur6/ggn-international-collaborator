@@ -69,17 +69,22 @@ legacy user keys and bootstrap an administrator. It never imports demo fixtures.
 master records through the authorised application or the existing spreadsheet.
 
 For a genuinely uninitialised environment only, review the target property and permissions
-before running `initialiseDatabase()` in the editor. It creates missing schema/settings and
-uses the executing account as the first administrator when none exists. Review that account
-in the Users worksheet. Use `getDatabaseStatus()` and `diagnoseIdentity()` for read-only
-operational diagnostics; their results contain private environment details and must stay out
-of public commits.
+before running `initialiseDatabase()` in the editor. Set `BOOTSTRAP_ADMIN_EMAIL` to the exact
+Google email of the designated first administrator. Setup requires that verified Google identity
+while there is no active super administrator and removes the property after setup. Once an
+administrator exists, setup and the diagnostic functions `getDatabaseStatus()` and
+`diagnoseIdentity()` require an active super administrator.
 
 ## Identity and verification
 
 The web app must execute as the user accessing it. Accounts must be registered and active in
 Users; faculty and agency scope comes from spreadsheet records, never browser input.
-Keep external access disabled until a real partner account passes both identity and scope checks.
+Keep external access disabled until a separate partner test account passes identity and scope checks.
+Workbook permissions are independent of application roles. Because the web app executes as the
+accessing user, direct access to the production workbook can expose rows outside the app scope.
+Confirm the effective workbook permissions and test partner identity in a separate environment with
+synthetic data. Keep the production workbook restricted to its authorised maintainers until the
+storage and identity design can enforce the intended partner boundary.
 
 For routine releases:
 

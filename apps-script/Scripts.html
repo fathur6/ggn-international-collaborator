@@ -232,6 +232,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
+      a.target = '_self';
       a.download = filename;
       document.body.appendChild(a);
       a.click();
@@ -1145,6 +1146,7 @@
       users: data.users || [],
       collabAssignments: data.collabAssignments || [],
       activityAssignments: data.activityAssignments || [],
+      milestones: data.milestones || [],
       reports: data.reports || [],
       documents: data.documents || [],
       settings: data.settings || {}
@@ -1184,16 +1186,20 @@
       const isSigned = (C.AGREEMENT_STATUS[c.AgreementStatus] || {}).signed;
       return isSigned && c.AgreementType !== 'EXPLORATORY' && implementationCount(c.CollaborationID) === 0;
     });
-    const progressValues = real.filter(D.isImplementation).map(a => U.pct(a.ProgressPercentage)).filter(v => v !== null);
+    const withProgress = real.filter(a => D.isImplementation(a) && U.pct(a.ProgressPercentage) !== null);
+    const progressValues = withProgress.map(a => U.pct(a.ProgressPercentage));
+    const currentReports = real.filter(a => !outdated.includes(a));
+    const agencies = ctx.agencies.filter(a => (a.Status || 'ACTIVE') === 'ACTIVE');
+    const exploratory = collabs.filter(c => c.AgreementType === 'EXPLORATORY' || c.AgreementStatus === 'EXPLORATORY');
 
     return {
-      agencies: ctx.agencies.filter(a => (a.Status || 'ACTIVE') === 'ACTIVE').length,
+      agencies: agencies.length,
       agenciesTotal: ctx.agencies.length,
       reportedMoU: signedMoU.filter(c => !verified(c)).length,
       verifiedMoU: signedMoU.filter(verified).length,
       reportedLoI: signedLoI.filter(c => !verified(c)).length,
       verifiedLoI: signedLoI.filter(verified).length,
-      exploratory: collabs.filter(c => c.AgreementType === 'EXPLORATORY' || c.AgreementStatus === 'EXPLORATORY').length,
+      exploratory: exploratory.length,
       awaitingVerification: collabs.filter(c => c.VerificationStatus === 'PENDING_VERIFICATION').length,
       withoutImplementation: noImplementation.length,
       ongoing: ongoing.length,
@@ -1204,10 +1210,12 @@
       expiring: expiring.length,
       outdatedReports: outdated.length,
       completionRate: progressValues.length ? Math.round(U.sum(progressValues) / progressValues.length) : null,
-      reportingCompliance: real.length ? Math.round(((real.length - outdated.length) / real.length) * 100) : null,
+      reportingCompliance: real.length ? Math.round(currentReports.length / real.length * 100) : null,
       signedTotal: signedMoU.length + signedLoI.length,
       verificationRate: collabs.length ? Math.round((collabs.filter(verified).length / collabs.length) * 100) : null,
       ids: {
+        agencies: agencies.map(a => a.AgencyID),
+        reportingCurrent: currentReports.map(a => a.ActivityID),
         overdue: overdue.map(a => a.ActivityID),
         ongoing: ongoing.map(a => a.ActivityID),
         completed: completed.map(a => a.ActivityID),
@@ -1215,7 +1223,7 @@
         withoutTimeline: withoutTimeline.map(a => a.ActivityID),
         outdatedReports: outdated.map(a => a.ActivityID),
         all: collabs.map(c => c.CollaborationID),
-        withProgress: real.filter(a => U.pct(a.ProgressPercentage) !== null).map(a => a.ActivityID),
+        withProgress: withProgress.map(a => a.ActivityID),
         withoutImplementation: noImplementation.map(c => c.CollaborationID),
         expiring: expiring.map(c => c.CollaborationID),
         awaitingVerification: collabs.filter(c => c.VerificationStatus === 'PENDING_VERIFICATION').map(c => c.CollaborationID),
@@ -1223,7 +1231,7 @@
         verifiedMoU: signedMoU.filter(verified).map(c => c.CollaborationID),
         reportedLoI: signedLoI.filter(c => !verified(c)).map(c => c.CollaborationID),
         verifiedLoI: signedLoI.filter(verified).map(c => c.CollaborationID),
-        exploratory: collabs.filter(c => c.AgreementType === 'EXPLORATORY').map(c => c.CollaborationID)
+        exploratory: exploratory.map(c => c.CollaborationID)
       }
     };
   };
@@ -1528,7 +1536,7 @@
       const timer = setTimeout(function () {
         if (settled) return;
         settled = true;
-        reject(new Error('The server did not respond in time. Check your connection and retry.'));
+        reject(Object.assign(new Error('The server did not respond in time. Check your connection and retry.'), { code: 'TIMEOUT' }));
       }, 45000);
 
       const runner = google.script.run
@@ -1536,7 +1544,7 @@
           if (settled) return;
           settled = true; clearTimeout(timer);
           if (result && result.ok === false) {
-            reject(new Error(result.error || 'Request rejected by the server.'));
+            reject(Object.assign(new Error(result.error || 'Request rejected by the server.'), { code: result.code }));
             return;
           }
           resolve(result);
@@ -1900,6 +1908,7 @@
       ready: false,
       loading: true,
       error: null,
+      errorCode: null,
       source: 'demo',
       session: null,
       data: { agencies: [], collaborations: [], faculties: [], users: [], collabAssignments: [], activityAssignments: [], activities: [], milestones: [], reports: [], documents: [], auditLogs: [], settings: {} },
@@ -1954,6 +1963,23 @@
 
     settings() { return D.settings(this.state.data); },
 
+    hasAccessError() {
+      return ['UNIDENTIFIED', 'UNAUTHENTICATED', 'NOT_REGISTERED', 'INACTIVE', 'INVALID_ROLE', 'EXTERNAL_DISABLED', 'FORBIDDEN']
+        .includes(this.state.errorCode);
+    },
+
+    recordSyncError(err) {
+      this.state.error = err.message || 'Unable to load records.';
+      this.state.errorCode = err.code || null;
+      this.state.syncStatus = 'error';
+      if (this.hasAccessError()) {
+        this.state.session = null;
+        this.state.data = {};
+        this.state.revision = 0;
+        this.state.lastSyncAt = null;
+      }
+    },
+
     /* --------------------------------------------------------- preferences */
     loadPrefs() {
       const defaults = this.state.prefs;
@@ -1989,6 +2015,7 @@
       if (!options.silent) {
         this.state.loading = !this.state.ready;
         this.state.error = null;
+        this.state.errorCode = null;
         this.emit('loading');
       }
       this.state.syncStatus = 'syncing';
@@ -2015,14 +2042,14 @@
         this.state.ready = true;
         this.state.loading = false;
         this.state.error = null;
+        this.state.errorCode = null;
         this.state.syncStatus = 'ok';
         this.state.lastSyncAt = U.nowIso();
         this.restartPolling();
         this.emit('loaded');
         return payload;
       } catch (err) {
-        this.state.error = err.message || 'Unable to load records.';
-        this.state.syncStatus = 'error';
+        this.recordSyncError(err);
         this.state.loading = false;
         this.emit('error');
         throw err;
@@ -2040,16 +2067,17 @@
     restartPolling() {
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
       if (this.state.source !== 'live' && !this.state.ready) return;
-      const seconds = Number(this.state.prefs.pollSeconds) || 45;
+      const interval = Number(this.state.prefs.pollSeconds);
+      const seconds = Number.isFinite(interval) ? interval : 45;
       if (seconds < 10) return;
       pollTimer = setInterval(() => { this.poll().catch(() => {}); }, seconds * 1000);
     },
 
     async poll() {
-      if (!adapter || document.hidden || this.state.syncStatus === 'syncing') return;
+      if (!adapter || document.hidden || this.state.syncStatus === 'syncing' || Number(this.state.prefs.pollSeconds) === 0) return;
       try {
         const info = await adapter.revision();
-        if (info && Number(info.revision) !== Number(this.state.revision)) {
+        if (info && (!this.state.session || Number(info.revision) !== Number(this.state.revision))) {
           await this.load({ silent: true });
           this.emit('remote-change');
         } else {
@@ -2058,8 +2086,7 @@
           this.emit('sync');
         }
       } catch (err) {
-        this.state.syncStatus = 'error';
-        this.state.error = err.message;
+        this.recordSyncError(err);
         this.emit('sync');
       }
     },
@@ -2170,12 +2197,12 @@
       if (!opts || !opts.silent) this.emit('filters');
     },
 
-    clearFilters() {
+    clearFilters(opts) {
       this.state.filters = {
         search: '', type: 'ALL', status: 'ALL', faculty: 'ALL', country: 'ALL',
         classification: 'ALL', health: 'ALL', kpi: null, ids: null
       };
-      this.emit('filters');
+      if (!opts || !opts.silent) this.emit('filters');
     },
 
     toggleExpanded(collabID) {
@@ -3136,7 +3163,7 @@
     return Object.assign({ programme: 'ALL', faculty: 'ALL', type: 'ALL', status: 'ALL' }, state.execFilters || {});
   }
 
-  function execData(state) {
+  Views.executiveData = function (state) {
     const f = execFilters(state);
     const data = state.data;
     const ctx = D.contextData(state.session, data);
@@ -3169,7 +3196,7 @@
         (d.EntityType === 'ACTIVITY' && activityIDs.has(d.EntityID))),
       settings: data.settings || {}
     };
-  }
+  };
 
   /** Real 30-day movement only; never fabricate a trend. */
   function recentDelta(data, key) {
@@ -3447,7 +3474,7 @@
   Views.executive = function (state) {
     const head = roleTitle(state);
     const filters = execFilters(state);
-    const data = execData(state);
+    const data = Views.executiveData(state);
     const ctx = D.contextData(state.session, data);
     const k = D.globalKPIs(data);
     const isAgency = state.session && state.session.role === 'AGENCY_VIEWER';
@@ -3500,7 +3527,7 @@
       { label: 'No timeline', value: k.withoutTimeline, key: 'withoutTimeline', kind: 'activity' },
       { label: 'Outdated reports', value: k.outdatedReports, key: 'outdatedReports', kind: 'activity', tone: 'warn' },
       { label: 'Completion', value: k.completionRate === null ? '—' : k.completionRate + '%', key: 'withProgress', kind: 'activity' },
-      { label: 'Reporting', value: k.reportingCompliance === null ? '—' : k.reportingCompliance + '%', key: 'outdatedReports', kind: 'activity' }
+      { label: 'Reporting', value: k.reportingCompliance === null ? '—' : k.reportingCompliance + '%', key: 'reportingCurrent', kind: 'activity' }
     ].map(item => '<button class="ops-item' + (item.tone ? ' is-' + item.tone : '') + '" type="button" data-act="drill" data-kind="' + item.kind + '" data-key="' + item.key + '" data-label="' + U.attr(item.label) + '">' +
       '<span class="ops-item__label">' + U.escapeHtml(item.label) + '</span><span class="ops-item__value">' + U.escapeHtml(String(item.value)) + '</span></button>').join('');
 
@@ -3669,8 +3696,10 @@
     const ctx = D.contextData(state.session, state.data);
     const canManage = P.has(state.session, 'agency.manage');
     const q = (state.filters.search || '').toLowerCase();
+    const drill = state.filters.kpi && state.filters.kpi.kind === 'agency' ? state.filters.kpi : null;
     const agencies = U.sortBy((ctx.agencies || []).filter(a =>
-      !q || U.contains([a.AgencyName, a.ShortName, a.Country, a.City, a.AgencyType].join(' '), q)
+      (!drill || drill.ids.includes(a.AgencyID)) &&
+      (!q || U.contains([a.AgencyName, a.ShortName, a.Country, a.City, a.AgencyType].join(' '), q))
     ), a => a.AgencyName, 'asc');
 
     const cards = agencies.map(agency => {
@@ -3708,7 +3737,9 @@
       }) +
       demoBanner(state) +
       '<div class="toolbar"><input class="input" data-act="filter-search" id="filter-search" placeholder="Search institution, country, city…" value="' + U.attr(state.filters.search || '') + '" style="width:min(360px,60vw)">' +
-        '<div class="toolbar__spacer"></div><span class="tiny faint">Relational key: AgencyID</span></div>' +
+        '<div class="toolbar__spacer"></div>' +
+        (drill ? '<button class="btn btn--ghost btn--sm" data-act="clear-filters" type="button">Clear KPI filter</button>' : '') +
+        '<span class="tiny faint">Relational key: AgencyID</span></div>' +
       (agencies.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px">' + cards + '</div>'
         : '<div class="register">' + UI.empty({ icon: 'building', title: 'No agencies match', text: 'Clear the search or add a new partner institution.' }) + '</div>') +
     '</div>';
@@ -4398,6 +4429,7 @@
       const milestones = (ctx.milestones || []).filter(m => m.ActivityID === act.ActivityID);
       const canEdit = P.canEditActivity(state.session, act, ctx);
       const canReport = P.canSubmitReport(state.session, act, ctx);
+      const canManageMilestones = canEdit && P.has(state.session, 'milestone.manage');
       const report = D.latestReport(act.ActivityID, ctx.reports);
       return '<div class="dlist__row" id="act-' + U.attr(act.ActivityID) + '" style="display:block;padding:12px 0">' +
         '<div class="row" style="align-items:flex-start;gap:10px">' +
@@ -4417,12 +4449,15 @@
           '<span class="tiny faint">·</span><span class="tiny faint">' + (report ? 'Last report ' + U.fmtDate(report.ReportDate) : 'No report') + '</span>' +
           '<span class="spacer"></span>' +
           (canEdit ? '<button class="link-btn" data-act="edit-activity" data-id="' + U.attr(act.ActivityID) + '" type="button">Update</button>' : '') +
-          (canEdit ? '<button class="link-btn link-btn--muted" data-act="new-milestone" data-id="' + U.attr(act.ActivityID) + '" type="button">+ Milestone</button>' : '') +
+          (canManageMilestones ? '<button class="link-btn link-btn--muted" data-act="new-milestone" data-id="' + U.attr(act.ActivityID) + '" type="button">+ Milestone</button>' : '') +
           (canReport ? '<button class="link-btn" data-act="report-activity" data-id="' + U.attr(act.ActivityID) + '" type="button">Submit report</button>' : '') +
         '</div>' +
         (milestones.length ? '<div class="row row--wrap" style="margin-top:8px;gap:6px">' + milestones.map(m =>
           '<span class="badge" data-status="' + U.attr(m.MilestoneStatus) + '" title="' + U.attr((m.TargetDate ? 'Target ' + U.fmtDate(m.TargetDate) : 'No target') + (m.Remarks ? ' · ' + m.Remarks : '')) + '">' +
-          C.icon('flag', 10) + ' ' + U.escapeHtml(m.MilestoneTitle) + ' · ' + U.escapeHtml(m.ActualDate ? U.fmtShort(m.ActualDate) : (m.TargetDate ? U.fmtShort(m.TargetDate) : 'TBC')) + '</span>').join('') + '</div>' : '') +
+          C.icon('flag', 10) + ' ' + U.escapeHtml(m.MilestoneTitle) + ' · ' + U.escapeHtml(m.ActualDate ? U.fmtShort(m.ActualDate) : (m.TargetDate ? U.fmtShort(m.TargetDate) : 'TBC')) +
+          (canManageMilestones ? ' <button class="link-btn" type="button" data-act="edit-milestone" data-activity="' + U.attr(act.ActivityID) +
+            '" data-id="' + U.attr(m.MilestoneID) + '" aria-label="' + U.attr('Edit milestone: ' + m.MilestoneTitle) + '">Edit</button>' : '') +
+          '</span>').join('') + '</div>' : '') +
       '</div>';
     }).join('') + '</div>';
 
@@ -5270,7 +5305,7 @@
   };
 
   function navigate(hash) {
-    if (location.hash === hash) { render(); return; }
+    if (location.hash === hash) { App.render(); return; }
     location.hash = hash;
   }
 
@@ -5399,10 +5434,11 @@
         '<div class="kpi-grid">' + Array.from({ length: 6 }).map(() => '<div class="skeleton" style="height:96px"></div>').join('') + '</div>' +
         '<div class="skeleton" style="height:340px"></div></div>';
     } else if (!state.session) {
+      const accessDenied = Store.hasAccessError();
       view.innerHTML = '<div class="page">' + UI.empty({
-        icon: 'shield',
-        title: 'No authorised access',
-        text: state.error || 'Your account is not registered in the Users worksheet, or the session could not be verified. Contact the NC Office or PPS administrator.',
+        icon: accessDenied ? 'shield' : 'alertCircle',
+        title: accessDenied ? 'No authorised access' : 'Could not load records',
+        text: state.error || 'Check your connection and retry.',
         action: '<button class="btn" data-act="refresh" type="button">Retry</button>'
       }) + '</div>';
     } else {
@@ -5568,8 +5604,9 @@
 
   Exports.executive = function () {
     const state = Store.state;
-    const k = D.globalKPIs(state.data);
-    const faculty = D.facultyDistribution(state.data);
+    const data = Views.executiveData(state);
+    const k = D.globalKPIs(data);
+    const faculty = D.facultyDistribution(data);
     const rows = [
       { Metric: 'Partner institutions', Value: k.agencies },
       { Metric: 'Verified MoUs', Value: k.verifiedMoU },
@@ -5738,10 +5775,10 @@
         '<span class="notif__side">' + C.icon('chevronRight', 15) + '</span></button>').join('') + '</div>'
         : '<div class="note note--ok"><div class="note__title">You are up to date</div>No outstanding alerts within the current thresholds.</div>',
       footer: '<button class="btn" data-act="close-modal" type="button">Close</button><span class="spacer"></span>' +
-        '<button class="btn btn--primary" data-act="goto-notifications" type="button">Open notification centre</button>'
+        '<button class="btn btn--primary" data-open-notification-centre type="button">Open notification centre</button>'
     });
     ctl.el.querySelector('[data-act=close-modal]').addEventListener('click', ctl.close);
-    ctl.el.querySelector('[data-act=goto-notifications]').addEventListener('click', () => { ctl.close(); navigate('#/notifications'); });
+    ctl.el.querySelector('[data-open-notification-centre]').addEventListener('click', () => { ctl.close(); navigate('#/notifications'); });
   }
 
   /* --------------------------------------------------------------- actions */
@@ -5762,7 +5799,7 @@
     'open-notifications': () => openNotificationPanel(),
     'refresh': async () => {
       try { await Store.manualRefresh(); UI.toast('Synchronised', 'Records refreshed from ' + (Store.state.source === 'demo' ? 'browser storage' : 'Google Sheets') + '.'); }
-      catch (err) { UI.toast('Sync failed', err.message, 'error'); }
+      catch (err) { App.render(); UI.toast('Sync failed', err.message, 'error'); }
     },
     'goto-register': () => navigate('#/register'),
     'goto-agencies': () => navigate('#/agencies'),
@@ -5811,6 +5848,7 @@
     'new-activity': el => Forms.activity(el.getAttribute('data-id'), null),
     'report-activity': el => Forms.report(el.getAttribute('data-id')),
     'new-milestone': el => Forms.milestone(el.getAttribute('data-id'), null),
+    'edit-milestone': el => Forms.milestone(el.getAttribute('data-activity'), el.getAttribute('data-id')),
     'new-user': () => Forms.user(null),
     'edit-user': el => Forms.user(el.getAttribute('data-id')),
     'delete-user': async el => {
@@ -5843,17 +5881,13 @@
       const kind = el.getAttribute('data-kind');
       const key = el.getAttribute('data-key');
       const label = el.getAttribute('data-label');
-      const k = D.globalKPIs(Store.state.data);
+      const k = D.globalKPIs(Views.executiveData(Store.state));
       const ids = (k.ids && k.ids[key]) || [];
-      if (kind === 'agency') { Store.setFilters({ kpi: null, search: '' }); navigate('#/agencies'); App.render(); return; }
-      if (kind === 'collab') {
-        Store.setFilters({ kpi: { kind: 'collab', key: key, label: label, ids: ids }, status: 'ALL', classification: 'ALL' });
-        navigate('#/register');
-      } else {
-        Store.setFilters({ kpi: { kind: 'activity', key: key, label: label, ids: ids }, status: 'ALL', classification: 'ALL' });
-        navigate('#/activities');
-      }
-      App.render();
+      Store.clearFilters({ silent: true });
+      Store.setFilters({ kpi: { kind: kind, key: key, label: label, ids: ids } }, { silent: true });
+      if (kind === 'agency') navigate('#/agencies');
+      else if (kind === 'collab') navigate('#/register');
+      else navigate('#/activities');
     },
     'notif-filter': el => { Store.state.notifFilter = el.getAttribute('data-value'); App.render(); },
     'open-notification': el => {
@@ -5945,6 +5979,12 @@
 
   /* ------------------------------------------------------------ delegation */
   function handleClick(event) {
+    const nav = event.target.closest('[data-nav]');
+    if (nav) {
+      event.preventDefault();
+      navigate(nav.getAttribute('href'));
+      return;
+    }
     const el = event.target.closest('[data-act]');
     if (!el) return;
     const act = el.getAttribute('data-act');

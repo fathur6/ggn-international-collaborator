@@ -7,10 +7,29 @@
  */
 
 function initialiseDatabase() {
-  return withLock_(function () { return initialiseDatabaseLocked_(); });
+  return withLock_(function () {
+    var ss = getSpreadsheet_();
+    var users = ss.getSheetByName(sheetName_('users')) ? readObjects_('users') : [];
+    var admins = activeSetupAdmins_(users);
+    var bootstrapEmail = null;
+    if (admins.length) {
+      Perm.assertCapability(getSession_(false), 'settings.manage');
+    } else {
+      var verifiedEmail = getActiveEmail_();
+      var expected = String(getProp_('BOOTSTRAP_ADMIN_EMAIL') || '').trim().toLowerCase();
+      if (!verifiedEmail || !expected || verifiedEmail !== expected) {
+        throw authError_('First setup requires the Google account configured as BOOTSTRAP_ADMIN_EMAIL.', 'FORBIDDEN');
+      }
+      bootstrapEmail = verifiedEmail;
+    }
+
+    var result = initialiseDatabaseLocked_(bootstrapEmail);
+    if (bootstrapEmail) PropertiesService.getScriptProperties().deleteProperty('BOOTSTRAP_ADMIN_EMAIL');
+    return result;
+  });
 }
 
-function initialiseDatabaseLocked_() {
+function initialiseDatabaseLocked_(bootstrapEmail) {
   var started = new Date();
   var report = {
     system: CONFIG.SYSTEM_NAME,
@@ -29,7 +48,7 @@ function initialiseDatabaseLocked_() {
   report.userKeys = migrateUserKeysToEmail_();
   report.settingsAdded = ensureSettings_();
   report.seed = seedInitialData_();
-  report.bootstrapAdmin = ensureBootstrapAdmin_();
+  report.bootstrapAdmin = ensureBootstrapAdmin_(bootstrapEmail);
 
   Object.keys(CONFIG.SHEETS).forEach(function (key) {
     report.counts[key] = key === 'settings' || key === 'auditLogs' ? countRows_(key) : readObjects_(key).length;
@@ -43,44 +62,42 @@ function initialiseDatabaseLocked_() {
   return report;
 }
 
-/**
- * Guarantees at least one super administrator exists so the web app is usable
- * immediately after setup. The account is the effective user running setup —
- * review and replace it in the Users worksheet afterwards.
- */
-function ensureBootstrapAdmin_() {
-  var users = readObjects_('users');
-  var activeAdmins = users.filter(function (u) {
-    return u.Role === 'SUPER_ADMIN' && (u.Status || 'ACTIVE') === 'ACTIVE';
+function activeSetupAdmins_(users) {
+  return users.filter(function (user) {
+    return user.Role === 'SUPER_ADMIN' && (user.Status || 'ACTIVE') === 'ACTIVE';
   });
-  if (activeAdmins.length) return { created: false, existing: activeAdmins.length };
+}
 
-  var email = '';
-  try { email = Session.getEffectiveUser().getEmail() || Session.getActiveUser().getEmail(); } catch (err) { email = ''; }
-  if (!email) {
-    return { created: false, reason: 'No effective user email available. Add the first super administrator manually to the Users worksheet.' };
-  }
+function ensureBootstrapAdmin_(email) {
+  var users = readObjects_('users');
+  var admins = activeSetupAdmins_(users);
+  if (admins.length) return { created: false, existing: admins.length };
+  if (!email) throw authError_('An authorised bootstrap account is required.', 'FORBIDDEN');
 
+  var existing = users.find(function (user) { return String(user.Email || '').trim().toLowerCase() === email; });
   var fullName = email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
-  appendObject_('users', {
-    UserID: email.toLowerCase(),
-    FullName: fullName,
-    Email: email.toLowerCase(),
+  var record = {
+    UserID: email,
+    FullName: existing ? existing.FullName || fullName : fullName,
+    Email: email,
     Role: 'SUPER_ADMIN',
     FacultyID: null,
     AgencyID: null,
     Status: 'ACTIVE',
-    LastLogin: null,
-    CreatedAt: nowIso_(),
+    LastLogin: existing ? existing.LastLogin : null,
+    CreatedAt: existing ? existing.CreatedAt : nowIso_(),
     UpdatedAt: nowIso_()
-  });
-  return { created: true, email: email };
+  };
+  if (existing) updateObject_('users', existing.UserID, record);
+  else appendObject_('users', record);
+  return { created: !existing, email: email };
 }
 
 /**
  * Read-only diagnostics used by the deployment checklist.
  */
 function getDatabaseStatus() {
+  Perm.assertCapability(getSession_(false), 'settings.manage');
   var ss = getSpreadsheet_();
   var status = {
     spreadsheet: { id: ss.getId(), name: ss.getName(), url: ss.getUrl() },
@@ -116,6 +133,7 @@ function getDatabaseStatus() {
  * Deploy as "execute as: user accessing the web app" for this to be meaningful.
  */
 function diagnoseIdentity() {
+  Perm.assertCapability(getSession_(false), 'settings.manage');
   var active = '';
   var effective = '';
   try { active = Session.getActiveUser().getEmail(); } catch (err) { active = 'ERROR: ' + err.message; }

@@ -233,6 +233,7 @@
       const milestones = (ctx.milestones || []).filter(m => m.ActivityID === act.ActivityID);
       const canEdit = P.canEditActivity(state.session, act, ctx);
       const canReport = P.canSubmitReport(state.session, act, ctx);
+      const canManageMilestones = canEdit && P.has(state.session, 'milestone.manage');
       const report = D.latestReport(act.ActivityID, ctx.reports);
       return '<div class="dlist__row" id="act-' + U.attr(act.ActivityID) + '" style="display:block;padding:12px 0">' +
         '<div class="row" style="align-items:flex-start;gap:10px">' +
@@ -252,12 +253,15 @@
           '<span class="tiny faint">·</span><span class="tiny faint">' + (report ? 'Last report ' + U.fmtDate(report.ReportDate) : 'No report') + '</span>' +
           '<span class="spacer"></span>' +
           (canEdit ? '<button class="link-btn" data-act="edit-activity" data-id="' + U.attr(act.ActivityID) + '" type="button">Update</button>' : '') +
-          (canEdit ? '<button class="link-btn link-btn--muted" data-act="new-milestone" data-id="' + U.attr(act.ActivityID) + '" type="button">+ Milestone</button>' : '') +
+          (canManageMilestones ? '<button class="link-btn link-btn--muted" data-act="new-milestone" data-id="' + U.attr(act.ActivityID) + '" type="button">+ Milestone</button>' : '') +
           (canReport ? '<button class="link-btn" data-act="report-activity" data-id="' + U.attr(act.ActivityID) + '" type="button">Submit report</button>' : '') +
         '</div>' +
         (milestones.length ? '<div class="row row--wrap" style="margin-top:8px;gap:6px">' + milestones.map(m =>
           '<span class="badge" data-status="' + U.attr(m.MilestoneStatus) + '" title="' + U.attr((m.TargetDate ? 'Target ' + U.fmtDate(m.TargetDate) : 'No target') + (m.Remarks ? ' · ' + m.Remarks : '')) + '">' +
-          C.icon('flag', 10) + ' ' + U.escapeHtml(m.MilestoneTitle) + ' · ' + U.escapeHtml(m.ActualDate ? U.fmtShort(m.ActualDate) : (m.TargetDate ? U.fmtShort(m.TargetDate) : 'TBC')) + '</span>').join('') + '</div>' : '') +
+          C.icon('flag', 10) + ' ' + U.escapeHtml(m.MilestoneTitle) + ' · ' + U.escapeHtml(m.ActualDate ? U.fmtShort(m.ActualDate) : (m.TargetDate ? U.fmtShort(m.TargetDate) : 'TBC')) +
+          (canManageMilestones ? ' <button class="link-btn" type="button" data-act="edit-milestone" data-activity="' + U.attr(act.ActivityID) +
+            '" data-id="' + U.attr(m.MilestoneID) + '" aria-label="' + U.attr('Edit milestone: ' + m.MilestoneTitle) + '">Edit</button>' : '') +
+          '</span>').join('') + '</div>' : '') +
       '</div>';
     }).join('') + '</div>';
 

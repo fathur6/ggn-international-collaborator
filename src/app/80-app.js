@@ -55,7 +55,7 @@
   };
 
   function navigate(hash) {
-    if (location.hash === hash) { render(); return; }
+    if (location.hash === hash) { App.render(); return; }
     location.hash = hash;
   }
 
@@ -184,10 +184,11 @@
         '<div class="kpi-grid">' + Array.from({ length: 6 }).map(() => '<div class="skeleton" style="height:96px"></div>').join('') + '</div>' +
         '<div class="skeleton" style="height:340px"></div></div>';
     } else if (!state.session) {
+      const accessDenied = Store.hasAccessError();
       view.innerHTML = '<div class="page">' + UI.empty({
-        icon: 'shield',
-        title: 'No authorised access',
-        text: state.error || 'Your account is not registered in the Users worksheet, or the session could not be verified. Contact the NC Office or PPS administrator.',
+        icon: accessDenied ? 'shield' : 'alertCircle',
+        title: accessDenied ? 'No authorised access' : 'Could not load records',
+        text: state.error || 'Check your connection and retry.',
         action: '<button class="btn" data-act="refresh" type="button">Retry</button>'
       }) + '</div>';
     } else {
@@ -353,8 +354,9 @@
 
   Exports.executive = function () {
     const state = Store.state;
-    const k = D.globalKPIs(state.data);
-    const faculty = D.facultyDistribution(state.data);
+    const data = Views.executiveData(state);
+    const k = D.globalKPIs(data);
+    const faculty = D.facultyDistribution(data);
     const rows = [
       { Metric: 'Partner institutions', Value: k.agencies },
       { Metric: 'Verified MoUs', Value: k.verifiedMoU },
@@ -523,10 +525,10 @@
         '<span class="notif__side">' + C.icon('chevronRight', 15) + '</span></button>').join('') + '</div>'
         : '<div class="note note--ok"><div class="note__title">You are up to date</div>No outstanding alerts within the current thresholds.</div>',
       footer: '<button class="btn" data-act="close-modal" type="button">Close</button><span class="spacer"></span>' +
-        '<button class="btn btn--primary" data-act="goto-notifications" type="button">Open notification centre</button>'
+        '<button class="btn btn--primary" data-open-notification-centre type="button">Open notification centre</button>'
     });
     ctl.el.querySelector('[data-act=close-modal]').addEventListener('click', ctl.close);
-    ctl.el.querySelector('[data-act=goto-notifications]').addEventListener('click', () => { ctl.close(); navigate('#/notifications'); });
+    ctl.el.querySelector('[data-open-notification-centre]').addEventListener('click', () => { ctl.close(); navigate('#/notifications'); });
   }
 
   /* --------------------------------------------------------------- actions */
@@ -547,7 +549,7 @@
     'open-notifications': () => openNotificationPanel(),
     'refresh': async () => {
       try { await Store.manualRefresh(); UI.toast('Synchronised', 'Records refreshed from ' + (Store.state.source === 'demo' ? 'browser storage' : 'Google Sheets') + '.'); }
-      catch (err) { UI.toast('Sync failed', err.message, 'error'); }
+      catch (err) { App.render(); UI.toast('Sync failed', err.message, 'error'); }
     },
     'goto-register': () => navigate('#/register'),
     'goto-agencies': () => navigate('#/agencies'),
@@ -596,6 +598,7 @@
     'new-activity': el => Forms.activity(el.getAttribute('data-id'), null),
     'report-activity': el => Forms.report(el.getAttribute('data-id')),
     'new-milestone': el => Forms.milestone(el.getAttribute('data-id'), null),
+    'edit-milestone': el => Forms.milestone(el.getAttribute('data-activity'), el.getAttribute('data-id')),
     'new-user': () => Forms.user(null),
     'edit-user': el => Forms.user(el.getAttribute('data-id')),
     'delete-user': async el => {
@@ -628,17 +631,13 @@
       const kind = el.getAttribute('data-kind');
       const key = el.getAttribute('data-key');
       const label = el.getAttribute('data-label');
-      const k = D.globalKPIs(Store.state.data);
+      const k = D.globalKPIs(Views.executiveData(Store.state));
       const ids = (k.ids && k.ids[key]) || [];
-      if (kind === 'agency') { Store.setFilters({ kpi: null, search: '' }); navigate('#/agencies'); App.render(); return; }
-      if (kind === 'collab') {
-        Store.setFilters({ kpi: { kind: 'collab', key: key, label: label, ids: ids }, status: 'ALL', classification: 'ALL' });
-        navigate('#/register');
-      } else {
-        Store.setFilters({ kpi: { kind: 'activity', key: key, label: label, ids: ids }, status: 'ALL', classification: 'ALL' });
-        navigate('#/activities');
-      }
-      App.render();
+      Store.clearFilters({ silent: true });
+      Store.setFilters({ kpi: { kind: kind, key: key, label: label, ids: ids } }, { silent: true });
+      if (kind === 'agency') navigate('#/agencies');
+      else if (kind === 'collab') navigate('#/register');
+      else navigate('#/activities');
     },
     'notif-filter': el => { Store.state.notifFilter = el.getAttribute('data-value'); App.render(); },
     'open-notification': el => {
@@ -730,6 +729,12 @@
 
   /* ------------------------------------------------------------ delegation */
   function handleClick(event) {
+    const nav = event.target.closest('[data-nav]');
+    if (nav) {
+      event.preventDefault();
+      navigate(nav.getAttribute('href'));
+      return;
+    }
     const el = event.target.closest('[data-act]');
     if (!el) return;
     const act = el.getAttribute('data-act');

@@ -20,6 +20,7 @@
       ready: false,
       loading: true,
       error: null,
+      errorCode: null,
       source: 'demo',
       session: null,
       data: { agencies: [], collaborations: [], faculties: [], users: [], collabAssignments: [], activityAssignments: [], activities: [], milestones: [], reports: [], documents: [], auditLogs: [], settings: {} },
@@ -74,6 +75,23 @@
 
     settings() { return D.settings(this.state.data); },
 
+    hasAccessError() {
+      return ['UNIDENTIFIED', 'UNAUTHENTICATED', 'NOT_REGISTERED', 'INACTIVE', 'INVALID_ROLE', 'EXTERNAL_DISABLED', 'FORBIDDEN']
+        .includes(this.state.errorCode);
+    },
+
+    recordSyncError(err) {
+      this.state.error = err.message || 'Unable to load records.';
+      this.state.errorCode = err.code || null;
+      this.state.syncStatus = 'error';
+      if (this.hasAccessError()) {
+        this.state.session = null;
+        this.state.data = {};
+        this.state.revision = 0;
+        this.state.lastSyncAt = null;
+      }
+    },
+
     /* --------------------------------------------------------- preferences */
     loadPrefs() {
       const defaults = this.state.prefs;
@@ -109,6 +127,7 @@
       if (!options.silent) {
         this.state.loading = !this.state.ready;
         this.state.error = null;
+        this.state.errorCode = null;
         this.emit('loading');
       }
       this.state.syncStatus = 'syncing';
@@ -135,14 +154,14 @@
         this.state.ready = true;
         this.state.loading = false;
         this.state.error = null;
+        this.state.errorCode = null;
         this.state.syncStatus = 'ok';
         this.state.lastSyncAt = U.nowIso();
         this.restartPolling();
         this.emit('loaded');
         return payload;
       } catch (err) {
-        this.state.error = err.message || 'Unable to load records.';
-        this.state.syncStatus = 'error';
+        this.recordSyncError(err);
         this.state.loading = false;
         this.emit('error');
         throw err;
@@ -160,16 +179,17 @@
     restartPolling() {
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
       if (this.state.source !== 'live' && !this.state.ready) return;
-      const seconds = Number(this.state.prefs.pollSeconds) || 45;
+      const interval = Number(this.state.prefs.pollSeconds);
+      const seconds = Number.isFinite(interval) ? interval : 45;
       if (seconds < 10) return;
       pollTimer = setInterval(() => { this.poll().catch(() => {}); }, seconds * 1000);
     },
 
     async poll() {
-      if (!adapter || document.hidden || this.state.syncStatus === 'syncing') return;
+      if (!adapter || document.hidden || this.state.syncStatus === 'syncing' || Number(this.state.prefs.pollSeconds) === 0) return;
       try {
         const info = await adapter.revision();
-        if (info && Number(info.revision) !== Number(this.state.revision)) {
+        if (info && (!this.state.session || Number(info.revision) !== Number(this.state.revision))) {
           await this.load({ silent: true });
           this.emit('remote-change');
         } else {
@@ -178,8 +198,7 @@
           this.emit('sync');
         }
       } catch (err) {
-        this.state.syncStatus = 'error';
-        this.state.error = err.message;
+        this.recordSyncError(err);
         this.emit('sync');
       }
     },
@@ -290,12 +309,12 @@
       if (!opts || !opts.silent) this.emit('filters');
     },
 
-    clearFilters() {
+    clearFilters(opts) {
       this.state.filters = {
         search: '', type: 'ALL', status: 'ALL', faculty: 'ALL', country: 'ALL',
         classification: 'ALL', health: 'ALL', kpi: null, ids: null
       };
-      this.emit('filters');
+      if (!opts || !opts.silent) this.emit('filters');
     },
 
     toggleExpanded(collabID) {

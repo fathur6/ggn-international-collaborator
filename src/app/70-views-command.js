@@ -54,7 +54,7 @@
     return Object.assign({ programme: 'ALL', faculty: 'ALL', type: 'ALL', status: 'ALL' }, state.execFilters || {});
   }
 
-  function execData(state) {
+  Views.executiveData = function (state) {
     const f = execFilters(state);
     const data = state.data;
     const ctx = D.contextData(state.session, data);
@@ -87,7 +87,7 @@
         (d.EntityType === 'ACTIVITY' && activityIDs.has(d.EntityID))),
       settings: data.settings || {}
     };
-  }
+  };
 
   /** Real 30-day movement only; never fabricate a trend. */
   function recentDelta(data, key) {
@@ -365,7 +365,7 @@
   Views.executive = function (state) {
     const head = roleTitle(state);
     const filters = execFilters(state);
-    const data = execData(state);
+    const data = Views.executiveData(state);
     const ctx = D.contextData(state.session, data);
     const k = D.globalKPIs(data);
     const isAgency = state.session && state.session.role === 'AGENCY_VIEWER';
@@ -418,7 +418,7 @@
       { label: 'No timeline', value: k.withoutTimeline, key: 'withoutTimeline', kind: 'activity' },
       { label: 'Outdated reports', value: k.outdatedReports, key: 'outdatedReports', kind: 'activity', tone: 'warn' },
       { label: 'Completion', value: k.completionRate === null ? '—' : k.completionRate + '%', key: 'withProgress', kind: 'activity' },
-      { label: 'Reporting', value: k.reportingCompliance === null ? '—' : k.reportingCompliance + '%', key: 'outdatedReports', kind: 'activity' }
+      { label: 'Reporting', value: k.reportingCompliance === null ? '—' : k.reportingCompliance + '%', key: 'reportingCurrent', kind: 'activity' }
     ].map(item => '<button class="ops-item' + (item.tone ? ' is-' + item.tone : '') + '" type="button" data-act="drill" data-kind="' + item.kind + '" data-key="' + item.key + '" data-label="' + U.attr(item.label) + '">' +
       '<span class="ops-item__label">' + U.escapeHtml(item.label) + '</span><span class="ops-item__value">' + U.escapeHtml(String(item.value)) + '</span></button>').join('');
 
@@ -587,8 +587,10 @@
     const ctx = D.contextData(state.session, state.data);
     const canManage = P.has(state.session, 'agency.manage');
     const q = (state.filters.search || '').toLowerCase();
+    const drill = state.filters.kpi && state.filters.kpi.kind === 'agency' ? state.filters.kpi : null;
     const agencies = U.sortBy((ctx.agencies || []).filter(a =>
-      !q || U.contains([a.AgencyName, a.ShortName, a.Country, a.City, a.AgencyType].join(' '), q)
+      (!drill || drill.ids.includes(a.AgencyID)) &&
+      (!q || U.contains([a.AgencyName, a.ShortName, a.Country, a.City, a.AgencyType].join(' '), q))
     ), a => a.AgencyName, 'asc');
 
     const cards = agencies.map(agency => {
@@ -626,7 +628,9 @@
       }) +
       demoBanner(state) +
       '<div class="toolbar"><input class="input" data-act="filter-search" id="filter-search" placeholder="Search institution, country, city…" value="' + U.attr(state.filters.search || '') + '" style="width:min(360px,60vw)">' +
-        '<div class="toolbar__spacer"></div><span class="tiny faint">Relational key: AgencyID</span></div>' +
+        '<div class="toolbar__spacer"></div>' +
+        (drill ? '<button class="btn btn--ghost btn--sm" data-act="clear-filters" type="button">Clear KPI filter</button>' : '') +
+        '<span class="tiny faint">Relational key: AgencyID</span></div>' +
       (agencies.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px">' + cards + '</div>'
         : '<div class="register">' + UI.empty({ icon: 'building', title: 'No agencies match', text: 'Clear the search or add a new partner institution.' }) + '</div>') +
     '</div>';

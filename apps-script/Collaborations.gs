@@ -5,7 +5,7 @@
  */
 
 function syncCollaborationFaculties_(session, collabID, facultyIDs) {
-  var wanted = {};
+  var wanted = Object.create(null);
   (facultyIDs || []).forEach(function (id) { if (id) wanted[id] = true; });
 
   var existing = readObjects_('collabAssignments', { noCache: true }).filter(function (a) {
@@ -54,6 +54,20 @@ function apiSaveCollaboration(input) {
       var expiry = optionalDate_(payload.ExpiryDate, 'Expiry date');
       if (signing && expiry && expiry < signing) throw new Error('Expiry date cannot precede the signing date.');
 
+      var facultyIDs = null;
+      if (Object.prototype.hasOwnProperty.call(payload, 'FacultyIDs')) {
+        facultyIDs = payload.FacultyIDs === null ? [] : payload.FacultyIDs;
+        if (!Array.isArray(facultyIDs)) throw new Error('Faculty assignments must be a list.');
+        var faculties = readObjects_('faculties');
+        facultyIDs = facultyIDs.map(function (id) {
+          var value = assertText_(id, 'Assigned faculty', 80);
+          if (!faculties.some(function (faculty) { return faculty.FacultyID === value; })) {
+            throw new Error('An assigned faculty does not exist.');
+          }
+          return value;
+        });
+      }
+
       var record = {
         CollaborationID: existing ? existing.CollaborationID : newId_('COL'),
         AgencyID: agencyID,
@@ -91,9 +105,7 @@ function apiSaveCollaboration(input) {
           { title: record.CollaborationTitle, type: record.AgreementType });
       }
 
-      if (Object.prototype.hasOwnProperty.call(payload, 'FacultyIDs')) {
-        syncCollaborationFaculties_(session, record.CollaborationID, payload.FacultyIDs);
-      }
+      if (facultyIDs !== null) syncCollaborationFaculties_(session, record.CollaborationID, facultyIDs);
 
       var revision = bumpRevisionUnlocked_(session);
       return ok_({ record: record, revision: revision, updatedAt: nowIso_() });

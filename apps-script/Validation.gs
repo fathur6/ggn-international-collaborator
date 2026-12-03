@@ -31,9 +31,17 @@ function optionalEnum_(value, allowed, field) {
 
 function optionalDate_(value, field) {
   if (value === null || value === undefined || value === '') return null;
-  var iso = isoDate_(value);
-  if (!iso) throw new Error(field + ' must be a valid date (yyyy-mm-dd).');
-  return iso;
+  var iso = Object.prototype.toString.call(value) === '[object Date]' ? isoDate_(value) : String(value).trim();
+  var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  if (match) {
+    var year = Number(match[1]);
+    var month = Number(match[2]);
+    var day = Number(match[3]);
+    var date = new Date(0);
+    date.setUTCFullYear(year, month - 1, day);
+    if (year > 0 && date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day) return iso;
+  }
+  throw new Error(field + ' must be a valid date (yyyy-mm-dd).');
 }
 
 function requiredDate_(value, field) {

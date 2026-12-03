@@ -165,21 +165,17 @@ function getRevision_() {
 }
 
 function bumpRevisionUnlocked_(session) {
-  var sheet = getSheet_('settings', true);
-  var values = sheet.getDataRange().getValues();
-  var targetRow = -1;
-  for (var i = 1; i < values.length; i++) {
-    if (String(values[i][0]).trim() === CONFIG.REVISION_KEY) { targetRow = i + 1; break; }
-  }
-  var current = targetRow === -1 ? 0 : Number(values[targetRow - 1][1]) || 0;
-  var next = current + 1;
-  if (targetRow === -1) {
-    sheet.appendRow([CONFIG.REVISION_KEY, next, 'Monotonic data revision used for polling.', session ? session.userID : 'SYSTEM', nowIso_()]);
+  var existing = getObjectById_('settings', CONFIG.REVISION_KEY);
+  var next = (existing ? Number(existing.SettingValue) || 0 : 0) + 1;
+  var changes = { SettingValue: next, UpdatedAt: nowIso_() };
+  if (existing) {
+    updateObject_('settings', CONFIG.REVISION_KEY, changes);
   } else {
-    sheet.getRange(targetRow, 2).setValue(next);
-    sheet.getRange(targetRow, 5).setValue(nowIso_());
+    changes.SettingKey = CONFIG.REVISION_KEY;
+    changes.Description = 'Monotonic data revision used for polling.';
+    changes.UpdatedBy = session ? session.userID : 'SYSTEM';
+    appendObject_('settings', changes);
   }
-  invalidate_('settings');
   return next;
 }
 
@@ -187,12 +183,28 @@ function bumpRevision_(session) {
   return withLock_(function () { return bumpRevisionUnlocked_(session); });
 }
 
+function writableColumns_(key, sheet) {
+  var width = sheet.getLastColumn();
+  var headers = width ? sheet.getRange(1, 1, 1, width).getValues()[0] : [];
+  var columns = {};
+  var schema = CONFIG.SCHEMAS[key];
+  headers.forEach(function (label, index) {
+    var header = String(label || '').trim();
+    if (schema.indexOf(header) === -1) return;
+    if (columns[header]) throw new Error('Worksheet "' + sheet.getName() + '" has a duplicate column: ' + header);
+    columns[header] = index + 1;
+  });
+  var missing = schema.filter(function (header) { return !columns[header]; });
+  if (missing.length) throw new Error('Worksheet "' + sheet.getName() + '" is missing columns: ' + missing.join(', '));
+  return columns;
+}
+
 function appendObject_(key, object) {
   var sheet = getSheet_(key, true);
-  var headers = CONFIG.SCHEMAS[key];
-  var row = headers.map(function (header) {
-    var value = object[header];
-    return safeCell_(value === null || value === undefined ? '' : value);
+  var columns = writableColumns_(key, sheet);
+  var row = Array(sheet.getLastColumn()).fill('');
+  Object.keys(columns).forEach(function (header) {
+    row[columns[header] - 1] = safeCell_(object[header]);
   });
   sheet.appendRow(row);
   invalidate_(key);
@@ -210,19 +222,32 @@ function findRowIndex_(key, idValue) {
 
 function updateObject_(key, idValue, changes) {
   var sheet = getSheet_(key, true);
-  var headers = CONFIG.SCHEMAS[key];
-  var rowIndex = findRowIndex_(key, idValue);
-  if (rowIndex === -1) throw new Error('Record not found: ' + idValue);
-  var existing = readObjects_(key).filter(function (r) {
-    return String(r[CONFIG.ID_COLUMNS[key]]) === String(idValue);
-  })[0];
-  var row = headers.map(function (header) {
-    var value = Object.prototype.hasOwnProperty.call(changes, header) ? changes[header] : existing[header];
-    return safeCell_(value === null || value === undefined ? '' : value);
+  var columns = writableColumns_(key, sheet);
+  var existing = getObjectById_(key, idValue);
+  if (!existing) throw new Error('Record not found: ' + idValue);
+
+  var fields = Object.keys(changes).filter(function (header) { return !!columns[header]; });
+  fields.sort(function (a, b) { return columns[a] - columns[b]; });
+  var start = 0;
+  var values = [];
+  function writeRange() {
+    if (values.length) sheet.getRange(existing.__row, start, 1, values.length).setValues([values]);
+  }
+  fields.forEach(function (header) {
+    var column = columns[header];
+    if (column !== start + values.length) {
+      writeRange();
+      start = column;
+      values = [];
+    }
+    values.push(safeCell_(changes[header]));
   });
-  sheet.getRange(rowIndex, 1, 1, headers.length).setValues([row]);
+  writeRange();
   invalidate_(key);
-  return getObjectById_(key, idValue);
+  // A key migration may have updated the ID itself.
+  var idColumn = CONFIG.ID_COLUMNS[key];
+  var nextID = Object.prototype.hasOwnProperty.call(changes, idColumn) ? changes[idColumn] : idValue;
+  return getObjectById_(key, nextID);
 }
 
 function getObjectById_(key, idValue) {
@@ -233,6 +258,7 @@ function getObjectById_(key, idValue) {
 
 function deleteObject_(key, idValue) {
   var sheet = getSheet_(key, true);
+  writableColumns_(key, sheet);
   var rowIndex = findRowIndex_(key, idValue);
   if (rowIndex === -1) return false;
   sheet.deleteRow(rowIndex);

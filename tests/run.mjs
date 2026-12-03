@@ -764,6 +764,173 @@ await testAsync('resetting restores seeded counts (idempotent seed)', async () =
   eq(second.data.activities.length, first.data.activities.length);
 });
 
+
+console.log('\n6. Rollout regressions');
+
+test('executive filter scopes the KPI records, including empty drill-downs', () => {
+  load(client, 'src/app/70-views-command.js');
+  const state = {
+    data: JSON.parse(read('data/seed.json')),
+    session: null,
+    execFilters: { type: 'EXPLORATORY' }
+  };
+  const data = SCCC.Views.executiveData(state);
+  ok(data.collaborations.length > 0);
+  ok(data.collaborations.every(c => c.AgreementType === 'EXPLORATORY'));
+  const kpis = D.globalKPIs(data);
+  eq(kpis.withoutImplementation, 0);
+  eq(kpis.ids.withoutImplementation, []);
+  eq(kpis.agencies, kpis.ids.agencies.length);
+  eq(kpis.exploratory, kpis.ids.exploratory.length);
+});
+
+test('detail views receive the visible milestones from the shared data context', () => {
+  const milestones = [{ MilestoneID: 'M-1', ActivityID: 'A-1' }];
+  eq(D.contextData(null, { milestones }).milestones, milestones);
+  eq(D.contextData(null, {}).milestones, []);
+});
+
+test('spreadsheet writes follow reordered headers and preserve unrelated cells', () => {
+  const gas = makeSandbox();
+  load(gas, 'apps-script/Config.gs');
+  load(gas, 'apps-script/Database.gs');
+  const headers = gas.CONFIG.SCHEMAS.agencies.slice();
+  headers.splice(1, 0, 'Personal annotation');
+  const shortName = headers.indexOf('ShortName');
+  [headers[2], headers[shortName]] = [headers[shortName], headers[2]];
+  const rows = [headers];
+  gas.getSheet_ = () => ({
+    getName: () => 'Agencies',
+    getLastColumn: () => headers.length,
+    getLastRow: () => rows.length,
+    appendRow: row => rows.push(row),
+    getRange: (r, c, h, w) => ({
+      getValues: () => rows.slice(r - 1, r - 1 + h).map(row => row.slice(c - 1, c - 1 + w)),
+      setValues: values => values.forEach((row, i) => row.forEach((v, j) => { rows[r - 1 + i][c - 1 + j] = v; }))
+    })
+  });
+  gas.appendObject_('agencies', { AgencyID: 'A-1', AgencyName: 'Initial name', ShortName: 'QA' });
+  rows[1][1] = 'Manual value';
+  const updated = gas.updateObject_('agencies', 'A-1', { AgencyName: 'Updated name' });
+  eq(updated.AgencyName, 'Updated name');
+  eq(updated.ShortName, 'QA');
+  eq(rows[1][1], 'Manual value');
+  headers.push('AgencyName');
+  throws(() => gas.updateObject_('agencies', 'A-1', { AgencyName: 'Ambiguous' }), /duplicate column/);
+  eq(rows[1][headers.indexOf('AgencyName')], 'Updated name');
+});
+
+test('date validation accepts leap days only in real years and rejects malformed values', () => {
+  load(server, 'apps-script/Validation.gs');
+  eq(server.optionalDate_('2024-02-29', 'Target date'), '2024-02-29');
+  eq(server.optionalDate_(null, 'Target date'), null);
+  ['2026-02-29', '2026-02-30', '2026-04-31', '2026-13-01', '2026-01-01 junk'].forEach(value => {
+    throws(() => server.optionalDate_(value, 'Target date'), /must be a valid date/);
+  });
+});
+
+test('unknown faculty and PIC assignments are rejected before any record write', () => {
+  const gas = makeSandbox();
+  ['Config', 'Permissions', 'Validation', 'Audit', 'Activities', 'Collaborations'].forEach(name => load(gas, 'apps-script/' + name + '.gs'));
+  gas.getSession_ = () => gas.Perm.buildSession({ Role: 'SUPER_ADMIN', UserID: 'admin@example.org', Status: 'ACTIVE' });
+  gas.requireCapability_ = gas.getSession_;
+  gas.permissionContext_ = () => ({});
+  gas.withLock_ = fn => fn();
+  gas.getObjectById_ = key => ['agencies', 'collaborations'].includes(key) ? { CollaborationID: 'C-1', AgencyID: 'A-1' } : null;
+  gas.readObjects_ = () => [];
+  const attempted = [];
+  gas.appendObject_ = (...args) => attempted.push(args);
+  gas.updateObject_ = (...args) => attempted.push(args);
+  const c = gas.apiSaveCollaboration({ AgencyID: 'A-1', CollaborationTitle: 'Test', FacultyIDs: ['MISSING'] });
+  const a = gas.apiSaveActivity({ CollaborationID: 'C-1', ActivityTitle: 'Test', PICUserIDs: ['missing@example.org'] });
+  eq(c.ok, false);
+  ok(/faculty does not exist/.test(c.error), c.error);
+  eq(a.ok, false);
+  ok(/PIC is missing/.test(a.error), a.error);
+  eq(attempted, []);
+});
+
+test('a partial health-settings change is checked against existing weights before writing', () => {
+  const gas = makeSandbox();
+  ['Config', 'Code', 'Validation', 'Audit'].forEach(name => load(gas, 'apps-script/' + name + '.gs'));
+  gas.requireCapability_ = () => ({ userID: 'admin@example.org' });
+  gas.withLock_ = fn => fn();
+  const current = Object.assign({}, gas.CONFIG.DEFAULT_SETTINGS);
+  gas.getSettings_ = () => current;
+  gas.getObjectById_ = () => ({});
+  gas.nowIso_ = () => '2026-12-03T09:00:00';
+  gas.bumpRevisionUnlocked_ = () => 2;
+  gas.audit_ = () => {};
+  gas.updateObject_ = (table, key, patch) => { current[key] = patch.SettingValue; };
+  eq(gas.apiSaveSettings({ HealthWeightCompletion: 99 }).ok, false);
+  eq(current.HealthWeightCompletion, 30);
+  eq(gas.apiSaveSettings({ HealthWeightCompletion: 35, HealthWeightEvidence: 20 }).ok, false);
+  eq(gas.apiSaveSettings({ HealthWeightCompletion: 35, HealthWeightReporting: 15 }).ok, true);
+  eq(current.HealthWeightCompletion, 35);
+});
+
+test('setup bootstrap is tied to a verified configured email and admin diagnostics are gated', () => {
+  const gas = makeSandbox();
+  ['Config', 'Permissions', 'Auth', 'Setup', 'Code', 'Audit'].forEach(name => load(gas, 'apps-script/' + name + '.gs'));
+  let caller = 'intruder@example.org';
+  const properties = new Map([['BOOTSTRAP_ADMIN_EMAIL', 'admin@example.org']]);
+  const sheet = { getSheetByName: () => ({}) };
+  let users = [];
+  let bootstrapped = 0;
+  gas.getSpreadsheet_ = () => sheet;
+  gas.PropertiesService = { getScriptProperties: () => ({getProperty: k => properties.get(k), deleteProperty: k => properties.delete(k)}) };
+  gas.Session = { getActiveUser: () => ({getEmail: () => caller}) };
+  gas.readObjects_ = () => users;
+  gas.withLock_ = fn => fn();
+  gas.initialiseDatabaseLocked_ = email => {
+    bootstrapped++;
+    return { email };
+  };
+  throws(() => gas.initialiseDatabase(), /configured as BOOTSTRAP_ADMIN_EMAIL/);
+  eq(bootstrapped, 0);
+  caller = 'admin@example.org';
+  eq(gas.initialiseDatabase().email, caller);
+  eq(properties.has('BOOTSTRAP_ADMIN_EMAIL'), false);
+  users = [{Email:caller, UserID:caller, Role:'SUPER_ADMIN', Status:'ACTIVE'}, {Email:'pic@example.org', UserID:'pic@example.org', Role:'PIC', Status:'ACTIVE'}];
+  caller = 'pic@example.org';
+  throws(() => gas.initialiseDatabase(), /role does not permit/);
+  throws(() => gas.getDatabaseStatus(), /role does not permit/);
+  caller = 'intruder@example.org';
+  gas.__SESSION_CACHE = null;
+  eq(gas.apiGetRevision().code, 'NOT_REGISTERED');
+  eq(gas.apiBootstrap().code, 'NOT_REGISTERED');
+});
+
+await testAsync('paused polling starts no timer and ignores visibility refresh', async () => {
+  const browser = makeSandbox();
+  ['00-util', '10-config', '20-permissions', '30-derive', '55-store'].forEach(file => load(browser, 'src/app/' + file + '.js'));
+  let timers = 0;
+  let requests = 0;
+  browser.setInterval = () => { timers++; return 123; };
+  browser.clearInterval = () => {};
+  const Store = browser.SCCC.Store.init({kind: 'live', revision: async () => { requests++; return null; }});
+  Store.savePrefs({ pollSeconds: 0 });
+  Store.restartPolling();
+  await Store.poll();
+  eq(timers, 0);
+  eq(requests, 0);
+  Store.savePrefs({ pollSeconds: 45 });
+  Store.restartPolling();
+  eq(timers, 1);
+});
+
+test('milestone updates require an existing record on the same activity', () => {
+  const gas = makeSandbox();
+  ['Config', 'Validation', 'Audit', 'Milestones'].forEach(name => load(gas, 'apps-script/' + name + '.gs'));
+  gas.requireCapability_ = () => ({ userID: 'admin@example.org', role: 'SUPER_ADMIN' });
+  gas.withLock_ = fn => fn();
+  gas.getObjectById_ = (table, id) => table === 'milestones' && id === 'M-1' ? { ActivityID: 'A-1' } : null;
+  gas.appendObject_ = () => { throw new Error('Unexpected insert'); };
+  gas.updateObject_ = () => { throw new Error('Unexpected update'); };
+  eq(gas.apiSaveMilestone({ ActivityID: 'A-2', MilestoneID: 'M-1' }).error, 'The milestone does not belong to this activity.');
+  eq(gas.apiSaveMilestone({ ActivityID: 'A-1', MilestoneID: 'M-2' }).error, 'Milestone not found.');
+});
+
 /* ---------------------------------------------------------------- summary */
 console.log('\n' + '─'.repeat(56));
 if (failures.length) {

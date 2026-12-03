@@ -332,6 +332,7 @@
       users: data.users || [],
       collabAssignments: data.collabAssignments || [],
       activityAssignments: data.activityAssignments || [],
+      milestones: data.milestones || [],
       reports: data.reports || [],
       documents: data.documents || [],
       settings: data.settings || {}
@@ -371,16 +372,20 @@
       const isSigned = (C.AGREEMENT_STATUS[c.AgreementStatus] || {}).signed;
       return isSigned && c.AgreementType !== 'EXPLORATORY' && implementationCount(c.CollaborationID) === 0;
     });
-    const progressValues = real.filter(D.isImplementation).map(a => U.pct(a.ProgressPercentage)).filter(v => v !== null);
+    const withProgress = real.filter(a => D.isImplementation(a) && U.pct(a.ProgressPercentage) !== null);
+    const progressValues = withProgress.map(a => U.pct(a.ProgressPercentage));
+    const currentReports = real.filter(a => !outdated.includes(a));
+    const agencies = ctx.agencies.filter(a => (a.Status || 'ACTIVE') === 'ACTIVE');
+    const exploratory = collabs.filter(c => c.AgreementType === 'EXPLORATORY' || c.AgreementStatus === 'EXPLORATORY');
 
     return {
-      agencies: ctx.agencies.filter(a => (a.Status || 'ACTIVE') === 'ACTIVE').length,
+      agencies: agencies.length,
       agenciesTotal: ctx.agencies.length,
       reportedMoU: signedMoU.filter(c => !verified(c)).length,
       verifiedMoU: signedMoU.filter(verified).length,
       reportedLoI: signedLoI.filter(c => !verified(c)).length,
       verifiedLoI: signedLoI.filter(verified).length,
-      exploratory: collabs.filter(c => c.AgreementType === 'EXPLORATORY' || c.AgreementStatus === 'EXPLORATORY').length,
+      exploratory: exploratory.length,
       awaitingVerification: collabs.filter(c => c.VerificationStatus === 'PENDING_VERIFICATION').length,
       withoutImplementation: noImplementation.length,
       ongoing: ongoing.length,
@@ -391,10 +396,12 @@
       expiring: expiring.length,
       outdatedReports: outdated.length,
       completionRate: progressValues.length ? Math.round(U.sum(progressValues) / progressValues.length) : null,
-      reportingCompliance: real.length ? Math.round(((real.length - outdated.length) / real.length) * 100) : null,
+      reportingCompliance: real.length ? Math.round(currentReports.length / real.length * 100) : null,
       signedTotal: signedMoU.length + signedLoI.length,
       verificationRate: collabs.length ? Math.round((collabs.filter(verified).length / collabs.length) * 100) : null,
       ids: {
+        agencies: agencies.map(a => a.AgencyID),
+        reportingCurrent: currentReports.map(a => a.ActivityID),
         overdue: overdue.map(a => a.ActivityID),
         ongoing: ongoing.map(a => a.ActivityID),
         completed: completed.map(a => a.ActivityID),
@@ -402,7 +409,7 @@
         withoutTimeline: withoutTimeline.map(a => a.ActivityID),
         outdatedReports: outdated.map(a => a.ActivityID),
         all: collabs.map(c => c.CollaborationID),
-        withProgress: real.filter(a => U.pct(a.ProgressPercentage) !== null).map(a => a.ActivityID),
+        withProgress: withProgress.map(a => a.ActivityID),
         withoutImplementation: noImplementation.map(c => c.CollaborationID),
         expiring: expiring.map(c => c.CollaborationID),
         awaitingVerification: collabs.filter(c => c.VerificationStatus === 'PENDING_VERIFICATION').map(c => c.CollaborationID),
@@ -410,7 +417,7 @@
         verifiedMoU: signedMoU.filter(verified).map(c => c.CollaborationID),
         reportedLoI: signedLoI.filter(c => !verified(c)).map(c => c.CollaborationID),
         verifiedLoI: signedLoI.filter(verified).map(c => c.CollaborationID),
-        exploratory: collabs.filter(c => c.AgreementType === 'EXPLORATORY').map(c => c.CollaborationID)
+        exploratory: exploratory.map(c => c.CollaborationID)
       }
     };
   };

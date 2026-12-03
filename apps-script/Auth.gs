@@ -29,7 +29,7 @@ function getActiveEmail_() {
  */
 var __SESSION_CACHE = null;
 
-function getSession_() {
+function getSession_(recordLogin) {
   if (__SESSION_CACHE) return __SESSION_CACHE;
 
   var email = getActiveEmail_();
@@ -67,7 +67,7 @@ function getSession_() {
 
   var session = Perm.buildSession(user);
   __SESSION_CACHE = session;
-  touchLastLogin_(user, email);
+  if (recordLogin !== false) touchLastLogin_(user, email);
   return session;
 }
 

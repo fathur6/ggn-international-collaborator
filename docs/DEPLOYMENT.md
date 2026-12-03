@@ -94,6 +94,43 @@ For routine releases:
 - Keep production worksheet contents and existing access settings unchanged.
 - Keep logs and screenshots containing identities or institutional records private.
 
+## Scheduled Google sharing
+
+The production web app stays in user-accessing mode. The workbook remains
+Restricted. Its Editors must be trusted to manage the Users registry and see
+the full workbook. A standalone project runs every five minutes under the PPS
+workbook owner's account and reads the Users worksheet by header name.
+
+1. In the PPS account, create a standalone Apps Script project and upload the files
+   under `sharing-sync/`. Keep this project private to PPS. Do not deploy it.
+2. In that project's **Project Settings → Script properties**, add `SPREADSHEET_ID`
+   using the private production workbook ID. If PPS has designated an owned My Drive
+   folder whose contents all approved administrators can view, add `DRIVE_FOLDER_ID`.
+   The folder setting can be added after Sheet-only setup.
+3. In the Apps Script editor, run `previewSharingSync` and approve the Drive,
+   Sheets and trigger authorisations under PPS. The preview changes no permissions.
+   Check the planned grants, removals and existing access in the result.
+4. Run `installSharingSync` once, then run `syncSharingAccess` for immediate
+   reconciliation. Check the Apps Script execution and confirm **Google sharing**
+   under **Users & Roles** in the web app. Verify sign-in using the intended
+   institutional Google account.
+
+The sync grants Editor on the Sheet and Viewer on the configured folder only to
+active UniSZA Super Administrators. Existing individual grants are retained.
+PPS should review insufficient existing grants directly in Drive. If someone is
+removed, deactivated or downgraded, the sync removes its own matching direct
+grants. If PPS wants to adopt a managed grant as manually approved access, pause
+the trigger and remove the matching `SHARING_GRANT:` entry from the standalone
+project's Script Properties before re-enabling it. Drive exposes a per-user
+permission ID, so an identical replacement grant otherwise looks the same.
+
+To pause provisioning, remove the trigger from the standalone Apps Script
+project. Existing grants stay in effect. Before replacing a configured target,
+resolve the recorded grants on the old target and review the private
+`SHARING_TARGETS` setting. PPS should investigate any Failed or stale status before
+onboarding another administrator. Faculty, PIC and partner accounts require a
+separate workbook access design.
+
 ## Troubleshooting
 
 | Symptom | Action |

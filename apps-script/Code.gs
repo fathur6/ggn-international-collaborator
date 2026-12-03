@@ -35,6 +35,7 @@ function apiBootstrap() {
       session: session,
       data: data,
       revision: getRevision_(),
+      sharing: readSharingStatus_(session, true),
       updatedAt: nowIso_(),
       serverTime: nowIso_(),
       source: 'live',
@@ -47,12 +48,13 @@ function apiBootstrap() {
 }
 
 /**
- * Lightweight polling endpoint: one small Settings read, no full dataset.
+ * Lightweight polling endpoint. Sharing status is checked only for user managers.
  */
 function apiGetRevision() {
   try {
-    getSession_(false);
-    return { ok: true, revision: getRevision_(), updatedAt: nowIso_() };
+    var session = getSession_(false);
+    var sharing = readSharingStatus_(session, false);
+    return { ok: true, revision: getRevision_(), sharingCheckedAt: sharing ? sharing.checkedAt : null, updatedAt: nowIso_() };
   } catch (err) {
     return fail_(err);
   }

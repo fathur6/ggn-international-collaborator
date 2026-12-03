@@ -931,6 +931,166 @@ test('milestone updates require an existing record on the same activity', () => 
   eq(gas.apiSaveMilestone({ ActivityID: 'A-1', MilestoneID: 'M-2' }).error, 'Milestone not found.');
 });
 
+
+function sharingFixture() {
+  const gas = makeSandbox();
+  gas.console = { error() {}, info() {} };
+  const owner = 'owner.test@unisza.edu.my';
+  const editor = 'existing.admin@unisza.edu.my';
+  const joiner = 'new.admin@unisza.edu.my';
+  const users = [
+    ['Role', 'Status', 'Email'],
+    ['SUPER_ADMIN', 'ACTIVE', owner],
+    ['SUPER_ADMIN', 'ACTIVE', editor],
+    ['SUPER_ADMIN', 'ACTIVE', ' NEW.ADMIN@unisza.edu.my '],
+    ['SUPER_ADMIN', 'ACTIVE', 'external@example.org'],
+    ['FACULTY_ADMIN', 'ACTIVE', 'faculty@unisza.edu.my']
+  ];
+  const permissions = {
+    book: [{ id: 'owner', type: 'user', role: 'owner', emailAddress: owner },
+      { id: 'manual', type: 'user', role: 'writer', emailAddress: editor }],
+    folder: [{ id: 'manual-folder', type: 'user', role: 'reader', emailAddress: editor },
+      { id: 'owner', type: 'user', role: 'owner', emailAddress: owner }]
+  };
+  const properties = { SPREADSHEET_ID: 'book', DRIVE_FOLDER_ID: 'folder' };
+  const output = [];
+  const statusTab = {
+    getLastRow: () => output.length,
+    getMaxRows: () => 100,
+    getRange: (row, col, count) => ({
+      getValues: () => output.slice(row - 1, row - 1 + count),
+      setValues: values => output.splice(0, output.length, ...values)
+    })
+  };
+  const workbook = {
+    getSheetByName: name => name === 'Users' ? { getDataRange: () => ({ getValues: () => users }) } : statusTab
+  };
+  gas.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  gas.Session = { getEffectiveUser: () => ({ getEmail: () => owner }) };
+  gas.SpreadsheetApp = { openById: () => workbook, flush() {} };
+  gas.PropertiesService = { getScriptProperties: () => ({
+    getProperty: key => properties[key],
+    setProperty: (key, value) => { properties[key] = value; },
+    getProperties: () => properties,
+    deleteProperty: key => { delete properties[key]; }
+  }) };
+  let serial = 0;
+  gas.Drive = {
+    Files: { get: id => ({ ownedByMe: true, owners: [{emailAddress: owner}], capabilities: {canShare: true},
+      mimeType: 'application/vnd.google-apps.' + (id === 'book' ? 'spreadsheet' : 'folder') }) },
+    Permissions: {
+      list: id => ({ permissions: permissions[id].map(entry => ({ ...entry })) }),
+      create: (permission, id) => {
+        const created = { ...permission, id: 'managed-' + ++serial };
+        permissions[id].push(created);
+        return created;
+      },
+      remove: (id, permissionId) => {
+        const index = permissions[id].findIndex(entry => entry.id === permissionId);
+        if (index === -1) throw new Error('Permission missing');
+        permissions[id].splice(index, 1);
+      }
+    }
+  };
+  load(gas, 'sharing-sync/SharingSync.gs');
+  return { gas, users, permissions, properties, output, editor, joiner };
+}
+
+test('sharing preview has no side effects and sync grants only active UniSZA super admins', () => {
+  const { gas, permissions, properties, joiner, output } = sharingFixture();
+  const preview = gas.previewSharingSync();
+  eq(preview.additions.map(entry => [entry.email, entry.resource]), [[joiner, 'Sheet'], [joiner, 'Drive folder']]);
+  eq(preview.statuses.find(row => row[0] === joiner)[1], 'Pending');
+  eq(Object.keys(properties).length, 2);
+  eq(output.length, 0);
+  const run = gas.syncSharingAccess();
+  eq(run.additions.length, 2);
+  eq(permissions.book.find(entry => entry.emailAddress === joiner).role, 'writer');
+  eq(permissions.folder.find(entry => entry.emailAddress === joiner).role, 'reader');
+  eq(output.find(row => row[0] === joiner)[1], 'Granted');
+  eq(gas.syncSharingAccess().additions, []);
+});
+
+test('a downgrade revokes managed permissions and preserves pre-existing grants', () => {
+  const { gas, users, permissions, editor, joiner } = sharingFixture();
+  gas.syncSharingAccess();
+  users[3][0] = 'FACULTY_ADMIN';
+  const result = gas.syncSharingAccess();
+  eq(result.removals.map(entry => entry.email), [joiner, joiner]);
+  eq(permissions.book.map(entry => entry.emailAddress).includes(joiner), false);
+  eq(permissions.folder.map(entry => entry.emailAddress).includes(joiner), false);
+  eq(permissions.book.find(entry => entry.emailAddress === editor).id, 'manual');
+});
+
+test('a manually modified permission is kept when the user is deleted', () => {
+  const { gas, users, permissions, joiner } = sharingFixture();
+  gas.syncSharingAccess();
+  permissions.folder.find(entry => entry.emailAddress === joiner).role = 'commenter';
+  users.splice(3, 1);
+  eq(gas.syncSharingAccess().removals, [{ email: joiner, resource: 'Sheet' }]);
+  eq(permissions.folder.find(entry => entry.emailAddress === joiner).role, 'commenter');
+});
+
+test('an unexpected workbook editor or general grant blocks provisioning', () => {
+  const { gas, permissions, output } = sharingFixture();
+  permissions.book.push({ id: 'unexpected', type: 'user', role: 'writer', emailAddress: 'faculty@unisza.edu.my' });
+  throws(() => gas.syncSharingAccess(), /outside the active UniSZA/);
+  eq(output[1][1], 'Failed');
+  permissions.book.pop();
+  permissions.book.push({ id: 'general', type: 'domain', role: 'reader' });
+  throws(() => gas.syncSharingAccess(), /Restricted sharing/);
+  eq(permissions.book.length, 3);
+});
+
+test('sharing retries a failed grant without recreating a successful grant', () => {
+  const { gas, permissions, joiner, output } = sharingFixture();
+  const create = gas.Drive.Permissions.create;
+  gas.Drive.Permissions.create = (entry, id) => {
+    if (id === 'folder') throw new Error('Temporary Drive error');
+    return create(entry, id);
+  };
+  gas.syncSharingAccess();
+  eq(output.find(row => row[0] === joiner)[1], 'Failed');
+  eq(permissions.book.filter(entry => entry.emailAddress === joiner).length, 1);
+  gas.Drive.Permissions.create = create;
+  eq(gas.syncSharingAccess().additions, [{ email: joiner, resource: 'Drive folder' }]);
+  eq(output.find(row => row[0] === joiner)[1], 'Granted');
+});
+
+test('sharing revocation failures are retried before provisioning more access', () => {
+  const { gas, users, permissions, joiner, output } = sharingFixture();
+  gas.syncSharingAccess();
+  users[3][1] = 'INACTIVE';
+  users.push(['SUPER_ADMIN', 'ACTIVE', 'waiting@unisza.edu.my']);
+  const remove = gas.Drive.Permissions.remove;
+  gas.Drive.Permissions.remove = (id, permissionId) => {
+    if (id === 'book') throw new Error('Temporary Drive error');
+    return remove(id, permissionId);
+  };
+  gas.syncSharingAccess();
+  eq(permissions.book.some(entry => entry.emailAddress === joiner), true);
+  eq(permissions.book.some(entry => entry.emailAddress === 'waiting@unisza.edu.my'), false);
+  eq(output[1][1], 'Failed');
+  gas.Drive.Permissions.remove = remove;
+  gas.syncSharingAccess();
+  eq(permissions.book.some(entry => entry.emailAddress === joiner), false);
+  eq(permissions.book.some(entry => entry.emailAddress === 'waiting@unisza.edu.my'), true);
+});
+
+test('dashboard returns sharing status only to authorised user managers', () => {
+  const gas = makeSandbox();
+  ['Config', 'Permissions', 'SharingStatus'].forEach(name => load(gas, 'apps-script/' + name + '.gs'));
+  let reads = 0;
+  gas.getSpreadsheet_ = () => {
+    reads++;
+    return { getSheetByName: () => null };
+  };
+  eq(gas.readSharingStatus_(gas.Perm.buildSession({ Role: 'FACULTY_ADMIN' }), true), null);
+  eq(reads, 0);
+  eq(gas.readSharingStatus_(gas.Perm.buildSession({ Role: 'SUPER_ADMIN' }), true), null);
+  eq(reads, 1);
+});
+
 /* ---------------------------------------------------------------- summary */
 console.log('\n' + '─'.repeat(56));
 if (failures.length) {

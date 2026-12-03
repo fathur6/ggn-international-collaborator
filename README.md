@@ -68,6 +68,7 @@ The demo role switcher is available only in the standalone build.
 | `data/` | Browser-only synthetic fixtures |
 | `build/build.mjs` | Dependency-free build for demo and Apps Script |
 | `apps-script/` | Backend, schema, mandatory environment configuration and generated UI |
+| `sharing-sync/` | Standalone PPS project for scheduled Google sharing |
 | `tests/run.mjs` | Logic, integrity, permission and isolation checks |
 | `tools/` | Deployment and browser checks |
 | `docs/DATA-MODEL.md` | Schema, vocabulary and integrity rules |

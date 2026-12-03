@@ -185,12 +185,16 @@
         '<div class="skeleton" style="height:340px"></div></div>';
     } else if (!state.session) {
       const accessDenied = Store.hasAccessError();
-      view.innerHTML = '<div class="page">' + UI.empty({
-        icon: accessDenied ? 'shield' : 'alertCircle',
-        title: accessDenied ? 'No authorised access' : 'Could not load records',
-        text: state.error || 'Check your connection and retry.',
-        action: '<button class="btn" data-act="refresh" type="button">Retry</button>'
-      }) + '</div>';
+      if (accessDenied && state.source === 'live' && state.errorCode === 'IDENTITY_UNAVAILABLE') {
+        view.innerHTML = Views.signIn(state);
+      } else {
+        view.innerHTML = '<div class="page">' + UI.empty({
+          icon: accessDenied ? 'shield' : 'alertCircle',
+          title: accessDenied ? 'No authorised access' : 'Could not load records',
+          text: state.error || 'Check your connection and retry.',
+          action: '<button class="btn" data-act="refresh" type="button">Retry</button>'
+        }) + '</div>';
+      }
     } else {
       const route = state.route;
       let html = '';
@@ -491,7 +495,10 @@
       }).join('') : '<div class="menu__item" style="cursor:default;color:var(--muted)">Identity is resolved by Google</div>') +
       (state.source === 'demo' ? '<div class="menu__sep"></div><div class="menu__item" style="cursor:default;color:var(--faint);font-size:10.5px;line-height:1.4">Role switching is a demonstration aid, not authentication.</div>' : '') +
       '<div class="menu__sep"></div>' +
-      '<button class="menu__item" data-act="goto-settings" type="button">' + C.icon('settings', 15) + ' Settings</button>';
+      '<button class="menu__item" data-act="goto-settings" type="button">' + C.icon('settings', 15) + ' Settings</button>' +
+      (state.session && state.session.authMethod === 'token'
+        ? '<button class="menu__item" data-act="signin-signout" type="button">Sign out of this device</button>'
+        : '');
 
     root.appendChild(menu);
     const rect = anchor.getBoundingClientRect();
@@ -724,7 +731,103 @@
     },
     'cal-prev': () => { const d = Store.state.calendarMonth ? new Date(Store.state.calendarMonth) : new Date(); Store.state.calendarMonth = new Date(d.getFullYear(), d.getMonth() - 1, 1); App.render(); },
     'cal-next': () => { const d = Store.state.calendarMonth ? new Date(Store.state.calendarMonth) : new Date(); Store.state.calendarMonth = new Date(d.getFullYear(), d.getMonth() + 1, 1); App.render(); },
-    'cal-today': () => { Store.state.calendarMonth = new Date(); App.render(); }
+    'cal-today': () => { Store.state.calendarMonth = new Date(); App.render(); },
+
+    /* ----------------------------------------------------- partner sign-in */
+    'signin-start': async () => {
+      const input = document.getElementById('signin-email');
+      const email = ((input && input.value) || '').trim();
+      if (!email) {
+        Store.state.signIn = { step: 'email', email: '', busy: false, notice: null, error: 'Enter the email address PPS registered for you.' };
+        App.render();
+        return;
+      }
+      Store.state.signIn = { step: 'email', email: email, busy: true, notice: null, error: null };
+      App.render();
+      try {
+        await Store.signInStart(email);
+        Store.state.signIn = { step: 'code', email: email, busy: false, notice: 'If that address is registered with PPS, a code is on its way.', error: null };
+      } catch (err) {
+        Store.state.signIn = { step: 'email', email: email, busy: false, notice: null, error: err.message };
+      }
+      App.render();
+    },
+    'signin-verify': async () => {
+      const input = document.getElementById('signin-code');
+      const code = ((input && input.value) || '').replace(/\D/g, '');
+      const email = (Store.state.signIn && Store.state.signIn.email) || '';
+      if (!/^\d{6}$/.test(code)) {
+        Store.state.signIn = Object.assign({}, Store.state.signIn, { busy: false, error: 'Enter the six-digit code exactly as it appears in the email.' });
+        App.render();
+        return;
+      }
+      Store.state.signIn = Object.assign({}, Store.state.signIn, { busy: true, notice: null, error: null });
+      App.render();
+      try {
+        await Store.signInVerify(email, code);
+        await Store.load();
+        Store.state.signIn = { step: 'email', email: '', busy: false, notice: null, error: null };
+        App.render();
+        UI.toast('Signed in', 'Partner access confirmed.');
+      } catch (err) {
+        Store.state.signIn = Object.assign({}, Store.state.signIn, { busy: false, error: err.message });
+        App.render();
+      }
+    },
+    'signin-redeem': async () => {
+      const input = document.getElementById('signin-invite-code');
+      const code = ((input && input.value) || '').trim().toUpperCase();
+      if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) {
+        Store.state.signIn = Object.assign({}, Store.state.signIn, { busy: false, error: 'Enter the code exactly as PPS sent it, including the dash.' });
+        App.render();
+        return;
+      }
+      Store.state.signIn = Object.assign({}, Store.state.signIn, { busy: true, notice: null, error: null });
+      App.render();
+      try {
+        await Store.redeemInvite(code);
+        await Store.load();
+        Store.state.signIn = { step: 'email', email: '', busy: false, notice: null, error: null };
+        App.render();
+        UI.toast('Signed in', 'Partner access confirmed.');
+      } catch (err) {
+        Store.state.signIn = Object.assign({}, Store.state.signIn, { busy: false, error: err.message });
+        App.render();
+      }
+    },
+    'signin-email': () => {
+      Store.state.signIn = Object.assign({}, Store.state.signIn, { step: 'email', busy: false, notice: null, error: null });
+      App.render();
+    },
+    'signin-invite': () => {
+      Store.state.signIn = Object.assign({}, Store.state.signIn, { step: 'invite', busy: false, notice: null, error: null });
+      App.render();
+    },
+    'signin-signout': async () => {
+      try { await Store.signOut(); } catch (err) { /* the token is already discarded locally */ }
+      Store.state.session = null;
+      Store.state.error = null;
+      Store.state.errorCode = null;
+      Store.state.signIn = { step: 'email', email: '', busy: false, notice: null, error: null };
+      try { await Store.load(); } catch (err) { /* the sign-in screen takes over */ }
+      App.render();
+    },
+    'issue-invite': async el => {
+      const id = el.getAttribute('data-id');
+      try {
+        const result = await Store.issueInvite(id);
+        const ctl = UI.modal({
+          title: 'Partner invitation code',
+          sub: result.email,
+          body: '<p class="tiny muted" style="margin:0 0 12px">Share this code with the partner through a trusted channel. It can be used once, expires in seven days, and only ever resolves to this account.</p>' +
+            '<div class="mono" style="font-size:22px;letter-spacing:.14em;text-align:center;padding:16px;border:1px dashed var(--border);border-radius:10px">' + U.escapeHtml(result.code) + '</div>',
+          footer: '<button class="btn" data-act="close-modal" type="button">Close</button>'
+        });
+        ctl.el.querySelector('[data-act=close-modal]').addEventListener('click', ctl.close);
+      } catch (err) {
+        UI.toast('Could not issue a code', err.message, 'error');
+      }
+    }
   };
 
   /* ------------------------------------------------------------ delegation */

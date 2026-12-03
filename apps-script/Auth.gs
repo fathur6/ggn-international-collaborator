@@ -64,6 +64,24 @@ function viewerIdentity_() {
 var __SESSION_CACHE = null;
 
 /**
+ * Bearer-token context for this execution. apiCall() sets these before it
+ * dispatches, so an anonymous external partner can still resolve a session.
+ */
+var __REQUEST_TOKEN = null;
+var __EXTERNAL_SESSION = null;
+
+/**
+ * Session for a browser that the platform cannot identify. Returns null when the
+ * token is missing, expired, revoked or no longer backed by an eligible account.
+ */
+function externalSession_() {
+  if (__EXTERNAL_SESSION) return __EXTERNAL_SESSION;
+  if (!__REQUEST_TOKEN) return null;
+  __EXTERNAL_SESSION = resolveExternalToken_(__REQUEST_TOKEN);
+  return __EXTERNAL_SESSION;
+}
+
+/**
  * Resolves the authenticated session or throws.
  * Cached for the duration of one execution.
  *
@@ -75,18 +93,27 @@ function getSession_(recordLogin, allowOwnerViewer) {
 
   var identity = viewerIdentity_();
   var email = identity.email;
-  if (!email) {
-    throw authError_(
-      'The dashboard could not verify your Google account. Sign in with your UniSZA Google account and reload. Personal Gmail addresses are not identified by this deployment; ask PPS to register a UniSZA account instead.',
-      'IDENTITY_UNAVAILABLE'
-    );
-  }
 
-  var ownerEmail = ownerViewerEmail_();
-  if (!allowOwnerViewer && ownerEmail && email === ownerEmail) {
+  if (email) {
+    var ownerEmail = ownerViewerEmail_();
+    if (!allowOwnerViewer && ownerEmail && email === ownerEmail) {
+      throw authError_(
+        'This is the account that owns the deployment. Sign in with your own account to use the dashboard.',
+        'OWNER_ACCOUNT'
+      );
+    }
+  } else {
+    // External partners are anonymous to the platform; their signed-in email is
+    // proven by the token issued through ExternalAuth.gs.
+    var external = externalSession_();
+    if (external) {
+      __SESSION_CACHE = external.session;
+      if (recordLogin !== false) touchLastLogin_(external.user, external.session.email);
+      return __SESSION_CACHE;
+    }
     throw authError_(
-      'This is the account that owns the deployment. Sign in with your own UniSZA account to use the dashboard.',
-      'OWNER_ACCOUNT'
+      'The dashboard could not verify your Google account. Sign in with your UniSZA Google account, or use the partner sign-in option if PPS registered you with an external address.',
+      'IDENTITY_UNAVAILABLE'
     );
   }
 

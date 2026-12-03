@@ -23,6 +23,7 @@
       errorCode: null,
       source: 'demo',
       session: null,
+      signIn: { step: 'email', email: '', busy: false, notice: null, error: null },
       data: { agencies: [], collaborations: [], faculties: [], users: [], collabAssignments: [], activityAssignments: [], activities: [], milestones: [], reports: [], documents: [], auditLogs: [], settings: {} },
       revision: 0,
       updatedAt: null,
@@ -175,6 +176,13 @@
       this.state.expanded = {};
       await this.load();
     },
+
+    /* ------------------------------------------------------ partner sign-in */
+    signInStart(email) { return adapter.signInStart(email); },
+    signInVerify(email, code) { return adapter.signInVerify(email, code); },
+    redeemInvite(code) { return adapter.redeemInvite(code); },
+    issueInvite(userID) { return adapter.issueInvite(userID); },
+    signOut() { return adapter.signOut(); },
 
     restartPolling() {
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }

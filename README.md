@@ -58,10 +58,11 @@ configuration and production fixture isolation.
 The live backend runs as the PPS owner account, so viewers never need Drive access to the
 workbook; the Users registry and server-side scope are the only gate. Identity still comes from
 each viewer's Google session, and an unidentified account is denied rather than defaulted.
-Unknown or inactive accounts are denied. External partner access remains gated by Script
-Properties. The deployment owner account is refused as a viewer. Email is the immutable user key;
-account deletion keeps historical report and audit attribution. The demo role switcher is
-available only in the standalone build.
+Unknown or inactive accounts are denied. External partner access is gated by Script Properties and
+uses a separate email-code or invitation-code sign-in, because accounts outside the Workspace
+domain have no Google identity the deployment can read. The deployment owner account is refused as
+a viewer. Email is the immutable user key; account deletion keeps historical report and audit
+attribution. The demo role switcher is available only in the standalone build.
 
 ## Source layout
 

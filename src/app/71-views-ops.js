@@ -286,6 +286,7 @@
         '<td>' + UI.badge(user.Status || 'ACTIVE') + '</td>' +
         '<td class="tiny faint">' + (user.LastLogin ? U.fmtDateTime(user.LastLogin) : 'Never') + '</td>' +
         '<td><div class="row" style="gap:2px">' +
+          (canManage && user.Role === 'AGENCY_VIEWER' ? '<button class="link-btn" data-act="issue-invite" data-id="' + U.attr(user.UserID) + '" type="button">Access code</button>' : '') +
           (canManage ? '<button class="link-btn" data-act="edit-user" data-id="' + U.attr(user.UserID) + '" type="button">Edit</button>' : '') +
           (canManage && user.UserID !== state.session.userID ? '<button class="link-btn link-btn--muted" data-act="delete-user" data-id="' + U.attr(user.UserID) + '" type="button">Delete</button>' : '') +
         '</div></td>' +

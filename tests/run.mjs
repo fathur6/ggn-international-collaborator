@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -1158,6 +1159,153 @@ test('owner guard bootstrap records the effective account once and never grants 
   gas.Session = { getEffectiveUser: () => ({ getEmail: () => 'someone.else@unisza.edu.my' }) };
   eq(gas.bootstrapOwnerGuard_(), { ok: true, alreadyConfigured: true });
   eq(properties.get('OWNER_VIEWER_EMAIL'), 'pps_tdakademik@unisza.edu.my');
+});
+
+/* ------------------------------------------------------- external sign-in */
+function externalAuthFixture() {
+  const gas = makeSandbox();
+  ['Config', 'Permissions', 'Auth', 'Validation', 'Audit', 'ExternalAuth', 'Code']
+    .forEach(name => load(gas, 'apps-script/' + name + '.gs'));
+
+  const properties = new Map([['EXTERNAL_ACCESS_ENABLED', 'true']]);
+  gas.PropertiesService = {
+    getScriptProperties: () => ({
+      getProperty: key => (properties.has(key) ? properties.get(key) : null),
+      setProperty: (key, value) => properties.set(key, String(value)),
+      deleteProperty: key => properties.delete(key),
+      getProperties: () => Object.fromEntries(properties)
+    })
+  };
+  const mail = [];
+  gas.MailApp = { sendEmail: message => mail.push(message) };
+  gas.Utilities = {
+    getUuid: () => crypto.randomUUID(),
+    DigestAlgorithm: { SHA_256: 'SHA_256' },
+    computeDigest: (algorithm, value) => Array.from(crypto.createHash('sha256').update(String(value)).digest())
+  };
+  gas.Session = { getActiveUser: () => ({ getEmail: () => '' }), getEffectiveUser: () => ({ getEmail: () => 'owner@unisza.edu.my' }) };
+
+  let users = [
+    { UserID: 'partner@uni.edu.tr', Email: 'partner@uni.edu.tr', FullName: 'Partner', Role: 'AGENCY_VIEWER', AgencyID: 'A-TR', Status: 'ACTIVE' }
+  ];
+  gas.readObjects_ = () => users;
+  const audits = [];
+  gas.audit_ = (session, action) => audits.push({ action, email: session && session.email });
+
+  return { gas, properties, mail, audits, setUsers: next => { users = next; } };
+}
+
+function latestCode(mail) {
+  const message = mail[mail.length - 1];
+  if (!message) throw new Error('no mail was sent');
+  const match = /code is (\d{6})/.exec(message.body);
+  if (!match) throw new Error('code missing from mail body');
+  return match[1];
+}
+
+test('partner sign-in mails a hashed single-use code and exchanges it for a token', () => {
+  const { gas, properties, mail } = externalAuthFixture();
+
+  const sent = gas.apiSignInStart({ email: 'partner@uni.edu.tr' });
+  eq(sent.ok, true);
+  eq(mail.length, 1);
+  eq(mail[0].to, 'partner@uni.edu.tr');
+
+  const code = latestCode(mail);
+  const stored = properties.get('SIGNIN_CODE:partner@uni.edu.tr');
+  ok(stored, 'code record must be stored');
+  eq(JSON.stringify(stored).indexOf(code), -1, 'the plaintext code must never be stored');
+
+  const wrong = gas.apiSignInVerify({ email: 'partner@uni.edu.tr', code: code === '000000' ? '111111' : '000000' });
+  eq(wrong.ok, false);
+  eq(wrong.code, 'SIGNIN_INVALID_CODE');
+
+  const verified = gas.apiSignInVerify({ email: 'partner@uni.edu.tr', code });
+  eq(verified.ok, true);
+  ok(/^[a-f0-9]{64}$/.test(verified.token), 'token must be 64 hex characters');
+  eq(verified.session.role, 'AGENCY_VIEWER');
+  eq(properties.has('SIGNIN_CODE:partner@uni.edu.tr'), false, 'the code must be consumed');
+  eq(JSON.stringify(properties.get('SIGNIN_TOKEN:' + verified.token)).indexOf(code), -1);
+
+  const resolved = gas.resolveExternalToken_(verified.token);
+  ok(resolved, 'token must resolve');
+  eq(resolved.session.email, 'partner@uni.edu.tr');
+  eq(resolved.session.authMethod, 'token');
+  eq(gas.resolveExternalToken_('deadbeef'.repeat(8)), null);
+});
+
+test('sign-in codes are never sent to unknown, inactive or internal accounts', () => {
+  const { gas, mail, setUsers } = externalAuthFixture();
+
+  eq(gas.apiSignInStart({ email: 'stranger@uni.edu.tr' }).ok, true);
+  eq(mail.length, 0, 'unregistered address must receive nothing');
+  eq(gas.apiSignInStart({ email: 'owner@unisza.edu.my' }).ok, true);
+  eq(mail.length, 0, 'internal roles are not eligible by default');
+
+  setUsers([{ UserID: 'partner@uni.edu.tr', Email: 'partner@uni.edu.tr', FullName: 'Partner', Role: 'AGENCY_VIEWER', AgencyID: 'A-TR', Status: 'INACTIVE' }]);
+  eq(gas.apiSignInStart({ email: 'partner@uni.edu.tr' }).ok, true);
+  eq(mail.length, 0, 'inactive account must receive nothing');
+
+  setUsers([{ UserID: 'partner@uni.edu.tr', Email: 'partner@uni.edu.tr', FullName: 'Partner', Role: 'AGENCY_VIEWER', AgencyID: 'A-TR', Status: 'ACTIVE' }]);
+  gas.PropertiesService.getScriptProperties().setProperty('EXTERNAL_ACCESS_ENABLED', 'false');
+  eq(gas.apiSignInStart({ email: 'partner@uni.edu.tr' }).ok, true);
+  eq(mail.length, 0, 'the external gate still blocks partner access');
+});
+
+test('sign-in rate limiting and option domain allowlisting apply before any mail', () => {
+  const { gas, mail, properties } = externalAuthFixture();
+  properties.set('EXTERNAL_EMAIL_DOMAINS', 'uni.edu.tr, partner-university.edu.tr');
+
+  for (let i = 0; i < 5; i++) eq(gas.apiSignInStart({ email: 'partner@uni.edu.tr' }).ok, true);
+  eq(mail.length, 5);
+  const limited = gas.apiSignInStart({ email: 'partner@uni.edu.tr' });
+  eq(limited.ok, false);
+  eq(limited.code, 'SIGNIN_RATE_LIMITED');
+  eq(mail.length, 5);
+
+  eq(gas.apiSignInStart({ email: 'someone@gmail.com' }).ok, true);
+  eq(mail.length, 5, 'a domain outside the allowlist must not receive mail');
+});
+
+test('invitation codes are single use and always resolve to their own account', () => {
+  const { gas, setUsers } = externalAuthFixture();
+  gas.requireCapability_ = () => ({ userID: 'admin@unisza.edu.my', email: 'admin@unisza.edu.my' });
+
+  const issued = gas.apiIssueInviteCode({ UserID: 'partner@uni.edu.tr' });
+  eq(issued.ok, true);
+  ok(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(issued.code), issued.code);
+
+  const first = gas.apiRedeemInviteCode({ code: issued.code });
+  eq(first.ok, true);
+  eq(first.session.email, 'partner@uni.edu.tr');
+
+  const second = gas.apiRedeemInviteCode({ code: issued.code });
+  eq(second.ok, false);
+  eq(second.code, 'SIGNIN_EXPIRED');
+
+  setUsers([]);
+  eq(gas.resolveExternalToken_(first.token), null, 'a removed account must lose its token');
+});
+
+test('the allowlisted dispatcher refuses setup functions and serves token sessions', () => {
+  const { gas, mail } = externalAuthFixture();
+
+  const blocked = gas.apiCall('initialiseDatabase', null, null);
+  eq(blocked.ok, false);
+  eq(blocked.code, 'UNKNOWN_ENDPOINT');
+
+  gas.apiSignInStart({ email: 'partner@uni.edu.tr' });
+  const verified = gas.apiSignInVerify({ email: 'partner@uni.edu.tr', code: latestCode(mail) });
+
+  const who = gas.apiCall('apiWhoAmI', null, verified.token);
+  eq(who.ok, true);
+  eq(who.session.email, 'partner@uni.edu.tr');
+  eq(who.session.role, 'AGENCY_VIEWER');
+
+  // Without the token the same call must fail closed.
+  const anonymous = gas.apiCall('apiWhoAmI', null, null);
+  eq(anonymous.ok, false);
+  eq(anonymous.code, 'IDENTITY_UNAVAILABLE');
 });
 
 /* ---------------------------------------------------------------- summary */

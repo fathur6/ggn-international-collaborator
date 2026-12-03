@@ -5231,16 +5231,29 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
 /* ==========================================================================
    41 — Google Apps Script adapter
    Thin promise wrapper over google.script.run. Identity is resolved on the
-   server from the authenticated Google session; the browser never sends its
-   own role, faculty or agency as proof of access.
+   server from the authenticated Google session, or from a partner token issued
+   by ExternalAuth.gs. The browser never sends its own role, faculty or agency
+   as proof of access, and every request goes through the allowlisted dispatcher.
    ========================================================================== */
 (function () {
   'use strict';
 
   const U = window.SCCC.U;
+  const TOKEN_KEY = 'sccc.auth.token.v1';
 
   function hasRunner() {
     return typeof google !== 'undefined' && google.script && google.script.run;
+  }
+
+  function readToken() {
+    try { return window.localStorage.getItem(TOKEN_KEY) || null; } catch (err) { return null; }
+  }
+
+  function writeToken(value) {
+    try {
+      if (value) window.localStorage.setItem(TOKEN_KEY, String(value));
+      else window.localStorage.removeItem(TOKEN_KEY);
+    } catch (err) { /* Private browsing can block storage; the session simply ends. */ }
   }
 
   function call(fnName, payload) {
@@ -5253,7 +5266,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
       const timer = setTimeout(function () {
         if (settled) return;
         settled = true;
-        reject(Object.assign(new Error('The server did not respond in time. Check your connection and retry.'), { code: 'TIMEOUT' }));
+        reject(new Error('The server did not respond in time. Check your connection and retry.'));
       }, 45000);
 
       const runner = google.script.run
@@ -5261,7 +5274,11 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
           if (settled) return;
           settled = true; clearTimeout(timer);
           if (result && result.ok === false) {
-            reject(Object.assign(new Error(result.error || 'Request rejected by the server.'), { code: result.code }));
+            const err = new Error(result.error || 'Request rejected by the server.');
+            err.code = result.code || null;
+            // A token the server no longer accepts must never be reused.
+            if (err.code === 'IDENTITY_UNAVAILABLE' || err.code === 'NOT_REGISTERED') writeToken(null);
+            reject(err);
             return;
           }
           resolve(result);
@@ -5273,7 +5290,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
         });
 
       try {
-        runner[fnName](payload);
+        runner.apiCall(fnName, payload === undefined ? null : payload, readToken());
       } catch (err) {
         settled = true; clearTimeout(timer);
         reject(err);
@@ -5302,6 +5319,35 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
   Gas.deleteUser = function (session, id) { return call('apiDeleteUser', id); };
   Gas.saveFaculty = function (session, record) { return call('apiSaveFaculty', record); };
   Gas.saveSettings = function (session, patch) { return call('apiSaveSettings', patch); };
+
+  /* ------------------------------------------------------- partner sign-in */
+  Gas.hasToken = function () { return !!readToken(); };
+
+  Gas.signInStart = function (email) { return call('apiSignInStart', { email: email }); };
+
+  Gas.signInVerify = function (email, code) {
+    return call('apiSignInVerify', { email: email, code: code }).then(function (result) {
+      if (result && result.token) writeToken(result.token);
+      return result;
+    });
+  };
+
+  Gas.redeemInvite = function (code) {
+    return call('apiRedeemInviteCode', { code: code }).then(function (result) {
+      if (result && result.token) writeToken(result.token);
+      return result;
+    });
+  };
+
+  Gas.issueInvite = function (userID) { return call('apiIssueInviteCode', { UserID: userID }); };
+
+  Gas.signOut = function () {
+    const token = readToken();
+    writeToken(null);
+    if (!token) return Promise.resolve({ ok: true, signedOut: true });
+    return call('apiSignOut', { token: token }).catch(function () { return { ok: true, signedOut: true }; });
+  };
+
   Gas.setDemoOverlay = function () { return Promise.resolve({ demoOverlay: false }); };
 
   Gas.reset = function () {
@@ -5628,6 +5674,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
       errorCode: null,
       source: 'demo',
       session: null,
+      signIn: { step: 'email', email: '', busy: false, notice: null, error: null },
       data: { agencies: [], collaborations: [], faculties: [], users: [], collabAssignments: [], activityAssignments: [], activities: [], milestones: [], reports: [], documents: [], auditLogs: [], settings: {} },
       revision: 0,
       updatedAt: null,
@@ -5780,6 +5827,13 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
       this.state.expanded = {};
       await this.load();
     },
+
+    /* ------------------------------------------------------ partner sign-in */
+    signInStart(email) { return adapter.signInStart(email); },
+    signInVerify(email, code) { return adapter.signInVerify(email, code); },
+    redeemInvite(code) { return adapter.redeemInvite(code); },
+    issueInvite(userID) { return adapter.issueInvite(userID); },
+    signOut() { return adapter.signOut(); },
 
     restartPolling() {
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
@@ -7755,6 +7809,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
         '<td>' + UI.badge(user.Status || 'ACTIVE') + '</td>' +
         '<td class="tiny faint">' + (user.LastLogin ? U.fmtDateTime(user.LastLogin) : 'Never') + '</td>' +
         '<td><div class="row" style="gap:2px">' +
+          (canManage && user.Role === 'AGENCY_VIEWER' ? '<button class="link-btn" data-act="issue-invite" data-id="' + U.attr(user.UserID) + '" type="button">Access code</button>' : '') +
           (canManage ? '<button class="link-btn" data-act="edit-user" data-id="' + U.attr(user.UserID) + '" type="button">Edit</button>' : '') +
           (canManage && user.UserID !== state.session.userID ? '<button class="link-btn link-btn--muted" data-act="delete-user" data-id="' + U.attr(user.UserID) + '" type="button">Delete</button>' : '') +
         '</div></td>' +
@@ -8964,6 +9019,97 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
   window.SCCC.Views = Views;
 })();
 
+/* ---- 75-view-signin.js ---- */
+/* ==========================================================================
+   75 — Partner sign-in
+   Shown only when the server cannot name the viewer and the deployment is live:
+   accounts outside the owner's Workspace domain, or a partner whose token has
+   expired. Everything here is a request; the server decides who may sign in.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  const U = window.SCCC.U;
+  const C = window.SCCC.C;
+  const UI = window.SCCC.UI;
+  const Views = window.SCCC.Views;
+
+  function notice(signIn) {
+    if (signIn.error) {
+      return '<div class="note note--warn" style="margin-bottom:14px"><div class="note__title">' +
+        C.icon('alertCircle', 13) + ' ' + U.escapeHtml(signIn.error) + '</div></div>';
+    }
+    if (signIn.notice) {
+      return '<div class="note note--info" style="margin-bottom:14px"><div class="note__title">' +
+        C.icon('info', 13) + ' ' + U.escapeHtml(signIn.notice) + '</div></div>';
+    }
+    return '';
+  }
+
+  function actions(buttons) {
+    return '<div class="row row--wrap" style="gap:10px;margin-top:16px">' + buttons.join('') + '</div>';
+  }
+
+  function button(act, label, primary, busy) {
+    return '<button class="' + (primary ? 'btn btn--primary' : 'link-btn') + '" data-act="' + act + '" type="button"' +
+      (busy ? ' disabled' : '') + '>' + (busy ? 'Working…' : label) + '</button>';
+  }
+
+  function emailStep(signIn) {
+    return UI.field({
+      id: 'signin-email', name: 'email', label: 'Institutional email', type: 'email',
+      value: signIn.email || '', placeholder: 'name@university.edu.tr', disabled: signIn.busy, full: true
+    }) +
+      actions([
+        button('signin-start', 'Email me a code', true, signIn.busy),
+        button('signin-invite', 'I have an invitation code', false, signIn.busy)
+      ]);
+  }
+
+  function codeStep(signIn) {
+    return UI.field({
+      id: 'signin-code', name: 'code', label: 'Six-digit code from the email', type: 'text',
+      placeholder: '000000', disabled: signIn.busy, full: true
+    }) +
+      actions([
+        button('signin-verify', 'Sign in', true, signIn.busy),
+        button('signin-email', 'Use a different address', false, signIn.busy)
+      ]) +
+      '<p class="tiny faint" style="margin-top:14px">Code sent to ' + U.escapeHtml(signIn.email || '') + '. It expires in ten minutes and can be used once.</p>';
+  }
+
+  function inviteStep(signIn) {
+    return UI.field({
+      id: 'signin-invite-code', name: 'invite', label: 'Invitation code', type: 'text',
+      placeholder: 'ABCD-EFGH', disabled: signIn.busy, full: true
+    }) +
+      actions([
+        button('signin-redeem', 'Use invitation', true, signIn.busy),
+        button('signin-email', 'Back to email sign-in', false, signIn.busy)
+      ]) +
+      '<p class="tiny faint" style="margin-top:14px">PPS issues this code for one external partner account. It can be used once and expires after seven days.</p>';
+  }
+
+  Views.signIn = function (state) {
+    const signIn = state.signIn || { step: 'email' };
+    const body = signIn.step === 'code' ? codeStep(signIn) : (signIn.step === 'invite' ? inviteStep(signIn) : emailStep(signIn));
+
+    return '<div class="page" style="max-width:560px;margin:0 auto">' +
+      '<div class="card" style="padding:26px">' +
+        '<span class="badge" style="background:var(--surface-3);color:var(--text-2);margin-bottom:12px">' +
+          C.icon('shield', 13) + ' Partner access</span>' +
+        '<h1 style="font-size:20px;margin:0 0 6px">Sign in to the command centre</h1>' +
+        '<p class="tiny muted" style="margin:0 0 18px">UniSZA staff are signed in automatically with their Google account. Partner accounts confirm the address PPS registered for them.</p>' +
+        notice(signIn) +
+        body +
+        '<p class="tiny faint" style="margin-top:20px">Access is limited to the collaborations and activities PPS has shared with your agency.</p>' +
+      '</div>' +
+    '</div>';
+  };
+
+  window.SCCC.Views = Views;
+})();
+
 /* ---- 80-app.js ---- */
 /* ==========================================================================
    80 — Application shell, router and event delegation
@@ -9152,12 +9298,16 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
         '<div class="skeleton" style="height:340px"></div></div>';
     } else if (!state.session) {
       const accessDenied = Store.hasAccessError();
-      view.innerHTML = '<div class="page">' + UI.empty({
-        icon: accessDenied ? 'shield' : 'alertCircle',
-        title: accessDenied ? 'No authorised access' : 'Could not load records',
-        text: state.error || 'Check your connection and retry.',
-        action: '<button class="btn" data-act="refresh" type="button">Retry</button>'
-      }) + '</div>';
+      if (accessDenied && state.source === 'live' && state.errorCode === 'IDENTITY_UNAVAILABLE') {
+        view.innerHTML = Views.signIn(state);
+      } else {
+        view.innerHTML = '<div class="page">' + UI.empty({
+          icon: accessDenied ? 'shield' : 'alertCircle',
+          title: accessDenied ? 'No authorised access' : 'Could not load records',
+          text: state.error || 'Check your connection and retry.',
+          action: '<button class="btn" data-act="refresh" type="button">Retry</button>'
+        }) + '</div>';
+      }
     } else {
       const route = state.route;
       let html = '';
@@ -9458,7 +9608,10 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
       }).join('') : '<div class="menu__item" style="cursor:default;color:var(--muted)">Identity is resolved by Google</div>') +
       (state.source === 'demo' ? '<div class="menu__sep"></div><div class="menu__item" style="cursor:default;color:var(--faint);font-size:10.5px;line-height:1.4">Role switching is a demonstration aid, not authentication.</div>' : '') +
       '<div class="menu__sep"></div>' +
-      '<button class="menu__item" data-act="goto-settings" type="button">' + C.icon('settings', 15) + ' Settings</button>';
+      '<button class="menu__item" data-act="goto-settings" type="button">' + C.icon('settings', 15) + ' Settings</button>' +
+      (state.session && state.session.authMethod === 'token'
+        ? '<button class="menu__item" data-act="signin-signout" type="button">Sign out of this device</button>'
+        : '');
 
     root.appendChild(menu);
     const rect = anchor.getBoundingClientRect();
@@ -9691,7 +9844,103 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
     },
     'cal-prev': () => { const d = Store.state.calendarMonth ? new Date(Store.state.calendarMonth) : new Date(); Store.state.calendarMonth = new Date(d.getFullYear(), d.getMonth() - 1, 1); App.render(); },
     'cal-next': () => { const d = Store.state.calendarMonth ? new Date(Store.state.calendarMonth) : new Date(); Store.state.calendarMonth = new Date(d.getFullYear(), d.getMonth() + 1, 1); App.render(); },
-    'cal-today': () => { Store.state.calendarMonth = new Date(); App.render(); }
+    'cal-today': () => { Store.state.calendarMonth = new Date(); App.render(); },
+
+    /* ----------------------------------------------------- partner sign-in */
+    'signin-start': async () => {
+      const input = document.getElementById('signin-email');
+      const email = ((input && input.value) || '').trim();
+      if (!email) {
+        Store.state.signIn = { step: 'email', email: '', busy: false, notice: null, error: 'Enter the email address PPS registered for you.' };
+        App.render();
+        return;
+      }
+      Store.state.signIn = { step: 'email', email: email, busy: true, notice: null, error: null };
+      App.render();
+      try {
+        await Store.signInStart(email);
+        Store.state.signIn = { step: 'code', email: email, busy: false, notice: 'If that address is registered with PPS, a code is on its way.', error: null };
+      } catch (err) {
+        Store.state.signIn = { step: 'email', email: email, busy: false, notice: null, error: err.message };
+      }
+      App.render();
+    },
+    'signin-verify': async () => {
+      const input = document.getElementById('signin-code');
+      const code = ((input && input.value) || '').replace(/\D/g, '');
+      const email = (Store.state.signIn && Store.state.signIn.email) || '';
+      if (!/^\d{6}$/.test(code)) {
+        Store.state.signIn = Object.assign({}, Store.state.signIn, { busy: false, error: 'Enter the six-digit code exactly as it appears in the email.' });
+        App.render();
+        return;
+      }
+      Store.state.signIn = Object.assign({}, Store.state.signIn, { busy: true, notice: null, error: null });
+      App.render();
+      try {
+        await Store.signInVerify(email, code);
+        await Store.load();
+        Store.state.signIn = { step: 'email', email: '', busy: false, notice: null, error: null };
+        App.render();
+        UI.toast('Signed in', 'Partner access confirmed.');
+      } catch (err) {
+        Store.state.signIn = Object.assign({}, Store.state.signIn, { busy: false, error: err.message });
+        App.render();
+      }
+    },
+    'signin-redeem': async () => {
+      const input = document.getElementById('signin-invite-code');
+      const code = ((input && input.value) || '').trim().toUpperCase();
+      if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) {
+        Store.state.signIn = Object.assign({}, Store.state.signIn, { busy: false, error: 'Enter the code exactly as PPS sent it, including the dash.' });
+        App.render();
+        return;
+      }
+      Store.state.signIn = Object.assign({}, Store.state.signIn, { busy: true, notice: null, error: null });
+      App.render();
+      try {
+        await Store.redeemInvite(code);
+        await Store.load();
+        Store.state.signIn = { step: 'email', email: '', busy: false, notice: null, error: null };
+        App.render();
+        UI.toast('Signed in', 'Partner access confirmed.');
+      } catch (err) {
+        Store.state.signIn = Object.assign({}, Store.state.signIn, { busy: false, error: err.message });
+        App.render();
+      }
+    },
+    'signin-email': () => {
+      Store.state.signIn = Object.assign({}, Store.state.signIn, { step: 'email', busy: false, notice: null, error: null });
+      App.render();
+    },
+    'signin-invite': () => {
+      Store.state.signIn = Object.assign({}, Store.state.signIn, { step: 'invite', busy: false, notice: null, error: null });
+      App.render();
+    },
+    'signin-signout': async () => {
+      try { await Store.signOut(); } catch (err) { /* the token is already discarded locally */ }
+      Store.state.session = null;
+      Store.state.error = null;
+      Store.state.errorCode = null;
+      Store.state.signIn = { step: 'email', email: '', busy: false, notice: null, error: null };
+      try { await Store.load(); } catch (err) { /* the sign-in screen takes over */ }
+      App.render();
+    },
+    'issue-invite': async el => {
+      const id = el.getAttribute('data-id');
+      try {
+        const result = await Store.issueInvite(id);
+        const ctl = UI.modal({
+          title: 'Partner invitation code',
+          sub: result.email,
+          body: '<p class="tiny muted" style="margin:0 0 12px">Share this code with the partner through a trusted channel. It can be used once, expires in seven days, and only ever resolves to this account.</p>' +
+            '<div class="mono" style="font-size:22px;letter-spacing:.14em;text-align:center;padding:16px;border:1px dashed var(--border);border-radius:10px">' + U.escapeHtml(result.code) + '</div>',
+          footer: '<button class="btn" data-act="close-modal" type="button">Close</button>'
+        });
+        ctl.el.querySelector('[data-act=close-modal]').addEventListener('click', ctl.close);
+      } catch (err) {
+        UI.toast('Could not issue a code', err.message, 'error');
+      }
+    }
   };
 
   /* ------------------------------------------------------------ delegation */

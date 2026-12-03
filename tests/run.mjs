@@ -1077,18 +1077,87 @@ test('sharing revocation failures are retried before provisioning more access', 
   eq(permissions.book.some(entry => entry.emailAddress === 'waiting@unisza.edu.my'), true);
 });
 
-test('dashboard returns sharing status only to authorised user managers', () => {
+test('owner execution denies a blank or owner identity instead of defaulting to the owner', () => {
   const gas = makeSandbox();
-  ['Config', 'Permissions', 'SharingStatus'].forEach(name => load(gas, 'apps-script/' + name + '.gs'));
-  let reads = 0;
-  gas.getSpreadsheet_ = () => {
-    reads++;
-    return { getSheetByName: () => null };
+  ['Config', 'Permissions', 'Auth', 'Audit', 'Validation'].forEach(name => load(gas, 'apps-script/' + name + '.gs'));
+  const properties = new Map([['OWNER_VIEWER_EMAIL', 'PPS_TDAkademik@unisza.edu.my ']]);
+  let active = '';
+  let effective = 'pps_tdakademik@unisza.edu.my';
+  const users = [
+    { UserID: 'fathurrahman@unisza.edu.my', FullName: 'Fathurrahman', Email: 'fathurrahman@unisza.edu.my', Role: 'SUPER_ADMIN', Status: 'ACTIVE' },
+    { UserID: 'pic@unisza.edu.my', FullName: 'PIC', Email: 'pic@unisza.edu.my', Role: 'PIC', Status: 'ACTIVE' }
+  ];
+  gas.PropertiesService = { getScriptProperties: () => ({ getProperty: key => properties.get(key) }) };
+  gas.Session = {
+    getActiveUser: () => ({ getEmail: () => active }),
+    getEffectiveUser: () => ({ getEmail: () => effective })
   };
-  eq(gas.readSharingStatus_(gas.Perm.buildSession({ Role: 'FACULTY_ADMIN' }), true), null);
-  eq(reads, 0);
-  eq(gas.readSharingStatus_(gas.Perm.buildSession({ Role: 'SUPER_ADMIN' }), true), null);
-  eq(reads, 1);
+  gas.readObjects_ = () => users;
+
+  // A viewer the deployment cannot identify must never fall back to the owner.
+  active = '';
+  let blank = null;
+  try { gas.getSession_(false); } catch (err) { blank = err; }
+  ok(blank, 'blank identity must be rejected');
+  eq(blank.code, 'IDENTITY_UNAVAILABLE');
+  ok(/could not verify your Google account/.test(blank.message), blank.message);
+
+  // The owner account itself is refused as a viewer.
+  active = 'pps_tdakademik@unisza.edu.my';
+  let owner = null;
+  try { gas.getSession_(false); } catch (err) { owner = err; }
+  ok(owner, 'owner identity must be refused');
+  eq(owner.code, 'OWNER_ACCOUNT');
+
+  // A registered same-domain viewer resolves normally.
+  active = 'fathurrahman@unisza.edu.my';
+  const session = gas.getSession_(false);
+  eq(session.email, active);
+  eq(session.role, 'SUPER_ADMIN');
+  ok(session.capabilities.indexOf('settings.manage') !== -1, 'capabilities missing');
+
+  // In-editor setup may legitimately run as the owner.
+  const editorGas = makeSandbox();
+  ['Config', 'Permissions', 'Auth', 'Audit', 'Validation'].forEach(name => load(editorGas, 'apps-script/' + name + '.gs'));
+  editorGas.PropertiesService = { getScriptProperties: () => ({ getProperty: key => properties.get(key) }) };
+  editorGas.Session = { getActiveUser: () => ({ getEmail: () => 'pps_tdakademik@unisza.edu.my' }), getEffectiveUser: () => ({ getEmail: () => 'pps_tdakademik@unisza.edu.my' }) };
+  editorGas.readObjects_ = () => [{ UserID: 'pps_tdakademik@unisza.edu.my', Email: 'pps_tdakademik@unisza.edu.my', Role: 'SUPER_ADMIN', Status: 'ACTIVE' }];
+  eq(editorGas.getSession_(false, true).role, 'SUPER_ADMIN');
+});
+
+test('identity diagnostic reports the caller without leaking the owner address', () => {
+  const gas = makeSandbox();
+  ['Config', 'Permissions', 'Auth', 'Audit', 'Validation'].forEach(name => load(gas, 'apps-script/' + name + '.gs'));
+  const properties = new Map([['OWNER_VIEWER_EMAIL', 'pps_tdakademik@unisza.edu.my']]);
+  gas.PropertiesService = { getScriptProperties: () => ({ getProperty: key => properties.get(key) }) };
+  gas.Session = {
+    getActiveUser: () => ({ getEmail: () => 'pic@unisza.edu.my' }),
+    getEffectiveUser: () => ({ getEmail: () => 'pps_tdakademik@unisza.edu.my' })
+  };
+  const result = gas.apiIdentityDiagnostic();
+  eq(result.ok, true);
+  eq(result.identityAvailable, true);
+  eq(result.email, 'pic@unisza.edu.my');
+  eq(result.ownerAccountRefused, false);
+  eq(result.ownerGuardConfigured, true);
+  eq(JSON.stringify(result).indexOf('pps_tdakademik'), -1, 'owner address must not be returned');
+});
+
+test('owner guard bootstrap records the effective account once and never grants access', () => {
+  const gas = makeSandbox();
+  ['Config', 'Permissions', 'Auth', 'Audit', 'Validation'].forEach(name => load(gas, 'apps-script/' + name + '.gs'));
+  const properties = new Map();
+  gas.PropertiesService = { getScriptProperties: () => ({ getProperty: key => properties.get(key) }) };
+  gas.setProp_ = (key, value) => properties.set(key, String(value));
+  gas.Session = { getEffectiveUser: () => ({ getEmail: () => 'PPS_TDAkademik@unisza.edu.my' }) };
+
+  eq(gas.bootstrapOwnerGuard_(), { ok: true, ownerEmail: 'pps_tdakademik@unisza.edu.my' });
+  eq(properties.get('OWNER_VIEWER_EMAIL'), 'pps_tdakademik@unisza.edu.my');
+
+  // A second call must not overwrite the recorded account.
+  gas.Session = { getEffectiveUser: () => ({ getEmail: () => 'someone.else@unisza.edu.my' }) };
+  eq(gas.bootstrapOwnerGuard_(), { ok: true, alreadyConfigured: true });
+  eq(properties.get('OWNER_VIEWER_EMAIL'), 'pps_tdakademik@unisza.edu.my');
 });
 
 /* ---------------------------------------------------------------- summary */

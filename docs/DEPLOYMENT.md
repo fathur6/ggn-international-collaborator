@@ -26,9 +26,11 @@ Apps Script editor → Project Settings → Script properties:
 | Property | Requirement |
 |---|---|
 | `SPREADSHEET_ID` | Required: the existing database spreadsheet ID; no hardcoded fallback |
+| `OWNER_VIEWER_EMAIL` | Required in owner execution: the PPS account that owns the deployment and workbook; that account is refused as a dashboard viewer |
 | `ENVIRONMENT` | Optional environment label |
 | `DRIVE_FOLDER_ID` | Optional controlled-upload folder |
 | `EXTERNAL_ACCESS_ENABLED` | Keep unset until external identity and scoped access are verified |
+| `BOOTSTRAP_ADMIN_EMAIL` | Temporary: only for the first `initialiseDatabase()` run; removed automatically |
 
 A routine code deployment preserves these properties. Missing `SPREADSHEET_ID` causes an
 explicit configuration error before the application opens a spreadsheet.
@@ -49,9 +51,13 @@ The helper:
 
 The existing `/exec` URL is retained because its deployment ID is unchanged. The helper never
 creates a replacement deployment or runs database functions. It preserves deployment access
-settings; verify the Apps Script manifest uses `USER_ACCESSING` and the intended access policy.
+settings; verify the Apps Script manifest uses `USER_DEPLOYING` and the intended access policy.
 Open the existing `/exec` URL with an authorised account for an authenticated UI check. An
 unauthenticated sign-in redirect verifies the access gate, not successful application login.
+
+`clasp` updates a version but does not change an existing deployment's *Execute as* setting.
+After a manifest change, confirm it in **Deploy → Manage deployments → Edit** and keep the same
+deployment ID so the `/exec` URL is stable.
 
 For additional code verification, pull the deployed version into a separate ignored directory
 with its own local clasp configuration and compare its files with the build. Do not pull over
@@ -75,16 +81,38 @@ while there is no active super administrator and removes the property after setu
 administrator exists, setup and the diagnostic functions `getDatabaseStatus()` and
 `diagnoseIdentity()` require an active super administrator.
 
-## Identity and verification
+## Identity and authorisation
 
-The web app must execute as the user accessing it. Accounts must be registered and active in
-Users; faculty and agency scope comes from spreadsheet records, never browser input.
-Keep external access disabled until a separate partner test account passes identity and scope checks.
-Workbook permissions are independent of application roles. Because the web app executes as the
-accessing user, direct access to the production workbook can expose rows outside the app scope.
-Confirm the effective workbook permissions and test partner identity in a separate environment with
-synthetic data. Keep the production workbook restricted to its authorised maintainers until the
-storage and identity design can enforce the intended partner boundary.
+The web app executes as the PPS owner account (`USER_DEPLOYING`). Every read and write uses that
+account's permissions, so **no viewer needs access to the workbook**. Access is decided entirely by
+the `Users` worksheet and `Perm.projectData()` on the server; the browser never receives rows
+outside the caller's scope.
+
+Identity still comes from the viewer's Google session:
+
+- Accounts inside the owner's UniSZA Workspace domain are identified normally.
+- The owner account itself is refused as a viewer. Set `OWNER_VIEWER_EMAIL` so a deployment that
+  fails to disclose the viewer can never silently grant the owner's full access.
+- A blank identity is denied, never defaulted. Personal Gmail addresses are not returned by the
+  platform for this deployment, so register staff with their UniSZA accounts.
+- `apiIdentityDiagnostic()` reports what the server sees for the caller without returning the owner
+  address. It is safe to call from the browser console when troubleshooting sign-in.
+- `bootstrapOwnerGuard_()` is the one-time helper that records the effective account in
+  `OWNER_VIEWER_EMAIL` while the property is still empty. Afterwards it is a no-op and grants
+  nothing, so it can be run from the editor or the browser console.
+
+Consequences worth knowing:
+
+- **Quotas and audit** are charged to the PPS account, while audit rows still record the viewer's
+  email as the actor.
+- **Drive links** in `Documents` point at files the viewer may not be able to open. Either share the
+  controlled document folder with the intended audience or proxy the file through the app; decide
+  before marking documents externally visible.
+- **The workbook stays Restricted.** The app no longer needs collaborators, so remove individual
+  Editor grants except the PPS owner and review the result in Drive.
+
+Rollback: set *Execute as* back to `User accessing the web app` on the same deployment. The code
+supports both modes and identity resolution is shared.
 
 For routine releases:
 
@@ -94,42 +122,16 @@ For routine releases:
 - Keep production worksheet contents and existing access settings unchanged.
 - Keep logs and screenshots containing identities or institutional records private.
 
-## Scheduled Google sharing
+## Retired: scheduled Google sharing
 
-The production web app stays in user-accessing mode. The workbook remains
-Restricted. Its Editors must be trusted to manage the Users registry and see
-the full workbook. A standalone project runs every five minutes under the PPS
-workbook owner's account and reads the Users worksheet by header name.
+`sharing-sync/` existed so each administrator held a real Drive permission on the workbook while
+the app ran in user-execution mode. Owner execution removes that requirement, so the automation is
+**not installed** and the dashboard no longer reads `SharingAccess`.
 
-1. In the PPS account, create a standalone Apps Script project and upload the files
-   under `sharing-sync/`. Keep this project private to PPS. Do not deploy it.
-2. In that project's **Project Settings → Script properties**, add `SPREADSHEET_ID`
-   using the private production workbook ID. If PPS has designated an owned My Drive
-   folder whose contents all approved administrators can view, add `DRIVE_FOLDER_ID`.
-   The folder setting can be added after Sheet-only setup.
-3. In the Apps Script editor, run `previewSharingSync` and approve the Drive,
-   Sheets and trigger authorisations under PPS. The preview changes no permissions.
-   Check the planned grants, removals and existing access in the result.
-4. Run `installSharingSync` once, then run `syncSharingAccess` for immediate
-   reconciliation. Check the Apps Script execution and confirm **Google sharing**
-   under **Users & Roles** in the web app. Verify sign-in using the intended
-   institutional Google account.
-
-The sync grants Editor on the Sheet and Viewer on the configured folder only to
-active UniSZA Super Administrators. Existing individual grants are retained.
-PPS should review insufficient existing grants directly in Drive. If someone is
-removed, deactivated or downgraded, the sync removes its own matching direct
-grants. If PPS wants to adopt a managed grant as manually approved access, pause
-the trigger and remove the matching `SHARING_GRANT:` entry from the standalone
-project's Script Properties before re-enabling it. Drive exposes a per-user
-permission ID, so an identical replacement grant otherwise looks the same.
-
-To pause provisioning, remove the trigger from the standalone Apps Script
-project. Existing grants stay in effect. Before replacing a configured target,
-resolve the recorded grants on the old target and review the private
-`SHARING_TARGETS` setting. PPS should investigate any Failed or stale status before
-onboarding another administrator. Faculty, PIC and partner accounts require a
-separate workbook access design.
+To retire an existing installation: open the standalone PPS project, run `removeSharingSync()` from
+the editor, then remove Direct Editor grants in Drive until only the PPS owner remains. The code and
+its tests stay in the repository as a rollback path if the app is ever redeployed in user-execution
+mode; read the header of `SharingSync.gs` before reinstalling.
 
 ## Troubleshooting
 
@@ -137,10 +139,11 @@ separate workbook access design.
 |---|---|
 | `403 PERMISSION_DENIED` from clasp | Check project sharing and Apps Script API access |
 | Missing `SPREADSHEET_ID` | Configure the property in the existing project |
-| Spreadsheet not found | Check the property and the accessing user's spreadsheet permissions |
-| Identity cannot be verified | Check sign-in and execute-as-user deployment settings |
+| `You do not have permission to access the requested document` | The web app is still executing as the user; switch the deployment to owner execution |
+| `IDENTITY_UNAVAILABLE` | The viewer's Google account was not disclosed; sign in with a UniSZA account |
+| `OWNER_ACCOUNT` | The deployment owner signed in as a viewer; use a registered staff account |
 | Unknown/inactive user | Review the Users worksheet and scope assignments |
-| Partner login denied | Check the external-access gate after verifying identity |
+| Partner login denied | External accounts are not identified in owner execution; plan a separate partner sign-in |
 | Version conflict on save | Reload and reapply the intended edit |
 
 Earlier public commits may retain removed identifiers, account details or source-derived

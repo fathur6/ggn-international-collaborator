@@ -2,9 +2,12 @@
  * Code.gs — web app entry point and bootstrap API.
  *
  * Deployment requirements (see README):
- *   Execute as  : User accessing the web app   ← required for identity
- *   Who has access: Anyone with a Google account (external access is gated by
- *                   the EXTERNAL_ACCESS_ENABLED script property)
+ *   Execute as     : the PPS owner account (owner execution)
+ *   Who has access : Anyone with a Google account, or the UniSZA domain only
+ *
+ * Owner execution keeps the workbook private: viewers never need Drive
+ * permission, and the Users registry plus Perm.projectData() decide what each
+ * person may see. Identity still comes from the viewer's Google session.
  */
 
 function doGet(e) {
@@ -35,7 +38,6 @@ function apiBootstrap() {
       session: session,
       data: data,
       revision: getRevision_(),
-      sharing: readSharingStatus_(session, true),
       updatedAt: nowIso_(),
       serverTime: nowIso_(),
       source: 'live',
@@ -48,13 +50,12 @@ function apiBootstrap() {
 }
 
 /**
- * Lightweight polling endpoint. Sharing status is checked only for user managers.
+ * Lightweight polling endpoint: one small Settings read, no full dataset.
  */
 function apiGetRevision() {
   try {
-    var session = getSession_(false);
-    var sharing = readSharingStatus_(session, false);
-    return { ok: true, revision: getRevision_(), sharingCheckedAt: sharing ? sharing.checkedAt : null, updatedAt: nowIso_() };
+    getSession_(false);
+    return { ok: true, revision: getRevision_(), updatedAt: nowIso_() };
   } catch (err) {
     return fail_(err);
   }

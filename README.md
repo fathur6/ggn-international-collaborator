@@ -55,10 +55,13 @@ configuration and production fixture isolation.
 | PIC | Assigned activities and permitted collaborations |
 | Agency viewer | Own agency, externally visible records, read-only |
 
-The live backend resolves identity using Google and enforces scope server-side. Unknown or
-inactive accounts are denied. External partner access remains gated by Script Properties.
-Email is the immutable user key; account deletion keeps historical report and audit attribution.
-The demo role switcher is available only in the standalone build.
+The live backend runs as the PPS owner account, so viewers never need Drive access to the
+workbook; the Users registry and server-side scope are the only gate. Identity still comes from
+each viewer's Google session, and an unidentified account is denied rather than defaulted.
+Unknown or inactive accounts are denied. External partner access remains gated by Script
+Properties. The deployment owner account is refused as a viewer. Email is the immutable user key;
+account deletion keeps historical report and audit attribution. The demo role switcher is
+available only in the standalone build.
 
 ## Source layout
 
@@ -68,7 +71,7 @@ The demo role switcher is available only in the standalone build.
 | `data/` | Browser-only synthetic fixtures |
 | `build/build.mjs` | Dependency-free build for demo and Apps Script |
 | `apps-script/` | Backend, schema, mandatory environment configuration and generated UI |
-| `sharing-sync/` | Standalone PPS project for scheduled Google sharing |
+| `sharing-sync/` | Standalone PPS project for scheduled Google sharing (retired) |
 | `tests/run.mjs` | Logic, integrity, permission and isolation checks |
 | `tools/` | Deployment and browser checks |
 | `docs/DATA-MODEL.md` | Schema, vocabulary and integrity rules |

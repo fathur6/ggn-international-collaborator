@@ -13,7 +13,9 @@ function initialiseDatabase() {
     var admins = activeSetupAdmins_(users);
     var bootstrapEmail = null;
     if (admins.length) {
-      Perm.assertCapability(getSession_(false), 'settings.manage');
+      // Setup runs from the editor as the owner, so the owner-viewer guard does
+      // not apply; the capability check still requires an active administrator.
+      Perm.assertCapability(getSession_(false, true), 'settings.manage');
     } else {
       var verifiedEmail = getActiveEmail_();
       var expected = String(getProp_('BOOTSTRAP_ADMIN_EMAIL') || '').trim().toLowerCase();

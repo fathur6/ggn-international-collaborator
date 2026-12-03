@@ -5,6 +5,18 @@
  * provider. Identity comes only from the Google session established by the
  * deployment. Anything supplied by the browser (email, role, agency, faculty)
  * is ignored.
+ *
+ * Execution modes
+ *  - Owner execution (current, recommended): the web app runs as the PPS
+ *    account, so the workbook is never shared person by person. Viewers need no
+ *    Drive permission; the Users registry is the only access gate.
+ *  - User execution (legacy): every viewer must also hold Drive permission on
+ *    the workbook, which exposes the whole sheet to anyone who can edit it.
+ *
+ * In owner execution the viewer's email is still resolved from the Google
+ * session. Apps Script returns it for accounts inside the owner's Workspace
+ * domain and an empty string for everyone else, so a blank identity is denied
+ * rather than defaulted to the owner.
  */
 
 function authError_(message, code) {
@@ -24,19 +36,57 @@ function getActiveEmail_() {
 }
 
 /**
- * Resolves the authenticated session or throws.
- * Cached for the duration of one execution.
+ * The deployment owner's account, when configured. It runs the app and owns the
+ * workbook, so it must never be usable as a dashboard viewer: otherwise a
+ * deployment that fails to disclose the viewer would silently grant the owner's
+ * full access to whoever is looking at the screen.
  */
+function ownerViewerEmail_() {
+  return String(getProp_('OWNER_VIEWER_EMAIL') || '').trim().toLowerCase();
+}
+
+/**
+ * What the runtime can see about the caller. Kept in one place so session
+ * resolution, diagnostics and tests agree.
+ */
+function viewerIdentity_() {
+  var active = '';
+  var effective = '';
+  try { active = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase(); } catch (err) { active = ''; }
+  try { effective = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase(); } catch (err) { effective = ''; }
+  return {
+    email: active,
+    effectiveEmail: effective,
+    sameAccountAsEffective: !!active && active === effective
+  };
+}
+
 var __SESSION_CACHE = null;
 
-function getSession_(recordLogin) {
+/**
+ * Resolves the authenticated session or throws.
+ * Cached for the duration of one execution.
+ *
+ * allowOwnerViewer is reserved for in-editor setup, where the effective account
+ * is legitimately the owner. Every web-app entry point must leave it unset.
+ */
+function getSession_(recordLogin, allowOwnerViewer) {
   if (__SESSION_CACHE) return __SESSION_CACHE;
 
-  var email = getActiveEmail_();
+  var identity = viewerIdentity_();
+  var email = identity.email;
   if (!email) {
     throw authError_(
-      'Your identity could not be verified. The web app must be deployed with "Execute as: User accessing the web app" and you must be signed in to a Google account. If you are an external partner, ask PPS to verify external access before trying again.',
-      'UNIDENTIFIED'
+      'The dashboard could not verify your Google account. Sign in with your UniSZA Google account and reload. Personal Gmail addresses are not identified by this deployment; ask PPS to register a UniSZA account instead.',
+      'IDENTITY_UNAVAILABLE'
+    );
+  }
+
+  var ownerEmail = ownerViewerEmail_();
+  if (!allowOwnerViewer && ownerEmail && email === ownerEmail) {
+    throw authError_(
+      'This is the account that owns the deployment. Sign in with your own UniSZA account to use the dashboard.',
+      'OWNER_ACCOUNT'
     );
   }
 
@@ -103,4 +153,44 @@ function permissionContext_() {
     collabAssignments: readObjects_('collabAssignments'),
     activityAssignments: readObjects_('activityAssignments')
   };
+}
+
+/**
+ * One-time owner guard bootstrap.
+ *
+ * Records the account that runs the deployment so it can never be used as a
+ * dashboard viewer. It only writes when the setting is absent, it derives the
+ * value from the effective account instead of trusting a caller argument, and
+ * it grants nothing — so the worst a stray call can do is record the wrong
+ * account, which an administrator corrects in Script Properties.
+ */
+function bootstrapOwnerGuard_() {
+  var existing = ownerViewerEmail_();
+  if (existing) return { ok: true, alreadyConfigured: true };
+  var effective = '';
+  try { effective = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase(); } catch (err) { effective = ''; }
+  if (!effective) throw new Error('The effective account is unavailable; set OWNER_VIEWER_EMAIL manually.');
+  setProp_('OWNER_VIEWER_EMAIL', effective);
+  return { ok: true, ownerEmail: effective };
+}
+
+/**
+ * Public, read-only diagnostic for deployment troubleshooting.
+ * Returns only what the runtime can see about the caller, never the effective
+ * (owner) address, so it cannot be used to enumerate accounts.
+ */
+function apiIdentityDiagnostic() {
+  try {
+    var identity = viewerIdentity_();
+    var ownerEmail = ownerViewerEmail_();
+    return ok_({
+      identityAvailable: !!identity.email,
+      email: identity.email || '',
+      sameAccountAsEffective: identity.sameAccountAsEffective,
+      ownerGuardConfigured: !!ownerEmail,
+      ownerAccountRefused: !!ownerEmail && identity.email === ownerEmail
+    });
+  } catch (err) {
+    return fail_(err);
+  }
 }

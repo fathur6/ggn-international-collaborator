@@ -273,22 +273,6 @@
     const ctx = D.contextData(state.session, state.data);
     const users = U.sortBy(ctx.users || [], u => u.Role + u.FullName, 'asc');
     const canManage = P.has(state.session, 'user.manage');
-    const showSharing = canManage && state.source === 'live';
-    const sharing = state.sharing;
-    const sharingByEmail = new Map((sharing ? sharing.users : []).map(row => [row.email, row]));
-    const sharingAge = sharing ? Date.now() - Date.parse(sharing.checkedAt) : 0;
-    const staleSharing = sharingAge > 20 * 60 * 1000;
-
-    function sharingCell(user) {
-      const email = String(user.Email || '').trim().toLowerCase();
-      if (user.Role !== 'SUPER_ADMIN' || user.Status !== 'ACTIVE' || !email.endsWith('@unisza.edu.my')) {
-        return '<td class="tiny faint">—</td>';
-      }
-      const row = sharingByEmail.get(email);
-      const status = staleSharing ? 'Pending' : (row ? row.status : (sharing && sharing.status === 'Failed' ? 'Failed' : 'Pending'));
-      const detail = staleSharing ? 'Awaiting a fresh sync' : (row ? row.detail : 'Awaiting PPS sharing sync');
-      return '<td>' + UI.badge(status) + '<div class="tiny faint">' + U.escapeHtml(detail) + '</div></td>';
-    }
 
     const rows = users.map(user => {
       const faculty = D.faculty(user.FacultyID, ctx);
@@ -300,7 +284,6 @@
         '<td><span class="badge" style="background:var(--surface-3);color:var(--text-2)">' + U.escapeHtml(C.roleLabel(user.Role)) + '</span></td>' +
         '<td class="tiny">' + U.escapeHtml(faculty ? faculty.FacultyCode + ' — ' + faculty.FacultyName : (agency ? agency.ShortName || agency.AgencyName : 'Institution-wide')) + '</td>' +
         '<td>' + UI.badge(user.Status || 'ACTIVE') + '</td>' +
-        (showSharing ? sharingCell(user) : '') +
         '<td class="tiny faint">' + (user.LastLogin ? U.fmtDateTime(user.LastLogin) : 'Never') + '</td>' +
         '<td><div class="row" style="gap:2px">' +
           (canManage ? '<button class="link-btn" data-act="edit-user" data-id="' + U.attr(user.UserID) + '" type="button">Edit</button>' : '') +
@@ -330,16 +313,12 @@
       demoBanner(state) +
       (state.source === 'demo' ? '<div class="note note--warn" style="margin-bottom:14px"><div class="note__title">' + C.icon('shield', 13) + ' Demonstration role switching</div>' +
         'Switching the active user in demo mode is a UI convenience for validating workflows. It is not authentication and does not exist in the live deployment.</div>' : '') +
-      (showSharing ? '<div class="note ' + (staleSharing || (sharing && sharing.status === 'Failed') ? 'note--warn' : 'note--info') + '" style="margin-bottom:14px">' +
-        '<div class="note__title">' + C.icon('shield', 13) + ' Google sharing</div>' +
-        (sharing ? U.escapeHtml(sharing.detail) + ' Last check ' + U.escapeHtml(U.fmtDateTime(sharing.checkedAt)) +
-          (staleSharing ? '. PPS should check the sharing trigger' : '') + '.' : 'Waiting for the PPS sharing automation’s first run.') + '</div>' : '') +
       '<div class="note note--info" style="margin-bottom:14px"><div class="note__title">' + C.icon('info', 13) + ' How identities work</div>' +
         'Each user is stored once, keyed by their institutional email. PPS can add or delete faculty users; deleting an account unlinks its live assignments but keeps every report and audit entry attributed to that email.</div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px">' + roleCards + '</div>' +
       '<div class="register"><div class="register__scroll"><table class="rtable" style="min-width:820px"><thead><tr>' +
-        '<th>USER</th><th>ROLE</th><th>SCOPE</th><th>STATUS</th>' + (showSharing ? '<th>GOOGLE SHARING</th>' : '') + '<th>LAST LOGIN</th><th></th>' +
-      '</tr></thead><tbody>' + (rows || '<tr><td colspan="' + (showSharing ? 7 : 6) + '">' + UI.empty({ icon: 'users', title: 'No users registered' }) + '</td></tr>') + '</tbody></table></div></div>' +
+        '<th>USER</th><th>ROLE</th><th>SCOPE</th><th>STATUS</th><th>LAST LOGIN</th><th></th>' +
+      '</tr></thead><tbody>' + (rows || '<tr><td colspan="6">' + UI.empty({ icon: 'users', title: 'No users registered' }) + '</td></tr>') + '</tbody></table></div></div>' +
     '</div>';
   };
 

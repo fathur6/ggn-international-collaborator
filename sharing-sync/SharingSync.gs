@@ -1,4 +1,12 @@
-/** Standalone, PPS-owned project. Deploy no web app or API executable. */
+/**
+ * Standalone, PPS-owned project. Deploy no web app or API executable.
+ *
+ * RETIRED for the current owner-execution design (see docs/DEPLOYMENT.md).
+ * The dashboard no longer depends on per-person workbook permissions, so this
+ * project should not be installed. Keep the code only as a rollback path if the
+ * web app is ever redeployed in user-execution mode. Run removeSharingSync()
+ * from the editor to delete its trigger.
+ */
 const SHARING_HEADERS = ['Email', 'Status', 'Detail', 'CheckedAt'];
 const SHARING_TAB = 'SharingAccess';
 const INSTITUTIONAL_EMAIL = /^[a-z0-9][a-z0-9._+%-]*@unisza\.edu\.my$/;
@@ -23,6 +31,17 @@ function installSharingSync() {
 
 function syncSharingAccess() {
   return runSharingSync_(false);
+}
+
+/**
+ * Deletes the automation trigger. Run this once in the PPS project to retire the
+ * sync; existing Drive permissions are intentionally left untouched so PPS can
+ * review them manually.
+ */
+function removeSharingSync() {
+  const triggers = ScriptApp.getProjectTriggers().filter(trigger => trigger.getHandlerFunction() === 'syncSharingAccess');
+  triggers.forEach(trigger => ScriptApp.deleteTrigger(trigger));
+  return triggers.length + ' sharing sync trigger(s) removed.';
 }
 
 function runSharingSync_(preview) {

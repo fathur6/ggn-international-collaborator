@@ -25,7 +25,6 @@
       session: null,
       data: { agencies: [], collaborations: [], faculties: [], users: [], collabAssignments: [], activityAssignments: [], activities: [], milestones: [], reports: [], documents: [], auditLogs: [], settings: {} },
       revision: 0,
-      sharing: null,
       updatedAt: null,
       lastSyncAt: null,
       syncStatus: 'idle',
@@ -77,7 +76,7 @@
     settings() { return D.settings(this.state.data); },
 
     hasAccessError() {
-      return ['UNIDENTIFIED', 'UNAUTHENTICATED', 'NOT_REGISTERED', 'INACTIVE', 'INVALID_ROLE', 'EXTERNAL_DISABLED', 'FORBIDDEN']
+      return ['IDENTITY_UNAVAILABLE', 'OWNER_ACCOUNT', 'UNIDENTIFIED', 'UNAUTHENTICATED', 'NOT_REGISTERED', 'INACTIVE', 'INVALID_ROLE', 'EXTERNAL_DISABLED', 'FORBIDDEN']
         .includes(this.state.errorCode);
     },
 
@@ -143,7 +142,6 @@
         this.state.session = payload.session;
         this.state.data = payload.data;
         this.state.revision = payload.revision;
-        this.state.sharing = payload.sharing || null;
         this.state.updatedAt = payload.updatedAt;
         this.state.demoUsers = payload.demoUsers || [];
         this.state.demoOverlay = !!payload.demoOverlay;
@@ -191,9 +189,7 @@
       if (!adapter || document.hidden || this.state.syncStatus === 'syncing' || Number(this.state.prefs.pollSeconds) === 0) return;
       try {
         const info = await adapter.revision();
-        const sharingCheckedAt = this.state.sharing ? this.state.sharing.checkedAt : null;
-        if (info && (!this.state.session || Number(info.revision) !== Number(this.state.revision) ||
-            (info.sharingCheckedAt || null) !== sharingCheckedAt)) {
+        if (info && (!this.state.session || Number(info.revision) !== Number(this.state.revision))) {
           await this.load({ silent: true });
           this.emit('remote-change');
         } else {

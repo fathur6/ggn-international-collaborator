@@ -116,8 +116,7 @@
         }).join('') +
       '</nav>' +
       '<div class="sidebar-signoff">' +
-        '<span class="signoff-mark">' + CREST + '</span>' +
-        '<span class="signoff-text"><span>UniSZA</span><span>Graduate</span><span>School</span></span>' +
+        '<img class="signoff-logo" src="__BRAND_LOGO__" alt="UniSZA Graduate School">' +
       '</div>' +
       '<div class="sidebar-rule"></div>' +
       '<div class="sidebar__footer">' +

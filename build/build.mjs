@@ -38,6 +38,10 @@ function bundle({ includeDemo }) {
     .join('\n');
 }
 
+const brandLogo = 'data:image/png;base64,' +
+  fs.readFileSync(path.join(ROOT, 'assets/graduate-school-logo.png')).toString('base64');
+const inlineBrand = html => html.split('__BRAND_LOGO__').join(brandLogo);
+
 const jsonLiteral = value => JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
 
 const HEAD_COMMON = `  <meta charset="utf-8">
@@ -82,7 +86,7 @@ ${demoScripts}
 </html>
 `;
 
-fs.writeFileSync(path.join(ROOT, 'index.html'), demoHtml);
+fs.writeFileSync(path.join(ROOT, 'index.html'), inlineBrand(demoHtml));
 
 /* --------------------------------------------------- mobile frame preview */
 const mobile = `<!DOCTYPE html>
@@ -155,7 +159,7 @@ ${css}
 fs.writeFileSync(path.join(GAS_DIR, 'Index.html'), gasIndex);
 fs.writeFileSync(path.join(GAS_DIR, 'Styles.html'), gasStyles);
 fs.writeFileSync(path.join(GAS_DIR, 'Components.html'), gasComponents);
-fs.writeFileSync(path.join(GAS_DIR, 'Scripts.html'), gasScripts);
+fs.writeFileSync(path.join(GAS_DIR, 'Scripts.html'), inlineBrand(gasScripts));
 
 /* ------------------------------------------------------- server seed data */
 // Production data is managed in the existing spreadsheet. Never serialise either

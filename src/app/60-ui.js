@@ -7,6 +7,7 @@
 
   const U = window.SCCC.U;
   const C = window.SCCC.C;
+  const T = window.SCCC.T;
   const UI = {};
 
   UI.icon = C.icon;
@@ -99,8 +100,8 @@
     const o = opts || {};
     return '<div class="empty">' +
       '<div class="empty__icon">' + C.icon(o.icon || 'list', 20) + '</div>' +
-      '<div class="empty__title">' + U.escapeHtml(o.title || 'No records') + '</div>' +
-      (o.text ? '<div class="empty__text">' + U.escapeHtml(o.text) + '</div>' : '') +
+      '<div class="empty__title">' + U.escapeHtml(T.t(o.title || 'No records')) + '</div>' +
+      (o.text ? '<div class="empty__text">' + U.escapeHtml(T.t(o.text)) + '</div>' : '') +
       (o.action || '') +
     '</div>';
   };
@@ -149,9 +150,9 @@
         (o.step ? ' step="' + U.attr(o.step) + '"' : '') + (o.min !== undefined ? ' min="' + U.attr(o.min) + '"' : '') + (o.max !== undefined ? ' max="' + U.attr(o.max) + '"' : '') + '>';
     }
     return '<div class="form-row' + (o.full ? ' form-row--full' : '') + '" data-field="' + U.attr(o.name || o.label) + '">' +
-      (o.type === 'checkbox' ? '' : '<label for="' + U.attr(id) + '">' + U.escapeHtml(o.label) + (o.required ? ' *' : '') + '</label>') +
+      (o.type === 'checkbox' ? '' : '<label for="' + U.attr(id) + '">' + U.escapeHtml(T.t(o.label)) + (o.required ? ' *' : '') + '</label>') +
       control +
-      (o.hint ? '<span class="form-hint">' + U.escapeHtml(o.hint) + '</span>' : '') +
+      (o.hint ? '<span class="form-hint">' + U.escapeHtml(T.t(o.hint)) + '</span>' : '') +
       '<span class="form-error" hidden></span>' +
     '</div>';
   };
@@ -164,7 +165,7 @@
     el.setAttribute('role', 'status');
     const icon = type === 'error' ? 'alertCircle' : type === 'warn' ? 'alert' : 'checkCircle';
     el.innerHTML = '<span class="toast__icon">' + C.icon(icon, 18) + '</span><div><div class="toast__title">' +
-      U.escapeHtml(title) + '</div>' + (text ? '<div class="toast__text">' + U.escapeHtml(text) + '</div>' : '') + '</div>';
+      U.escapeHtml(T.t(title)) + '</div>' + (text ? '<div class="toast__text">' + U.escapeHtml(T.t(text)) + '</div>' : '') + '</div>';
     wrap.appendChild(el);
     setTimeout(() => {
       el.style.transition = 'opacity 200ms, transform 200ms';

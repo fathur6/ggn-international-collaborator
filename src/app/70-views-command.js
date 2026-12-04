@@ -35,10 +35,10 @@
 
   function roleTitle(state) {
     const role = state.session ? state.session.role : null;
-    if (role === 'FACULTY_ADMIN') return { title: 'Faculty Command Centre', sub: 'Scoped view of collaborations, activities and reporting compliance for your faculty.' };
-    if (role === 'PIC') return { title: 'PIC Workspace', sub: 'Activities assigned to you, their milestones and reporting obligations.' };
-    if (role === 'AGENCY_VIEWER') return { title: 'Partner Collaboration Portal', sub: 'Read-only view of collaborations between your institution and UniSZA.' };
-    return { title: 'Executive Command Centre', sub: 'Institutional view of agreement verification, implementation progress and reporting compliance across UniSZA.' };
+    if (role === 'FACULTY_ADMIN') return { title: T.t('Faculty Command Centre'), sub: T.t('Scoped view of collaborations, activities and reporting compliance for your faculty.') };
+    if (role === 'PIC') return { title: T.t('PIC Workspace'), sub: T.t('Activities assigned to you, their milestones and reporting obligations.') };
+    if (role === 'AGENCY_VIEWER') return { title: T.t('Partner Collaboration Portal'), sub: T.t('Read-only view of collaborations between your institution and UniSZA.') };
+    return { title: T.t('Executive Command Centre'), sub: T.t('Institutional view of agreement verification, implementation progress and reporting compliance across UniSZA.') };
   }
 
   /* ============================================================ EXECUTIVE */
@@ -120,12 +120,12 @@
     const attrs = opts.drill
       ? ' data-act="drill" data-key="' + U.attr(opts.drill.key) + '" data-kind="' + U.attr(opts.drill.kind) + '" data-label="' + U.attr(opts.label) + '"'
       : '';
-    return '<button class="kpi-card" type="button"' + attrs + ' title="' + U.attr(opts.title || opts.label) + '">' +
+    return '<button class="kpi-card" type="button"' + attrs + ' title="' + U.attr(T.t(opts.title || opts.label)) + '">' +
       '<span class="kpi-card__icon" style="background:' + tone.bg + ';color:' + tone.fg + '">' + C.icon(opts.icon, 19) + '</span>' +
       '<span class="kpi-card__text">' +
-        '<span class="kpi-card__label">' + U.escapeHtml(opts.label) + '</span>' +
+        '<span class="kpi-card__label">' + U.escapeHtml(T.t(opts.label)) + '</span>' +
         '<span class="kpi-card__value">' + U.escapeHtml(String(opts.value)) + deltaMarkup(opts.delta) + '</span>' +
-        '<span class="kpi-card__note">' + U.escapeHtml(opts.note || '') + '</span>' +
+        '<span class="kpi-card__note">' + U.escapeHtml(T.t(opts.note || '')) + '</span>' +
       '</span>' +
     '</button>';
   }
@@ -152,7 +152,7 @@
       '</div>').join('');
 
     return '<div class="card health-card">' +
-      '<div class="card__head"><div class="card__title">Collaboration Health</div>' +
+      '<div class="card__head"><div class="card__title">' + U.escapeHtml(T.t('Collaboration Health')) + '</div>' +
         '<span class="hint-dot" title="Weighted score: completion, overdue exposure, reporting, validity and implementation readiness. Thresholds are configurable in Settings.">' + C.icon('info', 14) + '</span>' +
       '</div>' +
       '<div class="card__body health-card__body">' +
@@ -177,7 +177,7 @@
     }).filter(r => r.total > 0).sort((a, b) => b.total - a.total);
 
     if (!rows.length) {
-      return '<div class="card"><div class="card__head"><div class="card__title">Activity Delivery by Faculty</div></div>' +
+      return '<div class="card"><div class="card__head"><div class="card__title">' + U.escapeHtml(T.t('Activity Delivery by Faculty')) + '</div></div>' +
         '<div class="card__body">' + UI.empty({ icon: 'chart', title: 'No faculty activity yet', text: 'Activities assigned to a faculty will appear here.' }) + '</div></div>';
     }
 
@@ -194,12 +194,12 @@
     }).join('');
 
     return '<div class="card delivery-card">' +
-      '<div class="card__head"><div class="card__title">Activity Delivery by Faculty</div></div>' +
+      '<div class="card__head"><div class="card__title">' + U.escapeHtml(T.t('Activity Delivery by Faculty')) + '</div></div>' +
       '<div class="card__body"><div class="delivery">' + body + '</div>' +
         '<div class="delivery__legend">' +
-          '<span><i data-tone="done"></i>Completed</span>' +
+          '<span><i data-tone="done"></i>' + U.escapeHtml(T.t('Completed')) + '</span>' +
           '<span><i data-tone="live"></i>In progress</span>' +
-          '<span><i data-tone="late"></i>Overdue</span>' +
+          '<span><i data-tone="late"></i>' + U.escapeHtml(T.t('Overdue')) + '</span>' +
         '</div></div>' +
     '</div>';
   }
@@ -225,7 +225,7 @@
       '</div>').join('');
 
     return '<div class="card country-card">' +
-      '<div class="card__head"><div class="card__title">Collaboration by Country</div></div>' +
+      '<div class="card__head"><div class="card__title">' + U.escapeHtml(T.t('Collaboration by Country')) + '</div></div>' +
       '<div class="card__body country-card__body">' +
         '<div class="country__list">' + (rows || UI.empty({ title: 'No countries yet' })) + '</div>' +
         '<div class="country__art">' + globe + '</div>' +
@@ -313,7 +313,7 @@
     }).join('');
 
     return '<div class="card xtl-card">' +
-      '<div class="card__head"><div class="card__title">Implementation Timeline</div>' +
+      '<div class="card__head"><div class="card__title">' + U.escapeHtml(T.t('Implementation Timeline')) + '</div>' +
         '<div class="seg seg--sm xtl__tabs">' +
           [['quarter', 'This Quarter'], ['year', 'This Year'], ['all', 'All']].map(([v, label]) =>
             '<button class="' + (mode === v ? 'is-active' : '') + '" data-act="exec-timeline" data-value="' + v + '" type="button">' + label + '</button>').join('') +
@@ -355,7 +355,7 @@
     }).join('');
 
     return '<div class="card actions-card">' +
-      '<div class="card__head"><div class="card__title">Upcoming Actions</div>' +
+      '<div class="card__head"><div class="card__title">' + U.escapeHtml(T.t('Upcoming Actions')) + '</div>' +
         '<div class="card__actions"><button class="btn btn--ghost btn--sm" data-act="goto-notifications" type="button">View all ' + C.icon('chevronRight', 12) + '</button></div>' +
       '</div>' +
       '<div class="card__body" style="padding:6px 10px 10px">' +
@@ -374,24 +374,24 @@
     const settings = D.settings(data);
     const canExport = P.has(state.session, 'export.data');
 
-    const facultyOptions = [{ value: 'ALL', label: 'All Faculties' }].concat((state.data.faculties || [])
+    const facultyOptions = [{ value: 'ALL', label: T.t('All Faculties') }].concat((state.data.faculties || [])
       .filter(f => f.Status !== 'INACTIVE')
       .map(f => ({ value: f.FacultyID, label: f.FacultyCode + ' — ' + f.FacultyName })));
 
     const filterRow = '<div class="filter-row">' +
       '<label class="filter"><span class="filter__label">Programme</span><select data-act="exec-filter" data-name="programme">' +
-        (state.source === 'demo' ? [['ALL', 'All synthetic examples']] : [['ALL', 'All Programmes'], ['LIVE', 'Institutional records']]).map(([v, label]) =>
+        (state.source === 'demo' ? [['ALL', T.t('All synthetic examples')]] : [['ALL', T.t('All Programmes')], ['LIVE', T.t('Institutional records')]]).map(([v, label]) =>
           '<option value="' + v + '"' + (filters.programme === v ? ' selected' : '') + '>' + U.escapeHtml(label) + '</option>').join('') +
       '</select></label>' +
       '<label class="filter"><span class="filter__label">Faculty</span><select data-act="exec-filter" data-name="faculty">' +
         facultyOptions.map(o => '<option value="' + U.attr(o.value) + '"' + (filters.faculty === o.value ? ' selected' : '') + '>' + U.escapeHtml(o.label) + '</option>').join('') +
       '</select></label>' +
       '<label class="filter"><span class="filter__label">Agreement type</span><select data-act="exec-filter" data-name="type">' +
-        [['ALL', 'All Agreement Types'], ['MOU', 'MoU'], ['LOI', 'LoI'], ['EXPLORATORY', 'Exploratory']].map(([v, label]) =>
+        [['ALL', T.t('All Agreement Types')], ['MOU', 'MoU'], ['LOI', 'LoI'], ['EXPLORATORY', T.t('Exploratory')]].map(([v, label]) =>
           '<option value="' + v + '"' + (filters.type === v ? ' selected' : '') + '>' + U.escapeHtml(label) + '</option>').join('') +
       '</select></label>' +
       '<label class="filter"><span class="filter__label">Status</span><select data-act="exec-filter" data-name="status">' +
-        [['ALL', 'All Status']].concat(Object.keys(C.AGREEMENT_STATUS).map(s => [s, C.AGREEMENT_STATUS[s].label])).map(([v, label]) =>
+        [['ALL', T.t('All Status')]].concat(Object.keys(C.AGREEMENT_STATUS).map(s => [s, C.AGREEMENT_STATUS[s].label])).map(([v, label]) =>
           '<option value="' + v + '"' + (filters.status === v ? ' selected' : '') + '>' + U.escapeHtml(label) + '</option>').join('') +
       '</select></label>' +
       '<button class="filter-reset" data-act="exec-reset" type="button">' + C.icon('refresh', 15) + ' Reset</button>' +
@@ -422,7 +422,7 @@
       { label: 'Completion', value: k.completionRate === null ? '—' : k.completionRate + '%', key: 'withProgress', kind: 'activity' },
       { label: 'Reporting', value: k.reportingCompliance === null ? '—' : k.reportingCompliance + '%', key: 'reportingCurrent', kind: 'activity' }
     ].map(item => '<button class="ops-item' + (item.tone ? ' is-' + item.tone : '') + '" type="button" data-act="drill" data-kind="' + item.kind + '" data-key="' + item.key + '" data-label="' + U.attr(item.label) + '">' +
-      '<span class="ops-item__label">' + U.escapeHtml(item.label) + '</span><span class="ops-item__value">' + U.escapeHtml(String(item.value)) + '</span></button>').join('');
+      '<span class="ops-item__label">' + U.escapeHtml(T.t(item.label)) + '</span><span class="ops-item__value">' + U.escapeHtml(String(item.value)) + '</span></button>').join('');
 
     return '<div class="page page--exec">' +
       '<div class="page__head page__head--exec">' +
@@ -430,13 +430,13 @@
           '<p class="page__sub page__sub--lead">' + U.escapeHtml(C.APP.institution) + ' · Strategic Collaboration Command Centre (SCCC)</p>' +
           '<p class="page__sub">' + U.escapeHtml(head.sub) + '</p></div>' +
         '<div class="page__actions">' +
-          '<button class="btn" data-act="refresh" type="button">' + C.icon('refresh', 15) + ' Refresh</button>' +
-          (canExport ? '<button class="btn btn--primary" data-act="export-executive" type="button">' + C.icon('download', 15) + ' Export</button>' : '') +
+          '<button class="btn" data-act="refresh" type="button">' + C.icon('refresh', 15) + ' ' + U.escapeHtml(T.t('Refresh')) + '</button>' +
+          (canExport ? '<button class="btn btn--primary" data-act="export-executive" type="button">' + C.icon('download', 15) + ' ' + U.escapeHtml(T.t('Export')) + '</button>' : '') +
         '</div>' +
       '</div>' +
       (state.source === 'demo' ? '<div class="demo-banner">' + C.icon('info', 15) +
         '<span><strong>Demonstration data.</strong> All records and identities are synthetic and stored only in this browser. No institutional records are included.</span>' +
-        '<button class="link-btn" data-act="goto-settings" type="button">Data settings</button></div>' : '') +
+        '<button class="link-btn" data-act="goto-settings" type="button">' + U.escapeHtml(T.t('Data settings')) + '</button></div>' : '') +
       filterRow +
       kpiRow +
       '<div class="ops-strip">' + strip + '</div>' +

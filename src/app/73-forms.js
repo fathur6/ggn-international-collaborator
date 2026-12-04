@@ -11,12 +11,13 @@
   const D = window.SCCC.Derive;
   const P = window.SCCC.Permissions;
   const UI = window.SCCC.UI;
+  const T = window.SCCC.T;
   const Forms = {};
 
   function store() { return window.SCCC.Store; }
 
   function opts(map) {
-    return Object.keys(map).map(k => ({ value: k, label: map[k].label || map[k] }));
+    return Object.keys(map).map(k => ({ value: k, label: T.t(map[k].label || map[k]) }));
   }
 
   function facultyOptions(ctx, includeBlank) {

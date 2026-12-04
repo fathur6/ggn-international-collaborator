@@ -577,6 +577,71 @@
       'No users registered': 'Kayıtlı kullanıcı yok',
       'No notifications': 'Bildirim yok',
 
+      /* -------------------------------------------------------- table heads */
+      'ACTION': 'İŞLEM',
+      'ACTIVITIES': 'FAALİYETLER',
+      'ACTIVITY': 'FAALİYET',
+      'AGE': 'YAŞ',
+      'AGREEMENTS': 'ANLAŞMALAR',
+      'CATEGORY': 'KATEGORİ',
+      'CODE': 'KOD',
+      'COLLABORATION': 'İŞ BİRLİĞİ',
+      'CONTACT': 'İLETİŞİM',
+      'COUNTRY': 'ÜLKE',
+      'DETAIL': 'AYRINTI',
+      'DONE': 'TAMAM',
+      'ENTITY': 'VARLIK',
+      'FACULTY': 'FAKÜLTE',
+      'ID': 'KİMLİK',
+      'INSTITUTION': 'KURUM',
+      'LAST LOGIN': 'SON GİRİŞ',
+      'LAST REPORT': 'SON RAPOR',
+      'NAME': 'AD',
+      'OVERDUE': 'GECİKMİŞ',
+      'PIC': 'SORUMLU',
+      'PROGRESS': 'İLERLEME',
+      'ROLE': 'ROL',
+      'SCOPE': 'KAPSAM',
+      'STATUS': 'DURUM',
+      'TARGET': 'HEDEF',
+      'USAGE': 'KULLANIM',
+      'USER': 'KULLANICI',
+      'WHEN': 'ZAMAN',
+
+      'Never': 'Hiç',
+      'How identities work': 'Kimlikler nasıl çalışır',
+      'NC Office and Graduate School (PPS). Full institutional access.': 'NC Ofisi ve Lisansüstü Okulu (PPS). Tam kurumsal erişim.',
+      'Faculty-scoped access to collaborations, activities and reports.': 'İş birlikleri, faaliyetler ve raporlara fakülte kapsamlı erişim.',
+      'Access limited to assigned collaborations and activities.': 'Atanan iş birlikleri ve faaliyetlerle sınırlı erişim.',
+      'Read-only, agency-scoped access to externally shareable information.': 'Dışa aktarılabilir bilgilere salt okunur, kurum kapsamlı erişim.',
+      'Each user is stored once, keyed by their institutional email. PPS can add or delete faculty users; deleting an account unlinks its live assignments but keeps every report and audit entry attributed to that email.':
+        'Her kullanıcı kurumsal e-postasıyla bir kez kaydedilir. PPS fakülte kullanıcılarını ekleyebilir veya silebilir; hesap silindiğinde canlı atamaları bağlantısız kalır ancak her rapor ve denetim kaydı o e-postaya bağlı kalır.',
+      /* ------------------------------------------------------------- hints */
+      'Agency viewers only ever receive records marked shareable.': 'Kurum izleyicileri yalnızca paylaşılabilir olarak işaretlenmiş kayıtları alır.',
+      'Drive permissions are checked separately in production.': 'Drive izinleri canlı ortamda ayrıca denetlenir.',
+      'Internal reports are never returned to external accounts.': 'Dahili raporlar dış hesaplara hiçbir zaman verilmez.',
+      'Leave blank when progress is unknown.': 'İlerleme bilinmiyorsa boş bırakın.',
+      'Never invent a reference number.': 'Asla bir referans numarası uydurmayın.',
+      'Only Implementation counts toward delivery KPIs.': 'Teslim KPI’larına yalnızca Uygulama sayılır.',
+      'Only when the target must change; updates the activity target.': 'Yalnızca hedefin değişmesi gerektiğinde; faaliyet hedefini günceller.',
+      'Optional: used for server-side permission checks.': 'İsteğe bağlı: sunucu tarafı izin kontrolleri için kullanılır.',
+      'Potential areas described here are not implementation activities.': 'Burada açıklanan potansiyel alanlar uygulama faaliyeti değildir.',
+
+      /* -------------------------------------------------------- empty states */
+      'No activities match': 'Eşleşen faaliyet yok',
+      'No activities recorded': 'Kayıtlı faaliyet yok',
+      'No agencies match': 'Eşleşen kurum yok',
+      'No audit entries in this view': 'Bu görünümde denetim kaydı yok',
+      'No audit events match': 'Eşleşen denetim olayı yok',
+      'No collaborations to assess': 'Değerlendirilecek iş birliği yok',
+      'No documents attached': 'Ekli belge yok',
+      'No faculties yet': 'Henüz fakülte yok',
+      'Collaboration not available': 'İş birliği kullanılamıyor',
+      'Master data is restricted': 'Ana veriler kısıtlı',
+      'No reports recorded': 'Kayıtlı rapor yok',
+      'No milestones': 'Kilometre taşı yok',
+      'No records': 'Kayıt yok',
+
       /* ------------------------------------------------------------- toasts */
       'Action failed': 'İşlem başarısız',
       'Save failed': 'Kaydetme başarısız',
@@ -3457,9 +3522,9 @@
             '<span class="dotsep"></span>' +
             '<span>' + acts.length + ' ' + U.plural(acts.length, 'activity', 'activities') + '</span>' +
             '<span class="spacer"></span>' +
-            '<button class="link-btn" data-act="open-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">Open</button>' +
-            (canEdit ? '<button class="link-btn link-btn--muted" data-act="edit-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">Edit</button>' : '') +
-            (canCreateActivity ? '<button class="link-btn link-btn--muted" data-act="new-activity" data-id="' + U.attr(collab.CollaborationID) + '" type="button">+ Activity</button>' : '') +
+            '<button class="link-btn" data-act="open-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">' + U.escapeHtml(T.t('Open')) + '</button>' +
+            (canEdit ? '<button class="link-btn link-btn--muted" data-act="edit-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">' + U.escapeHtml(T.t('Edit')) + '</button>' : '') +
+            (canCreateActivity ? '<button class="link-btn link-btn--muted" data-act="new-activity" data-id="' + U.attr(collab.CollaborationID) + '" type="button">' + U.escapeHtml(T.t('+ Activity')) + '</button>' : '') +
           '</div>' +
         '</td>' +
       '</tr>';
@@ -3512,7 +3577,7 @@
           '<thead><tr>' +
             '<th class="col-agency">' + U.escapeHtml(T.t('Agency')) + '</th>' +
             '<th class="col-activity">' + U.escapeHtml(T.t('Activity')) + '</th>' +
-            '<th class="col-pic">PIC</th>' +
+            '<th class="col-pic">' + U.escapeHtml(T.t('PIC')) + '</th>' +
             '<th class="col-timeline"><span class="th-timeline"><span class="th-timeline__label">TIMELINE</span>' +
               '<span class="mini-gantt__scale">' + scaleTicks + '</span></span></th>' +
           '</tr></thead>' +
@@ -3550,7 +3615,7 @@
         '<div class="mcard__foot">' +
           '<span class="tiny faint">' + U.escapeHtml(Kit.relativeUpdate(collab.UpdatedAt)) + '</span>' +
           '<span class="mcard__acts">' +
-            '<button class="btn btn--sm" data-act="open-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">Open</button>' +
+            '<button class="btn btn--sm" data-act="open-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">' + U.escapeHtml(T.t('Open')) + '</button>' +
           '</span>' +
         '</div>' +
       '</article>';
@@ -4131,8 +4196,8 @@
       demoBanner(state) +
       Kit.filterBar(state, ctx, 'activities') +
       (acts.length ? '<div class="register"><div class="register__scroll"><table class="rtable rtable--activities"><thead><tr>' +
-        '<th>ACTIVITY</th><th>COLLABORATION</th><th>PIC</th>' +
-        '<th>STATUS</th><th>PROGRESS</th><th>TARGET</th><th>LAST REPORT</th><th></th>' +
+        '<th>' + U.escapeHtml(T.t('ACTIVITY')) + '</th><th>' + U.escapeHtml(T.t('COLLABORATION')) + '</th><th>' + U.escapeHtml(T.t('PIC')) + '</th>' +
+        '<th>' + U.escapeHtml(T.t('STATUS')) + '</th><th>' + U.escapeHtml(T.t('PROGRESS')) + '</th><th>' + U.escapeHtml(T.t('TARGET')) + '</th><th>' + U.escapeHtml(T.t('LAST REPORT')) + '</th><th></th>' +
       '</tr></thead><tbody>' + acts.map(row).join('') + '</tbody></table></div></div>'
         : '<div class="register">' + UI.empty({ icon: 'activity', title: 'No activities match', text: 'Adjust filters, or create an activity inside an authorised collaboration.' }) + '</div>') +
 
@@ -4144,7 +4209,7 @@
           return '<div class="dlist__row"><div class="dlist__main"><div class="dlist__title">' + U.escapeHtml(a.ActivityTitle) + '</div>' +
             '<div class="dlist__sub">' + U.escapeHtml((collab ? collab.CollaborationTitle : '') + ' · ' + (C.ACTIVITY_CATEGORIES[a.ActivityCategory] || '')) + '</div></div>' +
             '<div class="dlist__side">' + UI.classificationChip(a.ActivityClassification) +
-            (collab ? '<button class="link-btn" data-act="open-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">Open</button>' : '') + '</div></div>';
+            (collab ? '<button class="link-btn" data-act="open-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">' + U.escapeHtml(T.t('Open')) + '</button>' : '') + '</div></div>';
         }).join('') + '</div></div></div>' : '') +
     '</div>';
   };
@@ -4181,7 +4246,7 @@
         '<div class="row" style="gap:4px;border-top:1px solid var(--border);padding-top:9px">' +
           '<button class="link-btn" data-act="filter-agency" data-id="' + U.attr(agency.AgencyID) + '" type="button">View records</button>' +
           '<span class="spacer"></span>' +
-          (canManage ? '<button class="link-btn link-btn--muted" data-act="edit-agency" data-id="' + U.attr(agency.AgencyID) + '" type="button">Edit</button>' : '') +
+          (canManage ? '<button class="link-btn link-btn--muted" data-act="edit-agency" data-id="' + U.attr(agency.AgencyID) + '" type="button">' + U.escapeHtml(T.t('Edit')) + '</button>' : '') +
           (canManage ? '<button class="link-btn link-btn--muted" data-act="archive-agency" data-id="' + U.attr(agency.AgencyID) + '" type="button">' + (agency.Status === 'ARCHIVED' ? 'Restore' : 'Archive') + '</button>' : '') +
         '</div>' +
       '</article>';
@@ -4394,7 +4459,7 @@
         '<div class="card span-6"><div class="card__head"><div class="card__title">Faculty delivery scorecard</div>' +
           '<div class="card__actions"><button class="btn btn--ghost btn--sm" data-act="export-faculty" type="button">' + C.icon('download', 13) + ' CSV</button></div></div>' +
           '<div class="card__body card__body--flush">' +
-            (faculty.length ? '<table class="rtable" style="min-width:0"><thead><tr><th>FACULTY</th><th>AGREEMENTS</th><th>ACTIVITIES</th><th>DONE</th><th>OVERDUE</th><th>PROGRESS</th></tr></thead><tbody>' + rows + '</tbody></table>'
+            (faculty.length ? '<table class="rtable" style="min-width:0"><thead><tr><th>' + U.escapeHtml(T.t('FACULTY')) + '</th><th>' + U.escapeHtml(T.t('AGREEMENTS')) + '</th><th>' + U.escapeHtml(T.t('ACTIVITIES')) + '</th><th>' + U.escapeHtml(T.t('DONE')) + '</th><th>' + U.escapeHtml(T.t('OVERDUE')) + '</th><th>' + U.escapeHtml(T.t('PROGRESS')) + '</th></tr></thead><tbody>' + rows + '</tbody></table>'
               : UI.empty({ icon: 'chart', title: 'No faculty activity yet' })) +
           '</div></div>' +
 
@@ -4410,7 +4475,7 @@
           '<span class="badge" data-status="AT_RISK">' + compliance.filter(c => c.status === 'OUTDATED').length + ' outdated</span>' +
           '<button class="btn btn--ghost btn--sm" data-act="export-compliance" type="button">' + C.icon('download', 13) + ' CSV</button></div></div>' +
           '<div class="card__body card__body--flush">' +
-            (compliance.length ? '<table class="rtable" style="min-width:820px"><thead><tr><th>ACTIVITY</th><th>COLLABORATION</th><th>FACULTY</th><th>LAST REPORT</th><th>AGE</th><th>STATUS</th><th></th></tr></thead><tbody>' +
+            (compliance.length ? '<table class="rtable" style="min-width:820px"><thead><tr><th>' + U.escapeHtml(T.t('ACTIVITY')) + '</th><th>' + U.escapeHtml(T.t('COLLABORATION')) + '</th><th>' + U.escapeHtml(T.t('FACULTY')) + '</th><th>' + U.escapeHtml(T.t('LAST REPORT')) + '</th><th>' + U.escapeHtml(T.t('AGE')) + '</th><th>' + U.escapeHtml(T.t('STATUS')) + '</th><th></th></tr></thead><tbody>' +
               compliance.map(c => '<tr><td><div class="dlist__title" style="white-space:normal">' + U.escapeHtml(c.activity) + '</div></td>' +
                 '<td class="tiny muted">' + U.escapeHtml(c.collaboration) + '</td>' +
                 '<td class="tiny mono">' + U.escapeHtml(c.faculty) + '</td>' +
@@ -4496,11 +4561,11 @@
         '<td><span class="badge" style="background:var(--surface-3);color:var(--text-2)">' + U.escapeHtml(C.roleLabel(user.Role)) + '</span></td>' +
         '<td class="tiny">' + U.escapeHtml(faculty ? faculty.FacultyCode + ' — ' + faculty.FacultyName : (agency ? agency.ShortName || agency.AgencyName : 'Institution-wide')) + '</td>' +
         '<td>' + UI.badge(user.Status || 'ACTIVE') + '</td>' +
-        '<td class="tiny faint">' + (user.LastLogin ? U.fmtDateTime(user.LastLogin) : 'Never') + '</td>' +
+        '<td class="tiny faint">' + (user.LastLogin ? U.fmtDateTime(user.LastLogin) : U.escapeHtml(T.t('Never'))) + '</td>' +
         '<td><div class="row" style="gap:2px">' +
           (canManage && (state.signInRoles || []).indexOf(user.Role) !== -1 ? '<button class="link-btn" data-act="issue-invite" data-id="' + U.attr(user.UserID) + '" type="button">Access code</button>' : '') +
-          (canManage ? '<button class="link-btn" data-act="edit-user" data-id="' + U.attr(user.UserID) + '" type="button">Edit</button>' : '') +
-          (canManage && user.UserID !== state.session.userID ? '<button class="link-btn link-btn--muted" data-act="delete-user" data-id="' + U.attr(user.UserID) + '" type="button">Delete</button>' : '') +
+          (canManage ? '<button class="link-btn" data-act="edit-user" data-id="' + U.attr(user.UserID) + '" type="button">' + U.escapeHtml(T.t('Edit')) + '</button>' : '') +
+          (canManage && user.UserID !== state.session.userID ? '<button class="link-btn link-btn--muted" data-act="delete-user" data-id="' + U.attr(user.UserID) + '" type="button">' + U.escapeHtml(T.t('Delete')) + '</button>' : '') +
         '</div></td>' +
       '</tr>';
     }).join('');
@@ -4509,9 +4574,9 @@
       const meta = C.ROLES[role];
       const count = users.filter(u => u.Role === role).length;
       return '<div class="card" style="padding:13px;display:grid;gap:6px">' +
-        '<div class="row"><span class="badge" style="background:var(--surface-3);color:var(--text-2)">' + U.escapeHtml(meta.label) + '</span>' +
+        '<div class="row"><span class="badge" style="background:var(--surface-3);color:var(--text-2)">' + U.escapeHtml(C.roleLabel(role)) + '</span>' +
         '<span class="mono" style="margin-left:auto;font-weight:650">' + count + '</span></div>' +
-        '<p class="tiny muted" style="line-height:1.5">' + U.escapeHtml(meta.description) + '</p>' +
+        '<p class="tiny muted" style="line-height:1.5">' + U.escapeHtml(T.t(meta.description)) + '</p>' +
         '<div class="row row--wrap" style="gap:3px">' + P.capabilitiesFor(role).slice(0, 5).map(c => '<span class="badge" style="font-size:9px;height:17px">' + U.escapeHtml(c) + '</span>').join('') +
         (P.capabilitiesFor(role).length > 5 ? '<span class="badge" style="font-size:9px;height:17px">+' + (P.capabilitiesFor(role).length - 5) + '</span>' : '') + '</div>' +
       '</div>';
@@ -4521,16 +4586,16 @@
       pageHead({
         title: 'Users & Roles',
         sub: 'The Users worksheet is an authorisation registry keyed by institutional email, not an authentication provider. In the live deployment identity is resolved server-side from the Google session.',
-        actions: canManage ? '<button class="btn btn--primary" data-act="new-user" type="button">' + C.icon('plus', 15) + ' Add user</button>' : ''
+        actions: canManage ? '<button class="btn btn--primary" data-act="new-user" type="button">' + C.icon('plus', 15) + ' ' + U.escapeHtml(T.t('Add user')) + '</button>' : ''
       }) +
       demoBanner(state) +
       (state.source === 'demo' ? '<div class="note note--warn" style="margin-bottom:14px"><div class="note__title">' + C.icon('shield', 13) + ' Demonstration role switching</div>' +
         'Switching the active user in demo mode is a UI convenience for validating workflows. It is not authentication and does not exist in the live deployment.</div>' : '') +
-      '<div class="note note--info" style="margin-bottom:14px"><div class="note__title">' + C.icon('info', 13) + ' How identities work</div>' +
-        'Each user is stored once, keyed by their institutional email. PPS can add or delete faculty users; deleting an account unlinks its live assignments but keeps every report and audit entry attributed to that email.</div>' +
+      '<div class="note note--info" style="margin-bottom:14px"><div class="note__title">' + C.icon('info', 13) + ' ' + U.escapeHtml(T.t('How identities work')) + '</div>' +
+        U.escapeHtml(T.t('Each user is stored once, keyed by their institutional email. PPS can add or delete faculty users; deleting an account unlinks its live assignments but keeps every report and audit entry attributed to that email.')) + '</div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px">' + roleCards + '</div>' +
       '<div class="register"><div class="register__scroll"><table class="rtable" style="min-width:820px"><thead><tr>' +
-        '<th>USER</th><th>ROLE</th><th>SCOPE</th><th>STATUS</th><th>LAST LOGIN</th><th></th>' +
+        '<th>' + U.escapeHtml(T.t('USER')) + '</th><th>' + U.escapeHtml(T.t('ROLE')) + '</th><th>' + U.escapeHtml(T.t('SCOPE')) + '</th><th>' + U.escapeHtml(T.t('STATUS')) + '</th><th>' + U.escapeHtml(T.t('LAST LOGIN')) + '</th><th></th>' +
       '</tr></thead><tbody>' + (rows || '<tr><td colspan="6">' + UI.empty({ icon: 'users', title: 'No users registered' }) + '</td></tr>') + '</tbody></table></div></div>' +
     '</div>';
   };
@@ -4607,7 +4672,7 @@
           '<div class="card"><div class="card__head"><div><div class="card__title">Audit log</div>' +
             '<div class="card__sub">Every authorised mutation is appended with user, timestamp and before/after values.</div></div></div>' +
             '<div class="card__body card__body--flush">' +
-              (audit.length ? '<table class="rtable" style="min-width:0"><thead><tr><th>WHEN</th><th>USER</th><th>ACTION</th><th>ENTITY</th></tr></thead><tbody>' +
+              (audit.length ? '<table class="rtable" style="min-width:0"><thead><tr><th>' + U.escapeHtml(T.t('WHEN')) + '</th><th>' + U.escapeHtml(T.t('USER')) + '</th><th>' + U.escapeHtml(T.t('ACTION')) + '</th><th>' + U.escapeHtml(T.t('ENTITY')) + '</th></tr></thead><tbody>' +
                 audit.map(l => '<tr><td class="tiny faint nowrap">' + U.fmtDateTime(l.Timestamp) + '</td>' +
                   '<td class="tiny">' + U.escapeHtml((D.user(l.UserID, D.contextData(state.session, state.data)) || {}).FullName || l.UserEmail || '—') + '</td>' +
                   '<td><span class="badge" style="background:var(--surface-3);color:var(--text-2)">' + U.escapeHtml(l.Action) + '</span></td>' +
@@ -4917,7 +4982,7 @@
           '<span class="badge" data-status="' + U.attr(m.MilestoneStatus) + '" title="' + U.attr((m.TargetDate ? 'Target ' + U.fmtDate(m.TargetDate) : 'No target') + (m.Remarks ? ' · ' + m.Remarks : '')) + '">' +
           C.icon('flag', 10) + ' ' + U.escapeHtml(m.MilestoneTitle) + ' · ' + U.escapeHtml(m.ActualDate ? U.fmtShort(m.ActualDate) : (m.TargetDate ? U.fmtShort(m.TargetDate) : 'TBC')) +
           (canManageMilestones ? ' <button class="link-btn" type="button" data-act="edit-milestone" data-activity="' + U.attr(act.ActivityID) +
-            '" data-id="' + U.attr(m.MilestoneID) + '" aria-label="' + U.attr('Edit milestone: ' + m.MilestoneTitle) + '">Edit</button>' : '') +
+            '" data-id="' + U.attr(m.MilestoneID) + '" aria-label="' + U.attr('Edit milestone: ' + m.MilestoneTitle) + '">' + U.escapeHtml(T.t('Edit')) + '</button>' : '') +
           '</span>').join('') + '</div>' : '') +
       '</div>';
     }).join('') + '</div>';
@@ -5263,7 +5328,7 @@
       wide: true,
       body: body,
       footer: '<button class="btn" data-act="cancel" type="button">Cancel</button><span class="spacer"></span>' +
-        (activity && P.canDeleteActivity(state.session, activity, ctx) ? '<button class="btn btn--danger" data-act="delete" type="button">Delete</button>' : '') +
+        (activity && P.canDeleteActivity(state.session, activity, ctx) ? '<button class="btn btn--danger" data-act="delete" type="button">' + U.escapeHtml(T.t('Delete')) + '</button>' : '') +
         '<button class="btn btn--primary" id="activity-save" type="button">' + C.icon('check', 14) + ' Save activity</button>'
     });
 
@@ -5326,7 +5391,7 @@
         UI.field({ name: 'Remarks', label: 'Remarks', value: ms ? ms.Remarks : '', full: true }) +
       '</div></form>',
       footer: '<button class="btn" data-act="cancel" type="button">Cancel</button><span class="spacer"></span>' +
-        (ms ? '<button class="btn btn--danger" data-act="delete" type="button">Delete</button>' : '') +
+        (ms ? '<button class="btn btn--danger" data-act="delete" type="button">' + U.escapeHtml(T.t('Delete')) + '</button>' : '') +
         '<button class="btn btn--primary" id="ms-save" type="button">Save milestone</button>'
     });
 
@@ -5596,7 +5661,7 @@
         '<td class="tiny mono">' + collabs + '</td>' +
         '<td>' + UI.badge(a.Status || 'ACTIVE') + '</td>' +
         '<td><div class="row" style="gap:2px">' +
-          (canManage ? '<button class="link-btn" data-act="edit-agency" data-id="' + U.attr(a.AgencyID) + '" type="button">Edit</button>' : '') +
+          (canManage ? '<button class="link-btn" data-act="edit-agency" data-id="' + U.attr(a.AgencyID) + '" type="button">' + U.escapeHtml(T.t('Edit')) + '</button>' : '') +
           (canManage ? '<button class="link-btn link-btn--muted" data-act="archive-agency" data-id="' + U.attr(a.AgencyID) + '" type="button">' + (a.Status === 'ARCHIVED' ? 'Restore' : 'Archive') + '</button>' : '') +
         '</div></td>' +
       '</tr>';
@@ -5610,7 +5675,7 @@
         '<td class="tiny faint">' + U.escapeHtml(f.ContactEmail || '—') + '</td>' +
         '<td class="tiny mono">' + use.collabs + ' · ' + use.activities + '</td>' +
         '<td>' + UI.badge(f.Status || 'ACTIVE') + '</td>' +
-        '<td>' + (canManage ? '<button class="link-btn" data-act="edit-faculty" data-id="' + U.attr(f.FacultyID) + '" type="button">Edit</button>' : '') + '</td>' +
+        '<td>' + (canManage ? '<button class="link-btn" data-act="edit-faculty" data-id="' + U.attr(f.FacultyID) + '" type="button">' + U.escapeHtml(T.t('Edit')) + '</button>' : '') + '</td>' +
       '</tr>';
     }).join('');
 
@@ -5640,14 +5705,14 @@
         '<div><div class="card__title">Partner institutions</div>' +
         '<div class="card__sub">' + agencies.length + ' master records · archived institutions keep every historical link</div></div></div>' +
         '<div class="card__body card__body--flush">' +
-          (agencies.length ? '<table class="rtable" style="min-width:820px"><thead><tr><th>INSTITUTION</th><th>CATEGORY</th><th>COUNTRY</th><th>AGREEMENTS</th><th>STATUS</th><th></th></tr></thead><tbody>' + agencyRows + '</tbody></table>' : UI.empty({ icon: 'building', title: 'No institutions yet' })) +
+          (agencies.length ? '<table class="rtable" style="min-width:820px"><thead><tr><th>' + U.escapeHtml(T.t('INSTITUTION')) + '</th><th>' + U.escapeHtml(T.t('CATEGORY')) + '</th><th>' + U.escapeHtml(T.t('COUNTRY')) + '</th><th>' + U.escapeHtml(T.t('AGREEMENTS')) + '</th><th>' + U.escapeHtml(T.t('STATUS')) + '</th><th></th></tr></thead><tbody>' + agencyRows + '</tbody></table>' : UI.empty({ icon: 'building', title: 'No institutions yet' })) +
         '</div></div>' +
 
       '<div class="card" style="margin-bottom:14px"><div class="card__head">' +
         '<div><div class="card__title">Faculties and centres</div>' +
         '<div class="card__sub">' + faculties.length + ' records · usage shows agreements and activities currently linked</div></div></div>' +
         '<div class="card__body card__body--flush">' +
-          (faculties.length ? '<table class="rtable" style="min-width:760px"><thead><tr><th>CODE</th><th>NAME</th><th>CONTACT</th><th>USAGE</th><th>STATUS</th><th></th></tr></thead><tbody>' + facultyRows + '</tbody></table>' : UI.empty({ icon: 'users', title: 'No faculties yet', action: '<button class="btn btn--sm" data-act="new-faculty" type="button">Add faculty</button>' })) +
+          (faculties.length ? '<table class="rtable" style="min-width:760px"><thead><tr><th>' + U.escapeHtml(T.t('CODE')) + '</th><th>' + U.escapeHtml(T.t('NAME')) + '</th><th>' + U.escapeHtml(T.t('CONTACT')) + '</th><th>' + U.escapeHtml(T.t('USAGE')) + '</th><th>' + U.escapeHtml(T.t('STATUS')) + '</th><th></th></tr></thead><tbody>' + facultyRows + '</tbody></table>' : UI.empty({ icon: 'users', title: 'No faculties yet', action: '<button class="btn btn--sm" data-act="new-faculty" type="button">Add faculty</button>' })) +
         '</div></div>' +
 
       '<div class="card"><div class="card__head"><div><div class="card__title">Controlled vocabulary</div>' +
@@ -5699,7 +5764,7 @@
         '<span class="tiny faint">' + rows.length + ' of ' + logs.length + ' events loaded</span>' +
       '</div>' +
       (rows.length ? '<div class="register"><div class="register__scroll"><table class="rtable" style="min-width:980px"><thead><tr>' +
-        '<th>WHEN</th><th>USER</th><th>ACTION</th><th>ENTITY</th><th>ID</th><th>DETAIL</th>' +
+        '<th>' + U.escapeHtml(T.t('WHEN')) + '</th><th>' + U.escapeHtml(T.t('USER')) + '</th><th>' + U.escapeHtml(T.t('ACTION')) + '</th><th>' + U.escapeHtml(T.t('ENTITY')) + '</th><th>' + U.escapeHtml(T.t('ID')) + '</th><th>' + U.escapeHtml(T.t('DETAIL')) + '</th>' +
       '</tr></thead><tbody>' + table + '</tbody></table></div></div>'
         : '<div class="register">' + UI.empty({ icon: 'clock', title: 'No audit events match', text: 'Mutating records from the dashboard will populate this log.' }) + '</div>') +
     '</div>';

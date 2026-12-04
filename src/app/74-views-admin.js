@@ -47,7 +47,7 @@
         '<td class="tiny mono">' + collabs + '</td>' +
         '<td>' + UI.badge(a.Status || 'ACTIVE') + '</td>' +
         '<td><div class="row" style="gap:2px">' +
-          (canManage ? '<button class="link-btn" data-act="edit-agency" data-id="' + U.attr(a.AgencyID) + '" type="button">Edit</button>' : '') +
+          (canManage ? '<button class="link-btn" data-act="edit-agency" data-id="' + U.attr(a.AgencyID) + '" type="button">' + U.escapeHtml(T.t('Edit')) + '</button>' : '') +
           (canManage ? '<button class="link-btn link-btn--muted" data-act="archive-agency" data-id="' + U.attr(a.AgencyID) + '" type="button">' + (a.Status === 'ARCHIVED' ? 'Restore' : 'Archive') + '</button>' : '') +
         '</div></td>' +
       '</tr>';
@@ -61,7 +61,7 @@
         '<td class="tiny faint">' + U.escapeHtml(f.ContactEmail || '—') + '</td>' +
         '<td class="tiny mono">' + use.collabs + ' · ' + use.activities + '</td>' +
         '<td>' + UI.badge(f.Status || 'ACTIVE') + '</td>' +
-        '<td>' + (canManage ? '<button class="link-btn" data-act="edit-faculty" data-id="' + U.attr(f.FacultyID) + '" type="button">Edit</button>' : '') + '</td>' +
+        '<td>' + (canManage ? '<button class="link-btn" data-act="edit-faculty" data-id="' + U.attr(f.FacultyID) + '" type="button">' + U.escapeHtml(T.t('Edit')) + '</button>' : '') + '</td>' +
       '</tr>';
     }).join('');
 
@@ -91,14 +91,14 @@
         '<div><div class="card__title">Partner institutions</div>' +
         '<div class="card__sub">' + agencies.length + ' master records · archived institutions keep every historical link</div></div></div>' +
         '<div class="card__body card__body--flush">' +
-          (agencies.length ? '<table class="rtable" style="min-width:820px"><thead><tr><th>INSTITUTION</th><th>CATEGORY</th><th>COUNTRY</th><th>AGREEMENTS</th><th>STATUS</th><th></th></tr></thead><tbody>' + agencyRows + '</tbody></table>' : UI.empty({ icon: 'building', title: 'No institutions yet' })) +
+          (agencies.length ? '<table class="rtable" style="min-width:820px"><thead><tr><th>' + U.escapeHtml(T.t('INSTITUTION')) + '</th><th>' + U.escapeHtml(T.t('CATEGORY')) + '</th><th>' + U.escapeHtml(T.t('COUNTRY')) + '</th><th>' + U.escapeHtml(T.t('AGREEMENTS')) + '</th><th>' + U.escapeHtml(T.t('STATUS')) + '</th><th></th></tr></thead><tbody>' + agencyRows + '</tbody></table>' : UI.empty({ icon: 'building', title: 'No institutions yet' })) +
         '</div></div>' +
 
       '<div class="card" style="margin-bottom:14px"><div class="card__head">' +
         '<div><div class="card__title">Faculties and centres</div>' +
         '<div class="card__sub">' + faculties.length + ' records · usage shows agreements and activities currently linked</div></div></div>' +
         '<div class="card__body card__body--flush">' +
-          (faculties.length ? '<table class="rtable" style="min-width:760px"><thead><tr><th>CODE</th><th>NAME</th><th>CONTACT</th><th>USAGE</th><th>STATUS</th><th></th></tr></thead><tbody>' + facultyRows + '</tbody></table>' : UI.empty({ icon: 'users', title: 'No faculties yet', action: '<button class="btn btn--sm" data-act="new-faculty" type="button">Add faculty</button>' })) +
+          (faculties.length ? '<table class="rtable" style="min-width:760px"><thead><tr><th>' + U.escapeHtml(T.t('CODE')) + '</th><th>' + U.escapeHtml(T.t('NAME')) + '</th><th>' + U.escapeHtml(T.t('CONTACT')) + '</th><th>' + U.escapeHtml(T.t('USAGE')) + '</th><th>' + U.escapeHtml(T.t('STATUS')) + '</th><th></th></tr></thead><tbody>' + facultyRows + '</tbody></table>' : UI.empty({ icon: 'users', title: 'No faculties yet', action: '<button class="btn btn--sm" data-act="new-faculty" type="button">Add faculty</button>' })) +
         '</div></div>' +
 
       '<div class="card"><div class="card__head"><div><div class="card__title">Controlled vocabulary</div>' +
@@ -150,7 +150,7 @@
         '<span class="tiny faint">' + rows.length + ' of ' + logs.length + ' events loaded</span>' +
       '</div>' +
       (rows.length ? '<div class="register"><div class="register__scroll"><table class="rtable" style="min-width:980px"><thead><tr>' +
-        '<th>WHEN</th><th>USER</th><th>ACTION</th><th>ENTITY</th><th>ID</th><th>DETAIL</th>' +
+        '<th>' + U.escapeHtml(T.t('WHEN')) + '</th><th>' + U.escapeHtml(T.t('USER')) + '</th><th>' + U.escapeHtml(T.t('ACTION')) + '</th><th>' + U.escapeHtml(T.t('ENTITY')) + '</th><th>' + U.escapeHtml(T.t('ID')) + '</th><th>' + U.escapeHtml(T.t('DETAIL')) + '</th>' +
       '</tr></thead><tbody>' + table + '</tbody></table></div></div>'
         : '<div class="register">' + UI.empty({ icon: 'clock', title: 'No audit events match', text: 'Mutating records from the dashboard will populate this log.' }) + '</div>') +
     '</div>';

@@ -184,7 +184,7 @@
         '<div class="card span-6"><div class="card__head"><div class="card__title">Faculty delivery scorecard</div>' +
           '<div class="card__actions"><button class="btn btn--ghost btn--sm" data-act="export-faculty" type="button">' + C.icon('download', 13) + ' CSV</button></div></div>' +
           '<div class="card__body card__body--flush">' +
-            (faculty.length ? '<table class="rtable" style="min-width:0"><thead><tr><th>FACULTY</th><th>AGREEMENTS</th><th>ACTIVITIES</th><th>DONE</th><th>OVERDUE</th><th>PROGRESS</th></tr></thead><tbody>' + rows + '</tbody></table>'
+            (faculty.length ? '<table class="rtable" style="min-width:0"><thead><tr><th>' + U.escapeHtml(T.t('FACULTY')) + '</th><th>' + U.escapeHtml(T.t('AGREEMENTS')) + '</th><th>' + U.escapeHtml(T.t('ACTIVITIES')) + '</th><th>' + U.escapeHtml(T.t('DONE')) + '</th><th>' + U.escapeHtml(T.t('OVERDUE')) + '</th><th>' + U.escapeHtml(T.t('PROGRESS')) + '</th></tr></thead><tbody>' + rows + '</tbody></table>'
               : UI.empty({ icon: 'chart', title: 'No faculty activity yet' })) +
           '</div></div>' +
 
@@ -200,7 +200,7 @@
           '<span class="badge" data-status="AT_RISK">' + compliance.filter(c => c.status === 'OUTDATED').length + ' outdated</span>' +
           '<button class="btn btn--ghost btn--sm" data-act="export-compliance" type="button">' + C.icon('download', 13) + ' CSV</button></div></div>' +
           '<div class="card__body card__body--flush">' +
-            (compliance.length ? '<table class="rtable" style="min-width:820px"><thead><tr><th>ACTIVITY</th><th>COLLABORATION</th><th>FACULTY</th><th>LAST REPORT</th><th>AGE</th><th>STATUS</th><th></th></tr></thead><tbody>' +
+            (compliance.length ? '<table class="rtable" style="min-width:820px"><thead><tr><th>' + U.escapeHtml(T.t('ACTIVITY')) + '</th><th>' + U.escapeHtml(T.t('COLLABORATION')) + '</th><th>' + U.escapeHtml(T.t('FACULTY')) + '</th><th>' + U.escapeHtml(T.t('LAST REPORT')) + '</th><th>' + U.escapeHtml(T.t('AGE')) + '</th><th>' + U.escapeHtml(T.t('STATUS')) + '</th><th></th></tr></thead><tbody>' +
               compliance.map(c => '<tr><td><div class="dlist__title" style="white-space:normal">' + U.escapeHtml(c.activity) + '</div></td>' +
                 '<td class="tiny muted">' + U.escapeHtml(c.collaboration) + '</td>' +
                 '<td class="tiny mono">' + U.escapeHtml(c.faculty) + '</td>' +
@@ -286,11 +286,11 @@
         '<td><span class="badge" style="background:var(--surface-3);color:var(--text-2)">' + U.escapeHtml(C.roleLabel(user.Role)) + '</span></td>' +
         '<td class="tiny">' + U.escapeHtml(faculty ? faculty.FacultyCode + ' — ' + faculty.FacultyName : (agency ? agency.ShortName || agency.AgencyName : 'Institution-wide')) + '</td>' +
         '<td>' + UI.badge(user.Status || 'ACTIVE') + '</td>' +
-        '<td class="tiny faint">' + (user.LastLogin ? U.fmtDateTime(user.LastLogin) : 'Never') + '</td>' +
+        '<td class="tiny faint">' + (user.LastLogin ? U.fmtDateTime(user.LastLogin) : U.escapeHtml(T.t('Never'))) + '</td>' +
         '<td><div class="row" style="gap:2px">' +
           (canManage && (state.signInRoles || []).indexOf(user.Role) !== -1 ? '<button class="link-btn" data-act="issue-invite" data-id="' + U.attr(user.UserID) + '" type="button">Access code</button>' : '') +
-          (canManage ? '<button class="link-btn" data-act="edit-user" data-id="' + U.attr(user.UserID) + '" type="button">Edit</button>' : '') +
-          (canManage && user.UserID !== state.session.userID ? '<button class="link-btn link-btn--muted" data-act="delete-user" data-id="' + U.attr(user.UserID) + '" type="button">Delete</button>' : '') +
+          (canManage ? '<button class="link-btn" data-act="edit-user" data-id="' + U.attr(user.UserID) + '" type="button">' + U.escapeHtml(T.t('Edit')) + '</button>' : '') +
+          (canManage && user.UserID !== state.session.userID ? '<button class="link-btn link-btn--muted" data-act="delete-user" data-id="' + U.attr(user.UserID) + '" type="button">' + U.escapeHtml(T.t('Delete')) + '</button>' : '') +
         '</div></td>' +
       '</tr>';
     }).join('');
@@ -299,9 +299,9 @@
       const meta = C.ROLES[role];
       const count = users.filter(u => u.Role === role).length;
       return '<div class="card" style="padding:13px;display:grid;gap:6px">' +
-        '<div class="row"><span class="badge" style="background:var(--surface-3);color:var(--text-2)">' + U.escapeHtml(meta.label) + '</span>' +
+        '<div class="row"><span class="badge" style="background:var(--surface-3);color:var(--text-2)">' + U.escapeHtml(C.roleLabel(role)) + '</span>' +
         '<span class="mono" style="margin-left:auto;font-weight:650">' + count + '</span></div>' +
-        '<p class="tiny muted" style="line-height:1.5">' + U.escapeHtml(meta.description) + '</p>' +
+        '<p class="tiny muted" style="line-height:1.5">' + U.escapeHtml(T.t(meta.description)) + '</p>' +
         '<div class="row row--wrap" style="gap:3px">' + P.capabilitiesFor(role).slice(0, 5).map(c => '<span class="badge" style="font-size:9px;height:17px">' + U.escapeHtml(c) + '</span>').join('') +
         (P.capabilitiesFor(role).length > 5 ? '<span class="badge" style="font-size:9px;height:17px">+' + (P.capabilitiesFor(role).length - 5) + '</span>' : '') + '</div>' +
       '</div>';
@@ -311,16 +311,16 @@
       pageHead({
         title: 'Users & Roles',
         sub: 'The Users worksheet is an authorisation registry keyed by institutional email, not an authentication provider. In the live deployment identity is resolved server-side from the Google session.',
-        actions: canManage ? '<button class="btn btn--primary" data-act="new-user" type="button">' + C.icon('plus', 15) + ' Add user</button>' : ''
+        actions: canManage ? '<button class="btn btn--primary" data-act="new-user" type="button">' + C.icon('plus', 15) + ' ' + U.escapeHtml(T.t('Add user')) + '</button>' : ''
       }) +
       demoBanner(state) +
       (state.source === 'demo' ? '<div class="note note--warn" style="margin-bottom:14px"><div class="note__title">' + C.icon('shield', 13) + ' Demonstration role switching</div>' +
         'Switching the active user in demo mode is a UI convenience for validating workflows. It is not authentication and does not exist in the live deployment.</div>' : '') +
-      '<div class="note note--info" style="margin-bottom:14px"><div class="note__title">' + C.icon('info', 13) + ' How identities work</div>' +
-        'Each user is stored once, keyed by their institutional email. PPS can add or delete faculty users; deleting an account unlinks its live assignments but keeps every report and audit entry attributed to that email.</div>' +
+      '<div class="note note--info" style="margin-bottom:14px"><div class="note__title">' + C.icon('info', 13) + ' ' + U.escapeHtml(T.t('How identities work')) + '</div>' +
+        U.escapeHtml(T.t('Each user is stored once, keyed by their institutional email. PPS can add or delete faculty users; deleting an account unlinks its live assignments but keeps every report and audit entry attributed to that email.')) + '</div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px">' + roleCards + '</div>' +
       '<div class="register"><div class="register__scroll"><table class="rtable" style="min-width:820px"><thead><tr>' +
-        '<th>USER</th><th>ROLE</th><th>SCOPE</th><th>STATUS</th><th>LAST LOGIN</th><th></th>' +
+        '<th>' + U.escapeHtml(T.t('USER')) + '</th><th>' + U.escapeHtml(T.t('ROLE')) + '</th><th>' + U.escapeHtml(T.t('SCOPE')) + '</th><th>' + U.escapeHtml(T.t('STATUS')) + '</th><th>' + U.escapeHtml(T.t('LAST LOGIN')) + '</th><th></th>' +
       '</tr></thead><tbody>' + (rows || '<tr><td colspan="6">' + UI.empty({ icon: 'users', title: 'No users registered' }) + '</td></tr>') + '</tbody></table></div></div>' +
     '</div>';
   };
@@ -397,7 +397,7 @@
           '<div class="card"><div class="card__head"><div><div class="card__title">Audit log</div>' +
             '<div class="card__sub">Every authorised mutation is appended with user, timestamp and before/after values.</div></div></div>' +
             '<div class="card__body card__body--flush">' +
-              (audit.length ? '<table class="rtable" style="min-width:0"><thead><tr><th>WHEN</th><th>USER</th><th>ACTION</th><th>ENTITY</th></tr></thead><tbody>' +
+              (audit.length ? '<table class="rtable" style="min-width:0"><thead><tr><th>' + U.escapeHtml(T.t('WHEN')) + '</th><th>' + U.escapeHtml(T.t('USER')) + '</th><th>' + U.escapeHtml(T.t('ACTION')) + '</th><th>' + U.escapeHtml(T.t('ENTITY')) + '</th></tr></thead><tbody>' +
                 audit.map(l => '<tr><td class="tiny faint nowrap">' + U.fmtDateTime(l.Timestamp) + '</td>' +
                   '<td class="tiny">' + U.escapeHtml((D.user(l.UserID, D.contextData(state.session, state.data)) || {}).FullName || l.UserEmail || '—') + '</td>' +
                   '<td><span class="badge" style="background:var(--surface-3);color:var(--text-2)">' + U.escapeHtml(l.Action) + '</span></td>' +

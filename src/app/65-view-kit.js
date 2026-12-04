@@ -475,9 +475,9 @@
             '<span class="dotsep"></span>' +
             '<span>' + acts.length + ' ' + U.plural(acts.length, 'activity', 'activities') + '</span>' +
             '<span class="spacer"></span>' +
-            '<button class="link-btn" data-act="open-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">Open</button>' +
-            (canEdit ? '<button class="link-btn link-btn--muted" data-act="edit-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">Edit</button>' : '') +
-            (canCreateActivity ? '<button class="link-btn link-btn--muted" data-act="new-activity" data-id="' + U.attr(collab.CollaborationID) + '" type="button">+ Activity</button>' : '') +
+            '<button class="link-btn" data-act="open-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">' + U.escapeHtml(T.t('Open')) + '</button>' +
+            (canEdit ? '<button class="link-btn link-btn--muted" data-act="edit-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">' + U.escapeHtml(T.t('Edit')) + '</button>' : '') +
+            (canCreateActivity ? '<button class="link-btn link-btn--muted" data-act="new-activity" data-id="' + U.attr(collab.CollaborationID) + '" type="button">' + U.escapeHtml(T.t('+ Activity')) + '</button>' : '') +
           '</div>' +
         '</td>' +
       '</tr>';
@@ -530,7 +530,7 @@
           '<thead><tr>' +
             '<th class="col-agency">' + U.escapeHtml(T.t('Agency')) + '</th>' +
             '<th class="col-activity">' + U.escapeHtml(T.t('Activity')) + '</th>' +
-            '<th class="col-pic">PIC</th>' +
+            '<th class="col-pic">' + U.escapeHtml(T.t('PIC')) + '</th>' +
             '<th class="col-timeline"><span class="th-timeline"><span class="th-timeline__label">TIMELINE</span>' +
               '<span class="mini-gantt__scale">' + scaleTicks + '</span></span></th>' +
           '</tr></thead>' +
@@ -568,7 +568,7 @@
         '<div class="mcard__foot">' +
           '<span class="tiny faint">' + U.escapeHtml(Kit.relativeUpdate(collab.UpdatedAt)) + '</span>' +
           '<span class="mcard__acts">' +
-            '<button class="btn btn--sm" data-act="open-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">Open</button>' +
+            '<button class="btn btn--sm" data-act="open-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">' + U.escapeHtml(T.t('Open')) + '</button>' +
           '</span>' +
         '</div>' +
       '</article>';

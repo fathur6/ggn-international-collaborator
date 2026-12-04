@@ -260,7 +260,7 @@
           '<span class="badge" data-status="' + U.attr(m.MilestoneStatus) + '" title="' + U.attr((m.TargetDate ? 'Target ' + U.fmtDate(m.TargetDate) : 'No target') + (m.Remarks ? ' · ' + m.Remarks : '')) + '">' +
           C.icon('flag', 10) + ' ' + U.escapeHtml(m.MilestoneTitle) + ' · ' + U.escapeHtml(m.ActualDate ? U.fmtShort(m.ActualDate) : (m.TargetDate ? U.fmtShort(m.TargetDate) : 'TBC')) +
           (canManageMilestones ? ' <button class="link-btn" type="button" data-act="edit-milestone" data-activity="' + U.attr(act.ActivityID) +
-            '" data-id="' + U.attr(m.MilestoneID) + '" aria-label="' + U.attr('Edit milestone: ' + m.MilestoneTitle) + '">Edit</button>' : '') +
+            '" data-id="' + U.attr(m.MilestoneID) + '" aria-label="' + U.attr('Edit milestone: ' + m.MilestoneTitle) + '">' + U.escapeHtml(T.t('Edit')) + '</button>' : '') +
           '</span>').join('') + '</div>' : '') +
       '</div>';
     }).join('') + '</div>';

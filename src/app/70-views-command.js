@@ -566,8 +566,8 @@
       demoBanner(state) +
       Kit.filterBar(state, ctx, 'activities') +
       (acts.length ? '<div class="register"><div class="register__scroll"><table class="rtable rtable--activities"><thead><tr>' +
-        '<th>ACTIVITY</th><th>COLLABORATION</th><th>PIC</th>' +
-        '<th>STATUS</th><th>PROGRESS</th><th>TARGET</th><th>LAST REPORT</th><th></th>' +
+        '<th>' + U.escapeHtml(T.t('ACTIVITY')) + '</th><th>' + U.escapeHtml(T.t('COLLABORATION')) + '</th><th>' + U.escapeHtml(T.t('PIC')) + '</th>' +
+        '<th>' + U.escapeHtml(T.t('STATUS')) + '</th><th>' + U.escapeHtml(T.t('PROGRESS')) + '</th><th>' + U.escapeHtml(T.t('TARGET')) + '</th><th>' + U.escapeHtml(T.t('LAST REPORT')) + '</th><th></th>' +
       '</tr></thead><tbody>' + acts.map(row).join('') + '</tbody></table></div></div>'
         : '<div class="register">' + UI.empty({ icon: 'activity', title: 'No activities match', text: 'Adjust filters, or create an activity inside an authorised collaboration.' }) + '</div>') +
 
@@ -579,7 +579,7 @@
           return '<div class="dlist__row"><div class="dlist__main"><div class="dlist__title">' + U.escapeHtml(a.ActivityTitle) + '</div>' +
             '<div class="dlist__sub">' + U.escapeHtml((collab ? collab.CollaborationTitle : '') + ' · ' + (C.ACTIVITY_CATEGORIES[a.ActivityCategory] || '')) + '</div></div>' +
             '<div class="dlist__side">' + UI.classificationChip(a.ActivityClassification) +
-            (collab ? '<button class="link-btn" data-act="open-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">Open</button>' : '') + '</div></div>';
+            (collab ? '<button class="link-btn" data-act="open-collab" data-id="' + U.attr(collab.CollaborationID) + '" type="button">' + U.escapeHtml(T.t('Open')) + '</button>' : '') + '</div></div>';
         }).join('') + '</div></div></div>' : '') +
     '</div>';
   };
@@ -616,7 +616,7 @@
         '<div class="row" style="gap:4px;border-top:1px solid var(--border);padding-top:9px">' +
           '<button class="link-btn" data-act="filter-agency" data-id="' + U.attr(agency.AgencyID) + '" type="button">View records</button>' +
           '<span class="spacer"></span>' +
-          (canManage ? '<button class="link-btn link-btn--muted" data-act="edit-agency" data-id="' + U.attr(agency.AgencyID) + '" type="button">Edit</button>' : '') +
+          (canManage ? '<button class="link-btn link-btn--muted" data-act="edit-agency" data-id="' + U.attr(agency.AgencyID) + '" type="button">' + U.escapeHtml(T.t('Edit')) + '</button>' : '') +
           (canManage ? '<button class="link-btn link-btn--muted" data-act="archive-agency" data-id="' + U.attr(agency.AgencyID) + '" type="button">' + (agency.Status === 'ARCHIVED' ? 'Restore' : 'Archive') + '</button>' : '') +
         '</div>' +
       '</article>';

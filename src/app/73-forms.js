@@ -235,7 +235,7 @@
       wide: true,
       body: body,
       footer: '<button class="btn" data-act="cancel" type="button">Cancel</button><span class="spacer"></span>' +
-        (activity && P.canDeleteActivity(state.session, activity, ctx) ? '<button class="btn btn--danger" data-act="delete" type="button">Delete</button>' : '') +
+        (activity && P.canDeleteActivity(state.session, activity, ctx) ? '<button class="btn btn--danger" data-act="delete" type="button">' + U.escapeHtml(T.t('Delete')) + '</button>' : '') +
         '<button class="btn btn--primary" id="activity-save" type="button">' + C.icon('check', 14) + ' Save activity</button>'
     });
 
@@ -298,7 +298,7 @@
         UI.field({ name: 'Remarks', label: 'Remarks', value: ms ? ms.Remarks : '', full: true }) +
       '</div></form>',
       footer: '<button class="btn" data-act="cancel" type="button">Cancel</button><span class="spacer"></span>' +
-        (ms ? '<button class="btn btn--danger" data-act="delete" type="button">Delete</button>' : '') +
+        (ms ? '<button class="btn btn--danger" data-act="delete" type="button">' + U.escapeHtml(T.t('Delete')) + '</button>' : '') +
         '<button class="btn btn--primary" id="ms-save" type="button">Save milestone</button>'
     });
 

@@ -1451,6 +1451,13 @@ test('Turkish covers navigation, roles, statuses and page titles', () => {
     group.items.forEach(item => ok(table[item.label], 'missing nav label: ' + item.label));
   });
   Object.keys(C.ROLES).forEach(role => ok(table[C.ROLES[role].label], 'missing role label: ' + role));
+  C.ACTIVITY_LIFECYCLE.forEach(key => {
+    const stage = C.ACTIVITY_STATUS[key];
+    ok(table[stage.label], 'missing status label: ' + key);
+    ok(table[stage.definition], 'missing status definition: ' + key);
+  });
+  ok(table['Activity lifecycle'], 'missing lifecycle heading');
+  ok(table['On track'], 'missing on-track strip label');
   ['Collaborations', 'Activities', 'Timeline', 'Reports & Analytics', 'Users & Roles', 'Master Data', 'Settings', 'Audit Logs']
     .forEach(title => ok(table[title], 'missing page title: ' + title));
 
@@ -1458,6 +1465,11 @@ test('Turkish covers navigation, roles, statuses and page titles', () => {
   eq(C.roleLabel('FACULTY_ADMIN'), 'Fakülte Yöneticisi');
   eq(C.statusLabel('IN_PROGRESS'), 'Devam ediyor');
   eq(C.statusLabel('PENDING_SIGNATURE'), 'İmza bekliyor');
+  eq(C.statusLabel('IN_PREPARATION'), 'Hazırlık Aşamasında');
+  eq(C.statusLabel('APPROVED_NOT_STARTED'), 'Onaylandı, Başlamadı');
+  eq(C.statusLabel('NOT_APPROVED'), 'Onaylanmadı');
+  eq(C.statusLabel('ONGOING'), 'Sürüyor');
+  eq(T.t(C.ACTIVITY_STATUS.ON_HOLD.definition).slice(0, 6), 'Çalışm');
   eq(T.t('Unmapped phrase'), 'Unmapped phrase', 'missing keys fall back to English');
   eq(T.t('Code sent to {email}. It expires in ten minutes and can be used once.', { email: 'a@b.c' }),
     'a@b.c adresine kod gönderildi. On dakika geçerlidir ve bir kez kullanılabilir.');

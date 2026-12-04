@@ -141,7 +141,7 @@
     const definition = T.t(meta.definition || '');
     return '<button class="lifecycle__card" type="button" data-act="drill" data-kind="activity"' +
       ' data-key="lifecycle_' + U.attr(key) + '" data-label="' + U.attr(T.t(meta.label)) + '"' +
-      ' aria-label="' + U.attr(T.t(meta.label) + ': ' + value + ' activities. ' + definition) + '">' +
+      ' aria-label="' + U.attr(T.t(meta.label) + ': ' + T.t('{count} activities', { count: value }) + '. ' + definition) + '">' +
       '<span class="lifecycle__dot" style="background:' + U.attr(C.STATUS_COLOR[key] || '#94a3b8') + '"></span>' +
       '<span class="lifecycle__label">' + U.escapeHtml(T.t(meta.label)) + '</span>' +
       '<span class="lifecycle__value">' + value + '</span>' +

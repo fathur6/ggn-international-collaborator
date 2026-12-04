@@ -108,6 +108,27 @@
       'Overdue': 'Gecikmiş',
       'On hold': 'Beklemede',
       'Cancelled': 'İptal edildi',
+      /* activity lifecycle stages and their dashboard definitions */
+      'In Preparation': 'Hazırlık Aşamasında',
+      'Pending Approval': 'Onay Bekliyor',
+      'Approved, Not Started': 'Onaylandı, Başlamadı',
+      'Not Approved': 'Onaylanmadı',
+      'The team is developing the proposal, grant application, or activity plan. It has yet to be formally submitted.':
+        'Ekip öneriyi, hibe başvurusunu veya faaliyet planını hazırlıyor. Henüz resmi olarak sunulmadı.',
+      'The proposal or application has been formally submitted and is awaiting a decision.':
+        'Öneri veya başvuru resmi olarak sunuldu ve karar bekleniyor.',
+      'The activity has received formal approval, and implementation has yet to begin.':
+        'Faaliyet resmi onay aldı, uygulama henüz başlamadı.',
+      'The approved activity has started and implementation is underway.':
+        'Onaylanan faaliyet başladı ve uygulama sürüyor.',
+      'Work has been temporarily paused. The record should state the reason and the expected review or restart date.':
+        'Çalışma geçici olarak durduruldu. Kayıt, nedeni ve beklenen inceleme veya yeniden başlama tarihini belirtmelidir.',
+      'The agreed activity or deliverables have been completed. Final report submission can be tracked separately.':
+        'Kararlaştırılan faaliyet veya çıktılar tamamlandı. Nihai rapor teslimi ayrıca izlenebilir.',
+      'The approving authority declined the proposal or application.':
+        'Onay makamı öneriyi veya başvuruyu reddetti.',
+      'The team withdrew the proposal or decided to discontinue the activity.':
+        'Ekip öneriyi geri çekti veya faaliyeti sürdürmemeye karar verdi.',
       'Unverified': 'Doğrulanmadı',
       'Pending verification': 'Doğrulama bekliyor',
       'Verified': 'Doğrulandı',
@@ -164,6 +185,11 @@
       'Awaiting Verification': 'Doğrulama Bekliyor',
       'No Implementation': 'Uygulama Yok',
       'Ongoing': 'Sürüyor',
+      'On track': 'Yolunda',
+      '{count} activities': '{count} faaliyet',
+      'Activity lifecycle': 'Faaliyet Yaşam Döngüsü',
+      'Hover or focus a card to read what the stage means. Counts use the status recorded on each activity.':
+        'Aşamanın ne anlama geldiğini okumak için kartın üzerine gelin veya klavyeyle odaklanın. Sayımlar, her faaliyette kayıtlı durumu kullanır.',
       'No PIC': 'Sorumlu Yok',
       'No timeline': 'Takvim Yok',
       'Outdated reports': 'Eski Raporlar',

@@ -1325,8 +1325,8 @@ test('invitation failures name the exact blocker an administrator must fix', () 
   ok(/EXTERNAL_EMAIL_DOMAINS/.test(result.error), result.error);
 
   properties.delete('EXTERNAL_EMAIL_DOMAINS');
-  setUsers([{ UserID: 'staff@unisza.edu.my', Email: 'staff@unisza.edu.my', FullName: 'Staff', Role: 'PIC', Status: 'ACTIVE' }]);
-  result = gas.apiIssueInviteCode({ UserID: 'staff@unisza.edu.my' });
+  setUsers([{ UserID: 'boss@unisza.edu.my', Email: 'boss@unisza.edu.my', FullName: 'Boss', Role: 'SUPER_ADMIN', Status: 'ACTIVE' }]);
+  result = gas.apiIssueInviteCode({ UserID: 'boss@unisza.edu.my' });
   eq(result.code, 'ROLE_NOT_PERMITTED');
   ok(/External agency/.test(result.error), result.error);
 
@@ -1354,6 +1354,27 @@ test('a missing mail authorisation is reported as an operator problem', () => {
   ok(/PPS must approve/.test(result.error), result.error);
   eq(/script\.send_mail/.test(result.error), false, 'raw scope text must not leak to the partner');
   eq(properties.has('SIGNIN_CODE:partner@uni.edu.tr'), false, 'an undeliverable code must not be stored');
+});
+
+test('code sign-in is open to scoped roles but never to a super administrator', () => {
+  const { gas, properties, setUsers } = externalAuthFixture();
+  const defaults = gas.signInRoles_();
+  eq(defaults, ['AGENCY_VIEWER', 'FACULTY_ADMIN', 'PIC']);
+  eq(defaults.indexOf('SUPER_ADMIN'), -1, 'super administrators stay on Google sign-in');
+
+  setUsers([
+    { UserID: 'pic@uni.edu.tr', Email: 'pic@uni.edu.tr', FullName: 'PIC', Role: 'PIC', FacultyID: 'FRIT', Status: 'ACTIVE' },
+    { UserID: 'dean@uni.edu.tr', Email: 'dean@uni.edu.tr', FullName: 'Dean', Role: 'FACULTY_ADMIN', FacultyID: 'FRIT', Status: 'ACTIVE' },
+    { UserID: 'boss@uni.edu.my', Email: 'boss@uni.edu.my', FullName: 'Boss', Role: 'SUPER_ADMIN', Status: 'ACTIVE' }
+  ]);
+
+  ok(gas.signInUser_('pic@uni.edu.tr'), 'PIC must be eligible');
+  ok(gas.signInUser_('dean@uni.edu.tr'), 'faculty administrator must be eligible');
+  eq(gas.signInUser_('boss@uni.edu.my'), null);
+
+  // The property can narrow or widen the list, but the default is the policy.
+  properties.set('EXTERNAL_SIGNIN_ROLES', 'AGENCY_VIEWER');
+  eq(gas.signInUser_('pic@uni.edu.tr'), null);
 });
 
 /* ---------------------------------------------------------------- summary */

@@ -30,7 +30,7 @@ Apps Script editor → Project Settings → Script properties:
 | `ENVIRONMENT` | Optional environment label |
 | `DRIVE_FOLDER_ID` | Optional controlled-upload folder |
 | `EXTERNAL_ACCESS_ENABLED` | Keep unset until external identity and scoped access are verified |
-| `EXTERNAL_SIGNIN_ROLES` | Optional: roles allowed to confirm their address by email code; defaults to `AGENCY_VIEWER`. Add `FACULTY_ADMIN,PIC` when staff use non-UnisZA addresses; keep `SUPER_ADMIN` out |
+| `EXTERNAL_SIGNIN_ROLES` | Optional override: defaults to `AGENCY_VIEWER,FACULTY_ADMIN,PIC`. Super administrators are intentionally excluded — keep them on Google sign-in |
 | `EXTERNAL_EMAIL_DOMAINS` | Optional: comma-separated allowlist of partner email domains, for example `university.edu.tr` |
 | `AUTH_EPOCH` | Optional: change the value to revoke every issued partner token at once |
 | `BOOTSTRAP_ADMIN_EMAIL` | Temporary: only for the first `initialiseDatabase()` run; removed automatically |
@@ -156,10 +156,11 @@ disabling `EXTERNAL_ACCESS_ENABLED` or changing `AUTH_EPOCH` ends that access im
 
 Rules worth keeping:
 
-- Only roles listed in `EXTERNAL_SIGNIN_ROLES` may confirm by code. `AGENCY_VIEWER` is the default.
-  Add `FACULTY_ADMIN` and `PIC` when staff also use addresses outside the UniSZA domain; their
-  reach stays bounded by the faculty and assignment records. Keep `SUPER_ADMIN` on Google sign-in:
-  allowing it here would turn a mailbox into an institutional administrator credential.
+- Code sign-in covers the scoped roles by default — `AGENCY_VIEWER`, `FACULTY_ADMIN` and `PIC` —
+  because a faculty, assignment or agency record bounds what they can reach. `SUPER_ADMIN` is
+  deliberately excluded: allowing it here would turn a mailbox into an institutional administrator
+  credential, so PPS super administrators stay on Google sign-in. `EXTERNAL_SIGNIN_ROLES` is an
+  override for a deployment that genuinely needs a different set.
 - Set `EXTERNAL_EMAIL_DOMAINS` once the partner domains are known. It is checked before any mail
   is sent and before any token is accepted. It applies to every role, so clear it if staff outside
   those domains also need codes.

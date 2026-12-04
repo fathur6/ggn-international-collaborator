@@ -21,7 +21,11 @@ var SIGN_IN = {
   CODES_PER_HOUR: 5,
   TOKEN_TTL_MS: 7 * 24 * 60 * 60 * 1000,
   INVITE_TTL_MS: 7 * 24 * 60 * 60 * 1000,
-  DEFAULT_ROLES: 'AGENCY_VIEWER',
+  // Policy: people whose scope is bounded by faculty, assignment or agency may
+  // confirm an address outside the UniSZA domain. A super administrator may not:
+  // that would make a mailbox an institutional administrator credential, so PPS
+  // super administrators stay on Google sign-in.
+  DEFAULT_ROLES: 'AGENCY_VIEWER,FACULTY_ADMIN,PIC',
   CODE_PREFIX: 'SIGNIN_CODE:',
   TOKEN_PREFIX: 'SIGNIN_TOKEN:',
   RATE_PREFIX: 'SIGNIN_RATE:',

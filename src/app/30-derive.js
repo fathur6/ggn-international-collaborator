@@ -46,6 +46,31 @@
     return activity.ActivityClassification === 'IMPLEMENTATION';
   };
 
+  /* Lifecycle bucket per stored status. Legacy stages fold into the stage they
+     describe: a plain "not started" record is approved work awaiting a start,
+     and in-progress / at-risk / overdue records are all ongoing delivery. */
+  const LIFECYCLE_OF = {
+    IN_PREPARATION: 'IN_PREPARATION',
+    PENDING_APPROVAL: 'PENDING_APPROVAL',
+    APPROVED_NOT_STARTED: 'APPROVED_NOT_STARTED',
+    NOT_STARTED: 'APPROVED_NOT_STARTED',
+    ONGOING: 'ONGOING',
+    IN_PROGRESS: 'ONGOING',
+    AT_RISK: 'ONGOING',
+    OVERDUE: 'ONGOING',
+    ON_HOLD: 'ON_HOLD',
+    COMPLETED: 'COMPLETED',
+    NOT_APPROVED: 'NOT_APPROVED',
+    CANCELLED: 'CANCELLED'
+  };
+
+  D.lifecycleStage = function (status) {
+    return LIFECYCLE_OF[status] || 'APPROVED_NOT_STARTED';
+  };
+
+  /* Stages where delivery has not begun, so lateness and reporting cannot apply. */
+  const PRE_DELIVERY = ['IN_PREPARATION', 'PENDING_APPROVAL', 'APPROVED_NOT_STARTED', 'NOT_APPROVED'];
+
   /** Derived status: never trusts a stale stored OVERDUE flag. */
   D.effectiveStatus = function (activity, today) {
     const now = U.parseDate(today || new Date());
@@ -56,9 +81,12 @@
     if (status === 'COMPLETED') return 'COMPLETED';
     if (status === 'CANCELLED') return 'CANCELLED';
     if (status === 'ON_HOLD') return 'ON_HOLD';
+    // No approved plan to deliver yet, so these stages are never late.
+    if (PRE_DELIVERY.indexOf(status) !== -1) return status;
     if (target && target < now && progress !== 100) return 'OVERDUE';
     if (status === 'AT_RISK') return 'AT_RISK';
     if (status === 'OVERDUE') return 'OVERDUE';
+    if (status === 'ONGOING') return 'ONGOING';
     if (progress !== null && progress > 0) return 'IN_PROGRESS';
     if (status === 'IN_PROGRESS') return 'IN_PROGRESS';
     return 'NOT_STARTED';
@@ -355,12 +383,13 @@
     const implementationCount = collabID => D.collabActivities(collabID, ctx).filter(D.isImplementation).length;
 
     const overdue = real.filter(a => D.effectiveStatus(a, now) === 'OVERDUE');
-    const ongoing = real.filter(a => ['IN_PROGRESS', 'AT_RISK'].indexOf(D.effectiveStatus(a, now)) !== -1);
+    const ongoing = real.filter(a => ['ONGOING', 'IN_PROGRESS', 'AT_RISK'].indexOf(D.effectiveStatus(a, now)) !== -1);
     const completed = real.filter(a => D.effectiveStatus(a, now) === 'COMPLETED');
     const withoutPic = real.filter(a => D.activityPICs(a.ActivityID, ctx).length === 0);
     const withoutTimeline = real.filter(a => !a.PlannedStartDate && !a.TargetCompletionDate);
     const outdated = real.filter(a => {
-      if (D.effectiveStatus(a, now) === 'NOT_STARTED') return false;
+      const stage = D.effectiveStatus(a, now);
+      if (['NOT_STARTED', 'IN_PREPARATION', 'PENDING_APPROVAL', 'APPROVED_NOT_STARTED', 'NOT_APPROVED', 'CANCELLED'].indexOf(stage) !== -1) return false;
       const age = D.reportAgeDays(a.ActivityID, ctx.reports, now);
       return age === null || age > (Number(s.ReportFreshnessDays) || 90);
     });
@@ -372,6 +401,13 @@
     const noImplementation = collabs.filter(c => {
       const isSigned = (C.AGREEMENT_STATUS[c.AgreementStatus] || {}).signed;
       return isSigned && c.AgreementType !== 'EXPLORATORY' && implementationCount(c.CollaborationID) === 0;
+    });
+    const lifecycle = {};
+    const lifecycleIds = {};
+    C.ACTIVITY_LIFECYCLE.forEach(key => {
+      const bucket = real.filter(a => D.lifecycleStage(a.ActivityStatus || 'NOT_STARTED') === key);
+      lifecycle[key] = bucket.length;
+      lifecycleIds['lifecycle_' + key] = bucket.map(a => a.ActivityID);
     });
     const withProgress = real.filter(a => D.isImplementation(a) && U.pct(a.ProgressPercentage) !== null);
     const progressValues = withProgress.map(a => U.pct(a.ProgressPercentage));
@@ -389,6 +425,7 @@
       exploratory: exploratory.length,
       awaitingVerification: collabs.filter(c => c.VerificationStatus === 'PENDING_VERIFICATION').length,
       withoutImplementation: noImplementation.length,
+      lifecycle: lifecycle,
       ongoing: ongoing.length,
       completed: completed.length,
       overdue: overdue.length,
@@ -400,26 +437,30 @@
       reportingCompliance: real.length ? Math.round(currentReports.length / real.length * 100) : null,
       signedTotal: signedMoU.length + signedLoI.length,
       verificationRate: collabs.length ? Math.round((collabs.filter(verified).length / collabs.length) * 100) : null,
-      ids: {
-        agencies: agencies.map(a => a.AgencyID),
-        reportingCurrent: currentReports.map(a => a.ActivityID),
-        overdue: overdue.map(a => a.ActivityID),
-        ongoing: ongoing.map(a => a.ActivityID),
-        completed: completed.map(a => a.ActivityID),
-        withoutPic: withoutPic.map(a => a.ActivityID),
-        withoutTimeline: withoutTimeline.map(a => a.ActivityID),
-        outdatedReports: outdated.map(a => a.ActivityID),
-        all: collabs.map(c => c.CollaborationID),
-        withProgress: withProgress.map(a => a.ActivityID),
-        withoutImplementation: noImplementation.map(c => c.CollaborationID),
-        expiring: expiring.map(c => c.CollaborationID),
-        awaitingVerification: collabs.filter(c => c.VerificationStatus === 'PENDING_VERIFICATION').map(c => c.CollaborationID),
-        reportedMoU: signedMoU.filter(c => !verified(c)).map(c => c.CollaborationID),
-        verifiedMoU: signedMoU.filter(verified).map(c => c.CollaborationID),
-        reportedLoI: signedLoI.filter(c => !verified(c)).map(c => c.CollaborationID),
-        verifiedLoI: signedLoI.filter(verified).map(c => c.CollaborationID),
-        exploratory: exploratory.map(c => c.CollaborationID)
-      }
+      ids: (function () {
+        var merged = {
+          agencies: agencies.map(a => a.AgencyID),
+          reportingCurrent: currentReports.map(a => a.ActivityID),
+          overdue: overdue.map(a => a.ActivityID),
+          ongoing: ongoing.map(a => a.ActivityID),
+          completed: completed.map(a => a.ActivityID),
+          withoutPic: withoutPic.map(a => a.ActivityID),
+          withoutTimeline: withoutTimeline.map(a => a.ActivityID),
+          outdatedReports: outdated.map(a => a.ActivityID),
+          all: collabs.map(c => c.CollaborationID),
+          withProgress: withProgress.map(a => a.ActivityID),
+          withoutImplementation: noImplementation.map(c => c.CollaborationID),
+          expiring: expiring.map(c => c.CollaborationID),
+          awaitingVerification: collabs.filter(c => c.VerificationStatus === 'PENDING_VERIFICATION').map(c => c.CollaborationID),
+          reportedMoU: signedMoU.filter(c => !verified(c)).map(c => c.CollaborationID),
+          verifiedMoU: signedMoU.filter(verified).map(c => c.CollaborationID),
+          reportedLoI: signedLoI.filter(c => !verified(c)).map(c => c.CollaborationID),
+          verifiedLoI: signedLoI.filter(verified).map(c => c.CollaborationID),
+          exploratory: exploratory.map(c => c.CollaborationID)
+        };
+        Object.keys(lifecycleIds).forEach(function (key) { merged[key] = lifecycleIds[key]; });
+        return merged;
+      })()
     };
   };
 

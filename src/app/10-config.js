@@ -70,15 +70,53 @@
     REJECTED: { label: 'Rejected', order: 4 }
   };
 
+  /* Activity status. The lifecycle stages carry the definition shown on the
+     dashboard cards; NOT_STARTED / IN_PROGRESS / AT_RISK / OVERDUE stay for
+     records captured before the lifecycle existed and for risk signalling. */
   C.ACTIVITY_STATUS = {
-    NOT_STARTED: { label: 'Not started', order: 1 },
-    IN_PROGRESS: { label: 'In progress', order: 2 },
-    AT_RISK: { label: 'At risk', order: 3 },
-    OVERDUE: { label: 'Overdue', order: 4 },
-    ON_HOLD: { label: 'On hold', order: 5 },
-    COMPLETED: { label: 'Completed', order: 6 },
-    CANCELLED: { label: 'Cancelled', order: 7 }
+    IN_PREPARATION: {
+      label: 'In Preparation', order: 1,
+      definition: 'The team is developing the proposal, grant application, or activity plan. It has yet to be formally submitted.'
+    },
+    PENDING_APPROVAL: {
+      label: 'Pending Approval', order: 2,
+      definition: 'The proposal or application has been formally submitted and is awaiting a decision.'
+    },
+    APPROVED_NOT_STARTED: {
+      label: 'Approved, Not Started', order: 3,
+      definition: 'The activity has received formal approval, and implementation has yet to begin.'
+    },
+    NOT_STARTED: { label: 'Not started', order: 4 },
+    ONGOING: {
+      label: 'Ongoing', order: 5,
+      definition: 'The approved activity has started and implementation is underway.'
+    },
+    IN_PROGRESS: { label: 'In progress', order: 6 },
+    AT_RISK: { label: 'At risk', order: 7 },
+    OVERDUE: { label: 'Overdue', order: 8 },
+    ON_HOLD: {
+      label: 'On hold', order: 9,
+      definition: 'Work has been temporarily paused. The record should state the reason and the expected review or restart date.'
+    },
+    COMPLETED: {
+      label: 'Completed', order: 10,
+      definition: 'The agreed activity or deliverables have been completed. Final report submission can be tracked separately.'
+    },
+    NOT_APPROVED: {
+      label: 'Not Approved', order: 11,
+      definition: 'The approving authority declined the proposal or application.'
+    },
+    CANCELLED: {
+      label: 'Cancelled', order: 12,
+      definition: 'The team withdrew the proposal or decided to discontinue the activity.'
+    }
   };
+
+  /** The eight documented lifecycle stages, in order, for the dashboard row. */
+  C.ACTIVITY_LIFECYCLE = [
+    'IN_PREPARATION', 'PENDING_APPROVAL', 'APPROVED_NOT_STARTED', 'ONGOING',
+    'ON_HOLD', 'COMPLETED', 'NOT_APPROVED', 'CANCELLED'
+  ];
 
   C.ACTIVITY_CLASSIFICATION = {
     IMPLEMENTATION: { label: 'Implementation', short: 'Implementation', help: 'Formally approved activity under a signed agreement.' },
@@ -182,7 +220,12 @@
     OVERDUE: '#ef4444',
     ON_HOLD: '#8b5cf6',
     COMPLETED: '#22a06b',
-    CANCELLED: '#cbd5e1'
+    CANCELLED: '#cbd5e1',
+    IN_PREPARATION: '#94a3b8',
+    PENDING_APPROVAL: '#f59e0b',
+    APPROVED_NOT_STARTED: '#0ea5e9',
+    ONGOING: '#3b82f6',
+    NOT_APPROVED: '#ef4444'
   };
 
   /* Inline SVG icon set — 24×24, 1.8 stroke, currentColor. */

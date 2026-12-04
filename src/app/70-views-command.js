@@ -130,6 +130,36 @@
     '</button>';
   }
 
+  /**
+   * The eight lifecycle stages, each a card that explains itself on hover/focus.
+   * Counts use the status recorded on the activity, not the derived risk status,
+   * so the row reads as a pipeline; Overdue and At risk stay in the strip below.
+   */
+  function lifecycleCard(k, key) {
+    const meta = C.ACTIVITY_STATUS[key] || { label: key, definition: '' };
+    const value = (k.lifecycle && k.lifecycle[key]) || 0;
+    const definition = T.t(meta.definition || '');
+    return '<button class="lifecycle__card" type="button" data-act="drill" data-kind="activity"' +
+      ' data-key="lifecycle_' + U.attr(key) + '" data-label="' + U.attr(T.t(meta.label)) + '"' +
+      ' aria-label="' + U.attr(T.t(meta.label) + ': ' + value + ' activities. ' + definition) + '">' +
+      '<span class="lifecycle__dot" style="background:' + U.attr(C.STATUS_COLOR[key] || '#94a3b8') + '"></span>' +
+      '<span class="lifecycle__label">' + U.escapeHtml(T.t(meta.label)) + '</span>' +
+      '<span class="lifecycle__value">' + value + '</span>' +
+      '<span class="lifecycle__pop" role="tooltip">' + U.escapeHtml(definition) + '</span>' +
+    '</button>';
+  }
+
+  function lifecycleRow(k) {
+    return '<section class="lifecycle" aria-label="' + U.attr(T.t('Activity lifecycle')) + '">' +
+      '<div class="lifecycle__head">' +
+        '<h2 class="lifecycle__title">' + U.escapeHtml(T.t('Activity lifecycle')) + '</h2>' +
+        '<p class="lifecycle__hint">' + U.escapeHtml(T.t('Hover or focus a card to read what the stage means. Counts use the status recorded on each activity.')) + '</p>' +
+      '</div>' +
+      '<div class="lifecycle__grid">' + C.ACTIVITY_LIFECYCLE.map(key => lifecycleCard(k, key)).join('') + '</div>' +
+    '</section>';
+  }
+
+
   function healthCard(state, data, k) {
     const map = D.healthDistribution(data);
     const total = (data.collaborations || []).length;
@@ -413,7 +443,7 @@
     '</section>';
 
     const strip = [
-      { label: 'Ongoing', value: k.ongoing, key: 'ongoing', kind: 'activity' },
+      { label: 'On track', value: k.ongoing, key: 'ongoing', kind: 'activity' },
       { label: 'Completed', value: k.completed, key: 'completed', kind: 'activity' },
       { label: 'Overdue', value: k.overdue, key: 'overdue', kind: 'activity', tone: 'danger' },
       { label: 'No PIC', value: k.withoutPic, key: 'withoutPic', kind: 'activity', tone: 'warn' },
@@ -439,6 +469,7 @@
         '<button class="link-btn" data-act="goto-settings" type="button">' + U.escapeHtml(T.t('Data settings')) + '</button></div>' : '') +
       filterRow +
       kpiRow +
+      lifecycleRow(k) +
       '<div class="ops-strip">' + strip + '</div>' +
       '<div class="exec-grid">' +
         '<div class="exec-span-4">' + healthCard(state, data, k) + '</div>' +

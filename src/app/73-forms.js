@@ -17,7 +17,11 @@
   function store() { return window.SCCC.Store; }
 
   function opts(map) {
-    return Object.keys(map).map(k => ({ value: k, label: T.t(map[k].label || map[k]) }));
+    // Honour the documented order (proposal → decision → delivery) instead of
+    // relying on object key order, so the lifecycle reads top-to-bottom.
+    return Object.keys(map)
+      .sort((a, b) => (Number(map[a].order) || 0) - (Number(map[b].order) || 0))
+      .map(k => ({ value: k, label: T.t(map[k].label || map[k]) }));
   }
 
   function facultyOptions(ctx, includeBlank) {

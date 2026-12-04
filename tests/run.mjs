@@ -456,6 +456,54 @@ test('effective status recalculates overdue from the target date', () => {
   eq(D.effectiveStatus({ ActivityStatus: 'ON_HOLD', ProgressPercentage: 20, TargetCompletionDate: '2026-01-01' }, '2026-06-01'), 'ON_HOLD');
 });
 
+test('lifecycle stages keep their own status and explain themselves', () => {
+  eq(C.ACTIVITY_LIFECYCLE.length, 8, 'eight documented stages');
+  C.ACTIVITY_LIFECYCLE.forEach(key => {
+    ok(C.ACTIVITY_STATUS[key], 'missing stage ' + key);
+    ok((C.ACTIVITY_STATUS[key].definition || '').length > 40, 'stage needs a definition: ' + key);
+  });
+  eq(D.effectiveStatus({ ActivityStatus: 'IN_PREPARATION', ProgressPercentage: 0, TargetCompletionDate: '2025-01-01' }, '2026-06-01'), 'IN_PREPARATION', 'a proposal in preparation is never overdue');
+  eq(D.effectiveStatus({ ActivityStatus: 'PENDING_APPROVAL' }, '2026-06-01'), 'PENDING_APPROVAL');
+  eq(D.effectiveStatus({ ActivityStatus: 'APPROVED_NOT_STARTED' }, '2026-06-01'), 'APPROVED_NOT_STARTED');
+  eq(D.effectiveStatus({ ActivityStatus: 'NOT_APPROVED' }, '2026-06-01'), 'NOT_APPROVED');
+  eq(D.effectiveStatus({ ActivityStatus: 'ONGOING', ProgressPercentage: 10, TargetCompletionDate: '2027-01-01' }, '2026-06-01'), 'ONGOING');
+  eq(D.effectiveStatus({ ActivityStatus: 'ONGOING', ProgressPercentage: 10, TargetCompletionDate: '2026-01-01' }, '2026-06-01'), 'OVERDUE');
+});
+
+test('lifecycle buckets fold legacy stages into the stage they describe', () => {
+  eq(D.lifecycleStage('NOT_STARTED'), 'APPROVED_NOT_STARTED');
+  eq(D.lifecycleStage('IN_PROGRESS'), 'ONGOING');
+  eq(D.lifecycleStage('AT_RISK'), 'ONGOING');
+  eq(D.lifecycleStage('OVERDUE'), 'ONGOING');
+  eq(D.lifecycleStage('ON_HOLD'), 'ON_HOLD');
+  eq(D.lifecycleStage('NOT_APPROVED'), 'NOT_APPROVED');
+  eq(D.lifecycleStage(''), 'APPROVED_NOT_STARTED');
+
+  const fixture = {
+    agencies: [], collaborations: [], faculties: [], users: [],
+    collabAssignments: [], activityAssignments: [], reports: [], documents: [], settings: {},
+    activities: [
+      { ActivityID: 'A1', ActivityStatus: 'IN_PREPARATION', ActivityClassification: 'IMPLEMENTATION' },
+      { ActivityID: 'A2', ActivityStatus: 'PENDING_APPROVAL', ActivityClassification: 'IMPLEMENTATION' },
+      { ActivityID: 'A3', ActivityStatus: 'NOT_STARTED', ActivityClassification: 'IMPLEMENTATION' },
+      { ActivityID: 'A4', ActivityStatus: 'IN_PROGRESS', ActivityClassification: 'IMPLEMENTATION' },
+      { ActivityID: 'A5', ActivityStatus: 'ON_HOLD', ActivityClassification: 'IMPLEMENTATION' },
+      { ActivityID: 'A6', ActivityStatus: 'COMPLETED', ActivityClassification: 'IMPLEMENTATION' },
+      { ActivityID: 'A7', ActivityStatus: 'NOT_APPROVED', ActivityClassification: 'IMPLEMENTATION' },
+      { ActivityID: 'A8', ActivityStatus: 'CANCELLED', ActivityClassification: 'IMPLEMENTATION' }
+    ]
+  };
+  const kpis = D.globalKPIs(fixture);
+  eq(JSON.stringify(kpis.lifecycle), JSON.stringify({
+    IN_PREPARATION: 1, PENDING_APPROVAL: 1, APPROVED_NOT_STARTED: 1, ONGOING: 1,
+    ON_HOLD: 1, COMPLETED: 1, NOT_APPROVED: 1, CANCELLED: 1
+  }));
+  eq(kpis.ids.lifecycle_ON_PREPARATION, undefined);
+  eq(kpis.ids.lifecycle_IN_PREPARATION.join(','), 'A1');
+  eq(kpis.ids.lifecycle_APPROVED_NOT_STARTED.join(','), 'A3');
+  eq(kpis.ids.lifecycle_ONGOING.join(','), 'A4');
+});
+
 test('global KPIs do not count exploratory discussions as signed agreements', () => {
   const kpis = D.globalKPIs(seed);
   eq(kpis.verifiedMoU, 1, 'verified MoU');
@@ -784,6 +832,18 @@ test('executive filter scopes the KPI records, including empty drill-downs', () 
   eq(kpis.ids.withoutImplementation, []);
   eq(kpis.agencies, kpis.ids.agencies.length);
   eq(kpis.exploratory, kpis.ids.exploratory.length);
+});
+
+test('the executive lifecycle cards carry their definition for the hover popup', () => {
+  const seedData = JSON.parse(read('data/seed.json'));
+  const session = ClientPerm.buildSession(seedData.users.find(u => u.Role === 'SUPER_ADMIN'));
+  const state = { data: seedData, session: session, execFilters: {}, source: 'demo' };
+  const html = SCCC.Views.executive(state);
+  C.ACTIVITY_LIFECYCLE.forEach(key => {
+    ok(html.indexOf('lifecycle_' + key) !== -1, 'card for ' + key);
+    ok(html.indexOf(C.ACTIVITY_STATUS[key].definition.slice(0, 40)) !== -1, 'definition on ' + key);
+    ok(html.indexOf('lifecycle__pop') !== -1, 'popup markup');
+  });
 });
 
 test('detail views receive the visible milestones from the shared data context', () => {

@@ -4,6 +4,8 @@
 (function () {
   'use strict';
 
+  const T = window.SCCC.T;
+
   const U = window.SCCC.U;
   const C = window.SCCC.C;
   const D = window.SCCC.Derive;
@@ -17,8 +19,8 @@
 
   function pageHead(opts) {
     return '<div class="page__head">' +
-      '<div><h1 class="page__title">' + U.escapeHtml(opts.title) + '</h1>' +
-      (opts.sub ? '<p class="page__sub">' + U.escapeHtml(opts.sub) + '</p>' : '') + '</div>' +
+      '<div><h1 class="page__title">' + U.escapeHtml(T.t(opts.title)) + '</h1>' +
+      (opts.sub ? '<p class="page__sub">' + U.escapeHtml(T.t(opts.sub)) + '</p>' : '') + '</div>' +
       (opts.actions ? '<div class="page__actions">' + opts.actions + '</div>' : '') +
     '</div>';
   }

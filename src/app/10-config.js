@@ -5,6 +5,7 @@
   'use strict';
 
   const C = {};
+  const T = window.SCCC.T;
 
   C.APP = {
     name: 'Strategic Collaboration Command Centre',
@@ -256,19 +257,23 @@
   };
 
   C.statusLabel = function (value) {
-    if (!value) return 'Not set';
+    if (!value) return T.t('Not set');
     const known = C.AGREEMENT_STATUS[value] || C.ACTIVITY_STATUS[value] || C.VERIFICATION[value] || C.HEALTH[value];
-    if (known) return known.label;
-    if (C.RECORD_STATUS[value]) return C.RECORD_STATUS[value];
+    if (known) return T.t(known.label);
+    if (C.RECORD_STATUS[value]) return T.t(C.RECORD_STATUS[value]);
     return String(value).replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); });
   };
 
   C.agreementTypeLabel = function (value) {
-    return (C.AGREEMENT_TYPES[value] || {}).label || 'Not set';
+    return T.t((C.AGREEMENT_TYPES[value] || {}).label || 'Not set');
   };
 
   C.roleLabel = function (role) {
-    return (C.ROLES[role] || {}).label || role;
+    return T.t((C.ROLES[role] || {}).label || role);
+  };
+
+  C.visibilityLabel = function (value) {
+    return T.t((C.VISIBILITY[value] || {}).label || value);
   };
 
   window.SCCC = window.SCCC || {};

@@ -11,6 +11,7 @@
   const C = window.SCCC.C;
   const UI = window.SCCC.UI;
   const Views = window.SCCC.Views;
+  const T = window.SCCC.T;
 
   function notice(signIn) {
     if (signIn.error) {
@@ -29,42 +30,43 @@
   }
 
   function button(act, label, primary, busy) {
-    const text = busy && primary ? 'Working…' : label;
+    const text = busy && primary ? T.t('Working…') : label;
     return '<button class="' + (primary ? 'btn btn--primary' : 'link-btn') + '" data-act="' + act + '" type="button"' +
       (busy ? ' disabled' : '') + '>' + text + '</button>';
   }
 
   function emailStep(signIn) {
     return UI.field({
-      id: 'signin-email', name: 'email', label: 'Institutional email', type: 'email',
+      id: 'signin-email', name: 'email', label: T.t('Institutional email'), type: 'email',
       value: signIn.email || '', placeholder: 'name@university.edu.tr', disabled: signIn.busy, full: true
     }) +
       actions([
-        button('signin-start', 'Email me a code', true, signIn.busy),
-        button('signin-invite', 'I have an invitation code', false, signIn.busy)
+        button('signin-start', T.t('Email me a code'), true, signIn.busy),
+        button('signin-invite', T.t('I have an invitation code'), false, signIn.busy)
       ]);
   }
 
   function codeStep(signIn) {
     return UI.field({
-      id: 'signin-code', name: 'code', label: 'Six-digit code from the email', type: 'text',
+      id: 'signin-code', name: 'code', label: T.t('Six-digit code from the email'), type: 'text',
       placeholder: '000000', disabled: signIn.busy, full: true
     }) +
       actions([
-        button('signin-verify', 'Sign in', true, signIn.busy),
-        button('signin-email', 'Use a different address', false, signIn.busy)
+        button('signin-verify', T.t('Sign in'), true, signIn.busy),
+        button('signin-email', T.t('Use a different address'), false, signIn.busy)
       ]) +
-      '<p class="tiny faint" style="margin-top:14px">Code sent to ' + U.escapeHtml(signIn.email || '') + '. It expires in ten minutes and can be used once.</p>';
+      '<p class="tiny faint" style="margin-top:14px">' +
+        U.escapeHtml(T.t('Code sent to {email}. It expires in ten minutes and can be used once.', { email: signIn.email || '' })) + '</p>';
   }
 
   function inviteStep(signIn) {
     return UI.field({
-      id: 'signin-invite-code', name: 'invite', label: 'Invitation code', type: 'text',
+      id: 'signin-invite-code', name: 'invite', label: T.t('Invitation code'), type: 'text',
       placeholder: 'ABCD-EFGH', disabled: signIn.busy, full: true
     }) +
       actions([
-        button('signin-redeem', 'Use invitation', true, signIn.busy),
-        button('signin-email', 'Back to email sign-in', false, signIn.busy)
+        button('signin-redeem', T.t('Use invitation'), true, signIn.busy),
+        button('signin-email', T.t('Back to email sign-in'), false, signIn.busy)
       ]) +
       '<p class="tiny faint" style="margin-top:14px">PPS issues this code for one external partner account. It can be used once and expires after seven days.</p>';
   }
@@ -76,12 +78,12 @@
     return '<div class="page" style="max-width:560px;margin:0 auto">' +
       '<div class="card" style="padding:26px">' +
         '<span class="badge" style="background:var(--surface-3);color:var(--text-2);margin-bottom:12px">' +
-          C.icon('shield', 13) + ' Partner access</span>' +
-        '<h1 style="font-size:20px;margin:0 0 6px">Sign in to the command centre</h1>' +
-        '<p class="tiny muted" style="margin:0 0 18px">Staff whose Google account the deployment recognises are signed in automatically. Everyone else confirms the address PPS registered for them.</p>' +
+          C.icon('shield', 13) + ' ' + U.escapeHtml(T.t('Partner access')) + '</span>' +
+        '<h1 style="font-size:20px;margin:0 0 6px">' + U.escapeHtml(T.t('Sign in to the command centre')) + '</h1>' +
+        '<p class="tiny muted" style="margin:0 0 18px">' + U.escapeHtml(T.t('Staff whose Google account the deployment recognises are signed in automatically. Everyone else confirms the address PPS registered for them.')) + '</p>' +
         notice(signIn) +
         body +
-        '<p class="tiny faint" style="margin-top:20px">Access is limited to the collaborations and activities PPS has shared with your agency.</p>' +
+        '<p class="tiny faint" style="margin-top:20px">' + U.escapeHtml(T.t('Access is limited to the collaborations and activities PPS has shared with your agency.')) + '</p>' +
       '</div>' +
     '</div>';
   };

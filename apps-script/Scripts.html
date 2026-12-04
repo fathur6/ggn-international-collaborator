@@ -110,17 +110,18 @@
   U.relative = function (value) {
     const d = U.parseDate(value);
     if (!d) return '';
+    const T = window.SCCC.T;
     const diff = Date.now() - d.getTime();
     const mins = Math.round(diff / 60000);
-    if (mins < 1) return 'just now';
-    if (mins < 60) return mins + ' minit lalu';
+    if (mins < 1) return T.t('just now');
+    if (mins < 60) return T.t('{count} min ago', { count: mins });
     const hours = Math.round(mins / 60);
-    if (hours < 24) return hours + ' jam lalu';
+    if (hours < 24) return T.t('{count} h ago', { count: hours });
     const days = Math.round(hours / 24);
-    if (days < 30) return days + ' hari lalu';
+    if (days < 30) return T.t('{count} days ago', { count: days });
     const months = Math.round(days / 30);
-    if (months < 12) return months + ' bulan lalu';
-    return Math.round(months / 12) + ' tahun lalu';
+    if (months < 12) return T.t('{count} months ago', { count: months });
+    return T.t('{count} years ago', { count: Math.round(months / 12) });
   };
 
   U.daysUntil = function (value) {
@@ -306,6 +307,199 @@
   window.SCCC.U = U;
 })();
 
+/* ---- 05-i18n.js ---- */
+/* ==========================================================================
+   05 — Internationalisation
+   English is the source language: every lookup key is the English string, so a
+   missing translation degrades to readable text instead of a raw key. Only the
+   languages the product actually supports are listed here.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  const DICT = {
+    tr: {
+      /* ------------------------------------------------------------- shell */
+      'Command Centre': 'Yönetim Merkezi',
+      'Administration': 'Yönetim',
+      'Executive Dashboard': 'Yönetici Panosu',
+      'Collaborations': 'İş Birlikleri',
+      'Agencies / Partners': 'Kurumlar / Ortaklar',
+      'Activities': 'Faaliyetler',
+      'Timeline & Gantt': 'Zaman Çizelgesi ve Gantt',
+      'Reports & Analytics': 'Raporlar ve Analitik',
+      'Notifications': 'Bildirimler',
+      'Users & Roles': 'Kullanıcılar ve Roller',
+      'Master Data': 'Ana Veriler',
+      'Settings': 'Ayarlar',
+      'Audit Logs': 'Denetim Kayıtları',
+      'Search collaboration, agency or activity…': 'İş birliği, kurum veya faaliyet arayın…',
+      'Account menu': 'Hesap menüsü',
+      'Toggle colour theme': 'Renk temasını değiştir',
+      'Collapse sidebar': 'Kenar çubuğunu daralt',
+      'Primary navigation': 'Ana gezinme',
+      'Signed in': 'Oturum açıldı',
+      'Sign out of this device': 'Bu cihazdan çıkış yap',
+      'Identity is resolved by Google': 'Kimlik Google tarafından doğrulanır',
+      'Language': 'Dil',
+
+      /* ------------------------------------------------------- landing pages */
+      'Executive Command Centre': 'Yönetici Komuta Merkezi',
+      'Faculty Command Centre': 'Fakülte Komuta Merkezi',
+      'PIC Workspace': 'Sorumlu Çalışma Alanı',
+      'Partner Collaboration Portal': 'Ortak İş Birliği Portalı',
+      'Institutional view of agreement verification, implementation progress and reporting compliance across UniSZA.':
+        'UniSZA genelinde anlaşma doğrulaması, uygulama ilerlemesi ve raporlama uyumunun kurumsal görünümü.',
+      'Scoped view of collaborations, activities and reporting compliance for your faculty.':
+        'Fakültenize ait iş birlikleri, faaliyetler ve raporlama uyumunun kapsamlı görünümü.',
+      'Activities assigned to you, their milestones and reporting obligations.':
+        'Size atanan faaliyetler, kilometre taşları ve raporlama yükümlülükleri.',
+      'Read-only view of collaborations between your institution and UniSZA.':
+        'Kurumunuz ile UniSZA arasındaki iş birliklerinin salt okunur görünümü.',
+
+      /* --------------------------------------------------------- page heads */
+      'Timeline': 'Zaman Çizelgesi',
+      'MoU/LoI validity, activity schedules, milestones and live progress. Overdue status is recalculated on every render.':
+        'MoU/LoI geçerliliği, faaliyet takvimleri, kilometre taşları ve canlı ilerleme. Gecikmiş durumu her görünümde yeniden hesaplanır.',
+      'Analytical view of agreement verification, implementation delivery and reporting compliance. Every table exports to CSV within your permissions.':
+        'Anlaşma doğrulaması, uygulama teslimi ve raporlama uyumunun analitik görünümü. Her tablo, izinleriniz dahilinde CSV olarak dışa aktarılır.',
+      'The Users worksheet is an authorisation registry keyed by institutional email, not an authentication provider. In the live deployment identity is resolved server-side from the Google session.':
+        'Kullanıcılar sayfası, kurumsal e-posta ile anahtarlanan bir yetkilendirme kaydıdır; kimlik doğrulama sağlayıcısı değildir. Canlı kurulumda kimlik, sunucu tarafında Google oturumundan çözülür.',
+      'Interface preferences, synchronisation, health scoring and notification thresholds. Institutional settings are stored in the Settings worksheet.':
+        'Arayüz tercihleri, eşitleme, sağlık puanlaması ve bildirim eşikleri. Kurumsal ayarlar Ayarlar sayfasında saklanır.',
+      'Reference records for partner institutions, faculties and the controlled vocabulary.':
+        'Ortak kurumlar, fakülteler ve kontrollü sözlük için referans kayıtları.',
+      'Golden records for institutions and faculties. Identifiers are permanent, so renaming never breaks a collaboration, activity or report.':
+        'Kurumlar ve fakülteler için ana kayıtlar. Tanımlayıcılar kalıcıdır; yeniden adlandırma iş birliği, faaliyet veya raporu bozmaz.',
+      'Append-only record of every authorised mutation. The dashboard receives the most recent events; older history stays in the AuditLogs worksheet.':
+        'Yetkilendirilmiş her değişikliğin yalnızca eklenebilir kaydı. Pano en son olayları alır; eski geçmiş AuditLogs sayfasında kalır.',
+      'Agencies': 'Kurumlar',
+      'Agency': 'Kurum',
+      'Activity': 'Faaliyet',
+      'Partner Collaboration Portal · {count} institution(s)': 'Ortak İş Birliği Portalı · {count} kurum',
+
+      /* ------------------------------------------------------------- labels */
+      'Super Administrator': 'Süper Yönetici',
+      'Faculty Administrator': 'Fakülte Yöneticisi',
+      'Appointed PIC': 'Atanmış Sorumlu',
+      'External Agency': 'Dış Kurum',
+      'Super Admin': 'Süper Yönetici',
+      'Faculty Admin': 'Fakülte Yöneticisi',
+      'Agency Viewer': 'Kurum İzleyicisi',
+      'Healthy': 'Sağlıklı',
+      'Requires attention': 'Dikkat gerektiriyor',
+      'Critical': 'Kritik',
+      'Inactive': 'Pasif',
+      'Not yet assessed': 'Henüz değerlendirilmedi',
+      'Active': 'Aktif',
+      'Archived': 'Arşivlendi',
+      'Not set': 'Belirtilmedi',
+      'Internal only': 'Yalnızca dahili',
+      'Shareable externally': 'Dışa aktarılabilir',
+      'Exploratory': 'Keşif',
+      'Drafting': 'Taslak',
+      'Pending signature': 'İmza bekliyor',
+      'Reported signed': 'İmzalandı (bildirildi)',
+      'Verified signed': 'İmzalandı (doğrulandı)',
+      'Active implementation': 'Uygulama sürüyor',
+      'Completed': 'Tamamlandı',
+      'Expired': 'Süresi doldu',
+      'Terminated': 'Feshedildi',
+      'Not started': 'Başlamadı',
+      'In progress': 'Devam ediyor',
+      'At risk': 'Risk altında',
+      'Overdue': 'Gecikmiş',
+      'On hold': 'Beklemede',
+      'Cancelled': 'İptal edildi',
+      'Unverified': 'Doğrulanmadı',
+      'Pending verification': 'Doğrulama bekliyor',
+      'Verified': 'Doğrulandı',
+      'Rejected': 'Reddedildi',
+      'Memorandum of Understanding': 'Mutabakat Zaptı (MoU)',
+      'Letter of Intent': 'Niyet Mektubu (LoI)',
+
+      /* ------------------------------------------------------------ actions */
+      'Add user': 'Kullanıcı ekle',
+      'Edit': 'Düzenle',
+      'Delete': 'Sil',
+      'Save user': 'Kullanıcıyı kaydet',
+      'Cancel': 'İptal',
+      'Export': 'Dışa aktar',
+      'Refresh': 'Yenile',
+      'Retry': 'Yeniden dene',
+      'Clear': 'Temizle',
+      'Clear filters': 'Filtreleri temizle',
+      'Add activity': 'Faaliyet ekle',
+      'Submit report': 'Rapor gönder',
+      'Update': 'Güncelle',
+      '+ Milestone': '+ Kilometre taşı',
+      'Register': 'Kayıt',
+      'Print': 'Yazdır',
+      'View all': 'Tümünü gör',
+      'All reports': 'Tüm raporlar',
+      'Access code': 'Erişim kodu',
+
+      /* ------------------------------------------------------ sign-in screen */
+      'Partner access': 'Ortak erişimi',
+      'Sign in to the command centre': 'Komuta merkezine giriş',
+      'Staff whose Google account the deployment recognises are signed in automatically. Everyone else confirms the address PPS registered for them.':
+        'Kurulumun tanıdığı Google hesabına sahip personel otomatik olarak giriş yapar. Diğer kullanıcılar PPS tarafından kaydedilen adresi doğrular.',
+      'Institutional email': 'Kurumsal e-posta',
+      'Email me a code': 'Bana kod gönder',
+      'I have an invitation code': 'Davet kodum var',
+      'Six-digit code from the email': 'E-postadaki altı haneli kod',
+      'Sign in': 'Giriş yap',
+      'Use a different address': 'Farklı bir adres kullan',
+      'Invitation code': 'Davet kodu',
+      'Use invitation': 'Daveti kullan',
+      'Back to email sign-in': 'E-posta ile girişe dön',
+      'Access is limited to the collaborations and activities PPS has shared with your agency.':
+        'Erişim, PPS’nin kurumunuzla paylaştığı iş birlikleri ve faaliyetlerle sınırlıdır.',
+      'Code sent to {email}. It expires in ten minutes and can be used once.':
+        '{email} adresine kod gönderildi. On dakika geçerlidir ve bir kez kullanılabilir.',
+      'PPS issues this code for one external partner account. It can be used once and expires after seven days.':
+        'Bu kod PPS tarafından tek bir dış ortak hesabı için üretilir. Bir kez kullanılabilir ve yedi gün sonra geçersiz olur.',
+      'Working…': 'İşleniyor…',
+      'just now': 'az önce',
+      '{count} min ago': '{count} dk önce',
+      '{count} h ago': '{count} sa önce',
+      '{count} days ago': '{count} gün önce',
+      '{count} months ago': '{count} ay önce',
+      '{count} years ago': '{count} yıl önce'
+    }
+  };
+
+  let locale = 'en';
+
+  function t(key, vars) {
+    if (key === null || key === undefined) return '';
+    const table = DICT[locale];
+    let out = table && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : key;
+    if (vars) {
+      out = String(out).replace(/\{(\w+)\}/g, (match, name) => (vars[name] === undefined ? match : String(vars[name])));
+    }
+    return out;
+  }
+
+  const T = {
+    t,
+    languages: [{ id: 'en', label: 'EN' }, { id: 'tr', label: 'TR' }],
+    current() { return locale; },
+    set(next) {
+      locale = next === 'tr' ? 'tr' : 'en';
+      if (typeof document !== 'undefined' && document.documentElement) {
+        document.documentElement.setAttribute('lang', locale);
+      }
+      return locale;
+    },
+    /** Translation table for a language — used by tests and coverage checks. */
+    table(language) { return DICT[language] || {}; }
+  };
+
+  window.SCCC = window.SCCC || {};
+  window.SCCC.T = T;
+})();
+
 /* ---- 10-config.js ---- */
 /* ==========================================================================
    10 — Configuration: vocabulary, roles, navigation, iconography
@@ -314,6 +508,7 @@
   'use strict';
 
   const C = {};
+  const T = window.SCCC.T;
 
   C.APP = {
     name: 'Strategic Collaboration Command Centre',
@@ -565,19 +760,23 @@
   };
 
   C.statusLabel = function (value) {
-    if (!value) return 'Not set';
+    if (!value) return T.t('Not set');
     const known = C.AGREEMENT_STATUS[value] || C.ACTIVITY_STATUS[value] || C.VERIFICATION[value] || C.HEALTH[value];
-    if (known) return known.label;
-    if (C.RECORD_STATUS[value]) return C.RECORD_STATUS[value];
+    if (known) return T.t(known.label);
+    if (C.RECORD_STATUS[value]) return T.t(C.RECORD_STATUS[value]);
     return String(value).replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); });
   };
 
   C.agreementTypeLabel = function (value) {
-    return (C.AGREEMENT_TYPES[value] || {}).label || 'Not set';
+    return T.t((C.AGREEMENT_TYPES[value] || {}).label || 'Not set');
   };
 
   C.roleLabel = function (role) {
-    return (C.ROLES[role] || {}).label || role;
+    return T.t((C.ROLES[role] || {}).label || role);
+  };
+
+  C.visibilityLabel = function (value) {
+    return T.t((C.VISIBILITY[value] || {}).label || value);
   };
 
   window.SCCC = window.SCCC || {};
@@ -1944,6 +2143,7 @@
   const C = window.SCCC.C;
   const P = window.SCCC.Permissions;
   const D = window.SCCC.Derive;
+  const T = window.SCCC.T;
 
   const listeners = [];
   let adapter = null;
@@ -1987,6 +2187,7 @@
         demoData: true,
         pollSeconds: 45,
         density: 'comfortable',
+        locale: 'en',
         notifRead: {}
       }
     },
@@ -2001,6 +2202,7 @@
       adapter = selectedAdapter;
       this.state.source = adapter.kind;
       this.state.prefs = this.loadPrefs();
+      T.set(this.state.prefs.locale);
       this.applyTheme();
       return this;
     },
@@ -2594,6 +2796,7 @@
   const P = window.SCCC.Permissions;
   const UI = window.SCCC.UI;
   const Charts = window.SCCC.Charts;
+  const T = window.SCCC.T;
 
   const Kit = {};
 
@@ -3110,8 +3313,8 @@
       '<div class="register__scroll">' +
         '<table class="rtable sticky-3 rtable--frozen">' +
           '<thead><tr>' +
-            '<th class="col-agency">AGENSI</th>' +
-            '<th class="col-activity">AKTIVITI</th>' +
+            '<th class="col-agency">' + U.escapeHtml(T.t('Agency')) + '</th>' +
+            '<th class="col-activity">' + U.escapeHtml(T.t('Activity')) + '</th>' +
             '<th class="col-pic">PIC</th>' +
             '<th class="col-timeline"><span class="th-timeline"><span class="th-timeline__label">TIMELINE</span>' +
               '<span class="mini-gantt__scale">' + scaleTicks + '</span></span></th>' +
@@ -3169,6 +3372,8 @@
 (function () {
   'use strict';
 
+  const T = window.SCCC.T;
+
   const U = window.SCCC.U;
   const C = window.SCCC.C;
   const D = window.SCCC.Derive;
@@ -3183,8 +3388,8 @@
 
   function pageHead(opts) {
     return '<div class="page__head">' +
-      '<div><h1 class="page__title">' + U.escapeHtml(opts.title) + '</h1>' +
-      (opts.sub ? '<p class="page__sub">' + U.escapeHtml(opts.sub) + '</p>' : '') + '</div>' +
+      '<div><h1 class="page__title">' + U.escapeHtml(T.t(opts.title)) + '</h1>' +
+      (opts.sub ? '<p class="page__sub">' + U.escapeHtml(T.t(opts.sub)) + '</p>' : '') + '</div>' +
       (opts.actions ? '<div class="page__actions">' + opts.actions + '</div>' : '') +
     '</div>';
   }
@@ -3812,6 +4017,8 @@
 (function () {
   'use strict';
 
+  const T = window.SCCC.T;
+
   const U = window.SCCC.U;
   const C = window.SCCC.C;
   const D = window.SCCC.Derive;
@@ -3825,8 +4032,8 @@
 
   function pageHead(opts) {
     return '<div class="page__head">' +
-      '<div><h1 class="page__title">' + U.escapeHtml(opts.title) + '</h1>' +
-      (opts.sub ? '<p class="page__sub">' + U.escapeHtml(opts.sub) + '</p>' : '') + '</div>' +
+      '<div><h1 class="page__title">' + U.escapeHtml(T.t(opts.title)) + '</h1>' +
+      (opts.sub ? '<p class="page__sub">' + U.escapeHtml(T.t(opts.sub)) + '</p>' : '') + '</div>' +
       (opts.actions ? '<div class="page__actions">' + opts.actions + '</div>' : '') +
     '</div>';
   }
@@ -5148,6 +5355,8 @@
 (function () {
   'use strict';
 
+  const T = window.SCCC.T;
+
   const U = window.SCCC.U;
   const C = window.SCCC.C;
   const D = window.SCCC.Derive;
@@ -5158,8 +5367,8 @@
 
   function pageHead(opts) {
     return '<div class="page__head">' +
-      '<div><h1 class="page__title">' + U.escapeHtml(opts.title) + '</h1>' +
-      (opts.sub ? '<p class="page__sub">' + U.escapeHtml(opts.sub) + '</p>' : '') + '</div>' +
+      '<div><h1 class="page__title">' + U.escapeHtml(T.t(opts.title)) + '</h1>' +
+      (opts.sub ? '<p class="page__sub">' + U.escapeHtml(T.t(opts.sub)) + '</p>' : '') + '</div>' +
       (opts.actions ? '<div class="page__actions">' + opts.actions + '</div>' : '') +
     '</div>';
   }
@@ -5365,6 +5574,7 @@
   const C = window.SCCC.C;
   const UI = window.SCCC.UI;
   const Views = window.SCCC.Views;
+  const T = window.SCCC.T;
 
   function notice(signIn) {
     if (signIn.error) {
@@ -5383,42 +5593,43 @@
   }
 
   function button(act, label, primary, busy) {
-    const text = busy && primary ? 'Working…' : label;
+    const text = busy && primary ? T.t('Working…') : label;
     return '<button class="' + (primary ? 'btn btn--primary' : 'link-btn') + '" data-act="' + act + '" type="button"' +
       (busy ? ' disabled' : '') + '>' + text + '</button>';
   }
 
   function emailStep(signIn) {
     return UI.field({
-      id: 'signin-email', name: 'email', label: 'Institutional email', type: 'email',
+      id: 'signin-email', name: 'email', label: T.t('Institutional email'), type: 'email',
       value: signIn.email || '', placeholder: 'name@university.edu.tr', disabled: signIn.busy, full: true
     }) +
       actions([
-        button('signin-start', 'Email me a code', true, signIn.busy),
-        button('signin-invite', 'I have an invitation code', false, signIn.busy)
+        button('signin-start', T.t('Email me a code'), true, signIn.busy),
+        button('signin-invite', T.t('I have an invitation code'), false, signIn.busy)
       ]);
   }
 
   function codeStep(signIn) {
     return UI.field({
-      id: 'signin-code', name: 'code', label: 'Six-digit code from the email', type: 'text',
+      id: 'signin-code', name: 'code', label: T.t('Six-digit code from the email'), type: 'text',
       placeholder: '000000', disabled: signIn.busy, full: true
     }) +
       actions([
-        button('signin-verify', 'Sign in', true, signIn.busy),
-        button('signin-email', 'Use a different address', false, signIn.busy)
+        button('signin-verify', T.t('Sign in'), true, signIn.busy),
+        button('signin-email', T.t('Use a different address'), false, signIn.busy)
       ]) +
-      '<p class="tiny faint" style="margin-top:14px">Code sent to ' + U.escapeHtml(signIn.email || '') + '. It expires in ten minutes and can be used once.</p>';
+      '<p class="tiny faint" style="margin-top:14px">' +
+        U.escapeHtml(T.t('Code sent to {email}. It expires in ten minutes and can be used once.', { email: signIn.email || '' })) + '</p>';
   }
 
   function inviteStep(signIn) {
     return UI.field({
-      id: 'signin-invite-code', name: 'invite', label: 'Invitation code', type: 'text',
+      id: 'signin-invite-code', name: 'invite', label: T.t('Invitation code'), type: 'text',
       placeholder: 'ABCD-EFGH', disabled: signIn.busy, full: true
     }) +
       actions([
-        button('signin-redeem', 'Use invitation', true, signIn.busy),
-        button('signin-email', 'Back to email sign-in', false, signIn.busy)
+        button('signin-redeem', T.t('Use invitation'), true, signIn.busy),
+        button('signin-email', T.t('Back to email sign-in'), false, signIn.busy)
       ]) +
       '<p class="tiny faint" style="margin-top:14px">PPS issues this code for one external partner account. It can be used once and expires after seven days.</p>';
   }
@@ -5430,12 +5641,12 @@
     return '<div class="page" style="max-width:560px;margin:0 auto">' +
       '<div class="card" style="padding:26px">' +
         '<span class="badge" style="background:var(--surface-3);color:var(--text-2);margin-bottom:12px">' +
-          C.icon('shield', 13) + ' Partner access</span>' +
-        '<h1 style="font-size:20px;margin:0 0 6px">Sign in to the command centre</h1>' +
-        '<p class="tiny muted" style="margin:0 0 18px">Staff whose Google account the deployment recognises are signed in automatically. Everyone else confirms the address PPS registered for them.</p>' +
+          C.icon('shield', 13) + ' ' + U.escapeHtml(T.t('Partner access')) + '</span>' +
+        '<h1 style="font-size:20px;margin:0 0 6px">' + U.escapeHtml(T.t('Sign in to the command centre')) + '</h1>' +
+        '<p class="tiny muted" style="margin:0 0 18px">' + U.escapeHtml(T.t('Staff whose Google account the deployment recognises are signed in automatically. Everyone else confirms the address PPS registered for them.')) + '</p>' +
         notice(signIn) +
         body +
-        '<p class="tiny faint" style="margin-top:20px">Access is limited to the collaborations and activities PPS has shared with your agency.</p>' +
+        '<p class="tiny faint" style="margin-top:20px">' + U.escapeHtml(T.t('Access is limited to the collaborations and activities PPS has shared with your agency.')) + '</p>' +
       '</div>' +
     '</div>';
   };
@@ -5459,6 +5670,7 @@
   const Forms = window.SCCC.Forms;
   const Kit = window.SCCC.Kit;
   const Store = window.SCCC.Store;
+  const T = window.SCCC.T;
 
   const App = {};
   let searchTimer = null;
@@ -5550,12 +5762,12 @@
         C.NAV.map(group => {
           const items = group.items.filter(item => !item.cap || P.has(state.session, item.cap));
           if (!items.length) return '';
-          return '<div class="nav-group"><div class="nav-group__label">' + U.escapeHtml(group.group) + '</div>' +
+          return '<div class="nav-group"><div class="nav-group__label">' + U.escapeHtml(T.t(group.group)) + '</div>' +
             items.map(item => {
               const active = isActiveRoute(state.route, item.id);
               const badge = item.badge === 'notifications' ? notificationCount(state) : 0;
-              return '<a class="nav-item' + (active ? ' is-active' : '') + '" href="' + item.route + '" data-nav="' + item.id + '" title="' + U.attr(item.label) + '">' +
-                C.icon(item.icon, 18) + '<span class="nav-item__label">' + U.escapeHtml(item.label) + '</span>' +
+              return '<a class="nav-item' + (active ? ' is-active' : '') + '" href="' + item.route + '" data-nav="' + item.id + '" title="' + U.attr(T.t(item.label)) + '">' +
+                C.icon(item.icon, 18) + '<span class="nav-item__label">' + U.escapeHtml(T.t(item.label)) + '</span>' +
                 (badge ? '<span class="nav-item__count">' + badge + '</span>' : '') + '</a>';
             }).join('') + '</div>';
         }).join('') +
@@ -5593,19 +5805,25 @@
     const unread = notificationCount(state);
     return '<button class="icon-btn topbar__menu" data-act="toggle-nav" type="button" aria-label="Toggle navigation" id="nav-toggle">' + C.icon('menu', 18) + '</button>' +
       '<div class="topbar__search"><label class="sr-only" for="global-search">Search records</label>' + C.icon('search', 17) +
-        '<input id="global-search" type="search" placeholder="Search collaboration, agency or activity…" value="' + U.attr(state.filters.search || '') + '">' +
+        '<input id="global-search" type="search" placeholder="' + U.attr(T.t('Search collaboration, agency or activity…')) + '" value="' + U.attr(state.filters.search || '') + '">' +
         '<kbd>/</kbd></div>' +
       '<div class="topbar__right">' +
-        '<button class="icon-btn" data-act="open-notifications" type="button" aria-label="Notifications">' + C.icon('bell', 18) +
+        '<div class="lang-switch" role="group" aria-label="' + U.attr(T.t('Language')) + '">' +
+          T.languages.map(function (language) {
+            const active = T.current() === language.id;
+            return '<button class="lang-switch__item' + (active ? ' is-active' : '') + '" type="button" data-act="set-locale" data-id="' + language.id + '" aria-pressed="' + active + '">' + language.label + '</button>';
+          }).join('') +
+        '</div>' +
+        '<button class="icon-btn" data-act="open-notifications" type="button" aria-label="' + U.attr(T.t('Notifications')) + '">' + C.icon('bell', 18) +
           (unread ? '<span class="icon-btn__dot">' + (unread > 9 ? '9+' : unread) + '</span>' : '') + '</button>' +
-        '<button class="icon-btn" data-act="toggle-theme" type="button" aria-label="Toggle colour theme">' + C.icon(state.prefs.theme === 'dark' ? 'sun' : 'moon', 17) + '</button>' +
+        '<button class="icon-btn" data-act="toggle-theme" type="button" aria-label="' + U.attr(T.t('Toggle colour theme')) + '">' + C.icon(state.prefs.theme === 'dark' ? 'sun' : 'moon', 17) + '</button>' +
         (session ? '<div class="role-switch" data-act="role-menu" role="button" tabindex="0" aria-label="' +
-          (state.source === 'demo' ? 'Switch demonstration user' : 'Account menu') + '" id="role-switch">' +
+          (state.source === 'demo' ? 'Switch demonstration user' : T.t('Account menu')) + '" id="role-switch">' +
           UI.avatar(session.fullName, { size: 'sm' }) +
           '<span class="role-switch__meta"><span class="role-switch__name">' + U.escapeHtml(session.fullName) + '</span>' +
           '<span class="role-switch__role">' + U.escapeHtml(C.roleLabel(session.role)) + '</span></span>' +
           C.icon('chevronDown', 14) + '</div>' : '') +
-        '<button class="icon-btn topbar__collapse" data-act="collapse-sidebar" type="button" aria-label="Collapse sidebar" id="collapse-btn">' + C.icon('menu', 17) + '</button>' +
+        '<button class="icon-btn topbar__collapse" data-act="collapse-sidebar" type="button" aria-label="' + U.attr(T.t('Collapse sidebar')) + '" id="collapse-btn">' + C.icon('menu', 17) + '</button>' +
       '</div>';
   }
 
@@ -5930,7 +6148,7 @@
     const menu = document.createElement('div');
     menu.className = 'menu';
     const users = state.source === 'demo' ? (state.demoUsers || []) : [];
-    menu.innerHTML = '<div class="menu__label">' + (state.source === 'demo' ? 'Demonstration role switcher' : 'Signed in') + '</div>' +
+    menu.innerHTML = '<div class="menu__label">' + (state.source === 'demo' ? 'Demonstration role switcher' : T.t('Signed in')) + '</div>' +
       (users.length ? users.map(u => {
         const active = state.session && state.session.userID === u.UserID;
         const agency = u.AgencyID ? D.agency(u.AgencyID, D.contextData(state.session, state.data)) : null;
@@ -5939,12 +6157,12 @@
           '<span style="min-width:0;flex:1"><span style="display:block;font-size:11.5px;font-weight:580">' + U.escapeHtml(u.FullName) + '</span>' +
           '<span style="display:block;font-size:9.5px;color:var(--muted)">' + U.escapeHtml(C.roleLabel(u.Role) + (u.FacultyID ? ' · ' + (D.faculty(u.FacultyID, D.contextData(state.session, state.data)) || {}).FacultyCode : agency ? ' · ' + agency.ShortName : '')) + '</span></span>' +
           (active ? C.icon('check', 14) : '') + '</button>';
-      }).join('') : '<div class="menu__item" style="cursor:default;color:var(--muted)">Identity is resolved by Google</div>') +
+      }).join('') : '<div class="menu__item" style="cursor:default;color:var(--muted)">' + U.escapeHtml(T.t('Identity is resolved by Google')) + '</div>') +
       (state.source === 'demo' ? '<div class="menu__sep"></div><div class="menu__item" style="cursor:default;color:var(--faint);font-size:10.5px;line-height:1.4">Role switching is a demonstration aid, not authentication.</div>' : '') +
       '<div class="menu__sep"></div>' +
-      '<button class="menu__item" data-act="goto-settings" type="button">' + C.icon('settings', 15) + ' Settings</button>' +
+      '<button class="menu__item" data-act="goto-settings" type="button">' + C.icon('settings', 15) + ' ' + U.escapeHtml(T.t('Settings')) + '</button>' +
       (state.session && state.session.authMethod === 'token'
-        ? '<button class="menu__item" data-act="signin-signout" type="button">Sign out of this device</button>'
+        ? '<button class="menu__item" data-act="signin-signout" type="button">' + U.escapeHtml(T.t('Sign out of this device')) + '</button>'
         : '');
 
     root.appendChild(menu);
@@ -6179,6 +6397,13 @@
     'cal-prev': () => { const d = Store.state.calendarMonth ? new Date(Store.state.calendarMonth) : new Date(); Store.state.calendarMonth = new Date(d.getFullYear(), d.getMonth() - 1, 1); App.render(); },
     'cal-next': () => { const d = Store.state.calendarMonth ? new Date(Store.state.calendarMonth) : new Date(); Store.state.calendarMonth = new Date(d.getFullYear(), d.getMonth() + 1, 1); App.render(); },
     'cal-today': () => { Store.state.calendarMonth = new Date(); App.render(); },
+
+    /* ------------------------------------------------------------- locale */
+    'set-locale': el => {
+      T.set(el.getAttribute('data-id'));
+      Store.savePrefs({ locale: T.current() });
+      App.render();
+    },
 
     /* ----------------------------------------------------- partner sign-in */
     'signin-start': async () => {

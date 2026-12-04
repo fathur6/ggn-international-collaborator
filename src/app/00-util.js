@@ -108,17 +108,18 @@
   U.relative = function (value) {
     const d = U.parseDate(value);
     if (!d) return '';
+    const T = window.SCCC.T;
     const diff = Date.now() - d.getTime();
     const mins = Math.round(diff / 60000);
-    if (mins < 1) return 'just now';
-    if (mins < 60) return mins + ' minit lalu';
+    if (mins < 1) return T.t('just now');
+    if (mins < 60) return T.t('{count} min ago', { count: mins });
     const hours = Math.round(mins / 60);
-    if (hours < 24) return hours + ' jam lalu';
+    if (hours < 24) return T.t('{count} h ago', { count: hours });
     const days = Math.round(hours / 24);
-    if (days < 30) return days + ' hari lalu';
+    if (days < 30) return T.t('{count} days ago', { count: days });
     const months = Math.round(days / 30);
-    if (months < 12) return months + ' bulan lalu';
-    return Math.round(months / 12) + ' tahun lalu';
+    if (months < 12) return T.t('{count} months ago', { count: months });
+    return T.t('{count} years ago', { count: Math.round(months / 12) });
   };
 
   U.daysUntil = function (value) {

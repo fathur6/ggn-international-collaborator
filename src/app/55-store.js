@@ -10,6 +10,7 @@
   const C = window.SCCC.C;
   const P = window.SCCC.Permissions;
   const D = window.SCCC.Derive;
+  const T = window.SCCC.T;
 
   const listeners = [];
   let adapter = null;
@@ -53,6 +54,7 @@
         demoData: true,
         pollSeconds: 45,
         density: 'comfortable',
+        locale: 'en',
         notifRead: {}
       }
     },
@@ -67,6 +69,7 @@
       adapter = selectedAdapter;
       this.state.source = adapter.kind;
       this.state.prefs = this.loadPrefs();
+      T.set(this.state.prefs.locale);
       this.applyTheme();
       return this;
     },

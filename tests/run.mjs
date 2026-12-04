@@ -118,6 +118,7 @@ function load(sandbox, rel) {
 /* --------------------------------------------------------- client sandbox */
 const client = makeSandbox();
 load(client, 'src/app/00-util.js');
+load(client, 'src/app/05-i18n.js');
 load(client, 'src/app/10-config.js');
 load(client, 'src/app/20-permissions.js');
 load(client, 'src/app/30-derive.js');
@@ -904,7 +905,7 @@ test('setup bootstrap is tied to a verified configured email and admin diagnosti
 
 await testAsync('paused polling starts no timer and ignores visibility refresh', async () => {
   const browser = makeSandbox();
-  ['00-util', '10-config', '20-permissions', '30-derive', '55-store'].forEach(file => load(browser, 'src/app/' + file + '.js'));
+  ['00-util', '05-i18n', '10-config', '20-permissions', '30-derive', '55-store'].forEach(file => load(browser, 'src/app/' + file + '.js'));
   let timers = 0;
   let requests = 0;
   browser.setInterval = () => { timers++; return 123; };
@@ -1375,6 +1376,35 @@ test('code sign-in is open to scoped roles but never to a super administrator', 
   // The property can narrow or widen the list, but the default is the policy.
   properties.set('EXTERNAL_SIGNIN_ROLES', 'AGENCY_VIEWER');
   eq(gas.signInUser_('pic@uni.edu.tr'), null);
+});
+
+test('Turkish covers navigation, roles, statuses and page titles', () => {
+  const sandbox = makeSandbox();
+  load(sandbox, 'src/app/05-i18n.js');
+  load(sandbox, 'src/app/10-config.js');
+  const T = sandbox.SCCC.T;
+  const C = sandbox.SCCC.C;
+  const table = T.table('tr');
+
+  C.NAV.forEach(group => {
+    ok(table[group.group], 'missing nav group: ' + group.group);
+    group.items.forEach(item => ok(table[item.label], 'missing nav label: ' + item.label));
+  });
+  Object.keys(C.ROLES).forEach(role => ok(table[C.ROLES[role].label], 'missing role label: ' + role));
+  ['Collaborations', 'Activities', 'Timeline', 'Reports & Analytics', 'Users & Roles', 'Master Data', 'Settings', 'Audit Logs']
+    .forEach(title => ok(table[title], 'missing page title: ' + title));
+
+  T.set('tr');
+  eq(C.roleLabel('FACULTY_ADMIN'), 'Fakülte Yöneticisi');
+  eq(C.statusLabel('IN_PROGRESS'), 'Devam ediyor');
+  eq(C.statusLabel('PENDING_SIGNATURE'), 'İmza bekliyor');
+  eq(T.t('Unmapped phrase'), 'Unmapped phrase', 'missing keys fall back to English');
+  eq(T.t('Code sent to {email}. It expires in ten minutes and can be used once.', { email: 'a@b.c' }),
+    'a@b.c adresine kod gönderildi. On dakika geçerlidir ve bir kez kullanılabilir.');
+
+  T.set('en');
+  eq(C.roleLabel('FACULTY_ADMIN'), 'Faculty Administrator');
+  eq(T.current(), 'en');
 });
 
 /* ---------------------------------------------------------------- summary */

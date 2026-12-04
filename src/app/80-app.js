@@ -13,6 +13,7 @@
   const Forms = window.SCCC.Forms;
   const Kit = window.SCCC.Kit;
   const Store = window.SCCC.Store;
+  const T = window.SCCC.T;
 
   const App = {};
   let searchTimer = null;
@@ -104,12 +105,12 @@
         C.NAV.map(group => {
           const items = group.items.filter(item => !item.cap || P.has(state.session, item.cap));
           if (!items.length) return '';
-          return '<div class="nav-group"><div class="nav-group__label">' + U.escapeHtml(group.group) + '</div>' +
+          return '<div class="nav-group"><div class="nav-group__label">' + U.escapeHtml(T.t(group.group)) + '</div>' +
             items.map(item => {
               const active = isActiveRoute(state.route, item.id);
               const badge = item.badge === 'notifications' ? notificationCount(state) : 0;
-              return '<a class="nav-item' + (active ? ' is-active' : '') + '" href="' + item.route + '" data-nav="' + item.id + '" title="' + U.attr(item.label) + '">' +
-                C.icon(item.icon, 18) + '<span class="nav-item__label">' + U.escapeHtml(item.label) + '</span>' +
+              return '<a class="nav-item' + (active ? ' is-active' : '') + '" href="' + item.route + '" data-nav="' + item.id + '" title="' + U.attr(T.t(item.label)) + '">' +
+                C.icon(item.icon, 18) + '<span class="nav-item__label">' + U.escapeHtml(T.t(item.label)) + '</span>' +
                 (badge ? '<span class="nav-item__count">' + badge + '</span>' : '') + '</a>';
             }).join('') + '</div>';
         }).join('') +
@@ -147,19 +148,25 @@
     const unread = notificationCount(state);
     return '<button class="icon-btn topbar__menu" data-act="toggle-nav" type="button" aria-label="Toggle navigation" id="nav-toggle">' + C.icon('menu', 18) + '</button>' +
       '<div class="topbar__search"><label class="sr-only" for="global-search">Search records</label>' + C.icon('search', 17) +
-        '<input id="global-search" type="search" placeholder="Search collaboration, agency or activity…" value="' + U.attr(state.filters.search || '') + '">' +
+        '<input id="global-search" type="search" placeholder="' + U.attr(T.t('Search collaboration, agency or activity…')) + '" value="' + U.attr(state.filters.search || '') + '">' +
         '<kbd>/</kbd></div>' +
       '<div class="topbar__right">' +
-        '<button class="icon-btn" data-act="open-notifications" type="button" aria-label="Notifications">' + C.icon('bell', 18) +
+        '<div class="lang-switch" role="group" aria-label="' + U.attr(T.t('Language')) + '">' +
+          T.languages.map(function (language) {
+            const active = T.current() === language.id;
+            return '<button class="lang-switch__item' + (active ? ' is-active' : '') + '" type="button" data-act="set-locale" data-id="' + language.id + '" aria-pressed="' + active + '">' + language.label + '</button>';
+          }).join('') +
+        '</div>' +
+        '<button class="icon-btn" data-act="open-notifications" type="button" aria-label="' + U.attr(T.t('Notifications')) + '">' + C.icon('bell', 18) +
           (unread ? '<span class="icon-btn__dot">' + (unread > 9 ? '9+' : unread) + '</span>' : '') + '</button>' +
-        '<button class="icon-btn" data-act="toggle-theme" type="button" aria-label="Toggle colour theme">' + C.icon(state.prefs.theme === 'dark' ? 'sun' : 'moon', 17) + '</button>' +
+        '<button class="icon-btn" data-act="toggle-theme" type="button" aria-label="' + U.attr(T.t('Toggle colour theme')) + '">' + C.icon(state.prefs.theme === 'dark' ? 'sun' : 'moon', 17) + '</button>' +
         (session ? '<div class="role-switch" data-act="role-menu" role="button" tabindex="0" aria-label="' +
-          (state.source === 'demo' ? 'Switch demonstration user' : 'Account menu') + '" id="role-switch">' +
+          (state.source === 'demo' ? 'Switch demonstration user' : T.t('Account menu')) + '" id="role-switch">' +
           UI.avatar(session.fullName, { size: 'sm' }) +
           '<span class="role-switch__meta"><span class="role-switch__name">' + U.escapeHtml(session.fullName) + '</span>' +
           '<span class="role-switch__role">' + U.escapeHtml(C.roleLabel(session.role)) + '</span></span>' +
           C.icon('chevronDown', 14) + '</div>' : '') +
-        '<button class="icon-btn topbar__collapse" data-act="collapse-sidebar" type="button" aria-label="Collapse sidebar" id="collapse-btn">' + C.icon('menu', 17) + '</button>' +
+        '<button class="icon-btn topbar__collapse" data-act="collapse-sidebar" type="button" aria-label="' + U.attr(T.t('Collapse sidebar')) + '" id="collapse-btn">' + C.icon('menu', 17) + '</button>' +
       '</div>';
   }
 
@@ -484,7 +491,7 @@
     const menu = document.createElement('div');
     menu.className = 'menu';
     const users = state.source === 'demo' ? (state.demoUsers || []) : [];
-    menu.innerHTML = '<div class="menu__label">' + (state.source === 'demo' ? 'Demonstration role switcher' : 'Signed in') + '</div>' +
+    menu.innerHTML = '<div class="menu__label">' + (state.source === 'demo' ? 'Demonstration role switcher' : T.t('Signed in')) + '</div>' +
       (users.length ? users.map(u => {
         const active = state.session && state.session.userID === u.UserID;
         const agency = u.AgencyID ? D.agency(u.AgencyID, D.contextData(state.session, state.data)) : null;
@@ -493,12 +500,12 @@
           '<span style="min-width:0;flex:1"><span style="display:block;font-size:11.5px;font-weight:580">' + U.escapeHtml(u.FullName) + '</span>' +
           '<span style="display:block;font-size:9.5px;color:var(--muted)">' + U.escapeHtml(C.roleLabel(u.Role) + (u.FacultyID ? ' · ' + (D.faculty(u.FacultyID, D.contextData(state.session, state.data)) || {}).FacultyCode : agency ? ' · ' + agency.ShortName : '')) + '</span></span>' +
           (active ? C.icon('check', 14) : '') + '</button>';
-      }).join('') : '<div class="menu__item" style="cursor:default;color:var(--muted)">Identity is resolved by Google</div>') +
+      }).join('') : '<div class="menu__item" style="cursor:default;color:var(--muted)">' + U.escapeHtml(T.t('Identity is resolved by Google')) + '</div>') +
       (state.source === 'demo' ? '<div class="menu__sep"></div><div class="menu__item" style="cursor:default;color:var(--faint);font-size:10.5px;line-height:1.4">Role switching is a demonstration aid, not authentication.</div>' : '') +
       '<div class="menu__sep"></div>' +
-      '<button class="menu__item" data-act="goto-settings" type="button">' + C.icon('settings', 15) + ' Settings</button>' +
+      '<button class="menu__item" data-act="goto-settings" type="button">' + C.icon('settings', 15) + ' ' + U.escapeHtml(T.t('Settings')) + '</button>' +
       (state.session && state.session.authMethod === 'token'
-        ? '<button class="menu__item" data-act="signin-signout" type="button">Sign out of this device</button>'
+        ? '<button class="menu__item" data-act="signin-signout" type="button">' + U.escapeHtml(T.t('Sign out of this device')) + '</button>'
         : '');
 
     root.appendChild(menu);
@@ -733,6 +740,13 @@
     'cal-prev': () => { const d = Store.state.calendarMonth ? new Date(Store.state.calendarMonth) : new Date(); Store.state.calendarMonth = new Date(d.getFullYear(), d.getMonth() - 1, 1); App.render(); },
     'cal-next': () => { const d = Store.state.calendarMonth ? new Date(Store.state.calendarMonth) : new Date(); Store.state.calendarMonth = new Date(d.getFullYear(), d.getMonth() + 1, 1); App.render(); },
     'cal-today': () => { Store.state.calendarMonth = new Date(); App.render(); },
+
+    /* ------------------------------------------------------------- locale */
+    'set-locale': el => {
+      T.set(el.getAttribute('data-id'));
+      Store.savePrefs({ locale: T.current() });
+      App.render();
+    },
 
     /* ----------------------------------------------------- partner sign-in */
     'signin-start': async () => {

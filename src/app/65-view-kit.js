@@ -11,6 +11,7 @@
   const P = window.SCCC.Permissions;
   const UI = window.SCCC.UI;
   const Charts = window.SCCC.Charts;
+  const T = window.SCCC.T;
 
   const Kit = {};
 
@@ -527,8 +528,8 @@
       '<div class="register__scroll">' +
         '<table class="rtable sticky-3 rtable--frozen">' +
           '<thead><tr>' +
-            '<th class="col-agency">AGENSI</th>' +
-            '<th class="col-activity">AKTIVITI</th>' +
+            '<th class="col-agency">' + U.escapeHtml(T.t('Agency')) + '</th>' +
+            '<th class="col-activity">' + U.escapeHtml(T.t('Activity')) + '</th>' +
             '<th class="col-pic">PIC</th>' +
             '<th class="col-timeline"><span class="th-timeline"><span class="th-timeline__label">TIMELINE</span>' +
               '<span class="mini-gantt__scale">' + scaleTicks + '</span></span></th>' +

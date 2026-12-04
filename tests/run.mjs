@@ -1308,6 +1308,54 @@ test('the allowlisted dispatcher refuses setup functions and serves token sessio
   eq(anonymous.code, 'IDENTITY_UNAVAILABLE');
 });
 
+test('invitation failures name the exact blocker an administrator must fix', () => {
+  const { gas, properties, setUsers } = externalAuthFixture();
+  gas.requireCapability_ = () => ({ userID: 'admin@unisza.edu.my', email: 'admin@unisza.edu.my' });
+
+  properties.set('EXTERNAL_ACCESS_ENABLED', 'false');
+  let result = gas.apiIssueInviteCode({ UserID: 'partner@uni.edu.tr' });
+  eq(result.ok, false);
+  eq(result.code, 'EXTERNAL_ACCESS_DISABLED');
+  ok(/EXTERNAL_ACCESS_ENABLED/.test(result.error), result.error);
+
+  properties.set('EXTERNAL_ACCESS_ENABLED', 'true');
+  properties.set('EXTERNAL_EMAIL_DOMAINS', 'other-university.edu.tr');
+  result = gas.apiIssueInviteCode({ UserID: 'partner@uni.edu.tr' });
+  eq(result.code, 'DOMAIN_NOT_PERMITTED');
+  ok(/EXTERNAL_EMAIL_DOMAINS/.test(result.error), result.error);
+
+  properties.delete('EXTERNAL_EMAIL_DOMAINS');
+  setUsers([{ UserID: 'staff@unisza.edu.my', Email: 'staff@unisza.edu.my', FullName: 'Staff', Role: 'PIC', Status: 'ACTIVE' }]);
+  result = gas.apiIssueInviteCode({ UserID: 'staff@unisza.edu.my' });
+  eq(result.code, 'ROLE_NOT_PERMITTED');
+  ok(/External agency/.test(result.error), result.error);
+
+  setUsers([{ UserID: 'partner@uni.edu.tr', Email: 'partner@uni.edu.tr', FullName: 'Partner', Role: 'AGENCY_VIEWER', AgencyID: 'A-TR', Status: 'INACTIVE' }]);
+  result = gas.apiIssueInviteCode({ UserID: 'partner@uni.edu.tr' });
+  eq(result.code, 'INACTIVE');
+
+  result = gas.apiIssueInviteCode({ UserID: 'nobody@uni.edu.tr' });
+  eq(result.code, 'NOT_REGISTERED');
+
+  setUsers([{ UserID: 'partner@uni.edu.tr', Email: 'partner@uni.edu.tr', FullName: 'Partner', Role: 'AGENCY_VIEWER', AgencyID: 'A-TR', Status: 'ACTIVE' }]);
+  eq(gas.apiIssueInviteCode({ UserID: 'partner@uni.edu.tr' }).ok, true);
+});
+
+test('a missing mail authorisation is reported as an operator problem', () => {
+  const { gas, properties } = externalAuthFixture();
+  gas.MailApp = {
+    sendEmail: () => {
+      throw new Error('You do not have permission to call MailApp.sendEmail. Required permissions: https://www.googleapis.com/auth/script.send_mail');
+    }
+  };
+  const result = gas.apiSignInStart({ email: 'partner@uni.edu.tr' });
+  eq(result.ok, false);
+  eq(result.code, 'MAIL_NOT_AUTHORISED');
+  ok(/PPS must approve/.test(result.error), result.error);
+  eq(/script\.send_mail/.test(result.error), false, 'raw scope text must not leak to the partner');
+  eq(properties.has('SIGNIN_CODE:partner@uni.edu.tr'), false, 'an undeliverable code must not be stored');
+});
+
 /* ---------------------------------------------------------------- summary */
 console.log('\n' + '─'.repeat(56));
 if (failures.length) {

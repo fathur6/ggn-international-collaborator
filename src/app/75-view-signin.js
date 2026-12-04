@@ -29,8 +29,9 @@
   }
 
   function button(act, label, primary, busy) {
+    const text = busy && primary ? 'Working…' : label;
     return '<button class="' + (primary ? 'btn btn--primary' : 'link-btn') + '" data-act="' + act + '" type="button"' +
-      (busy ? ' disabled' : '') + '>' + (busy ? 'Working…' : label) + '</button>';
+      (busy ? ' disabled' : '') + '>' + text + '</button>';
   }
 
   function emailStep(signIn) {

@@ -5018,14 +5018,15 @@
       UI.field({ name: 'FullName', label: 'Full name', value: user ? user.FullName : '', required: true }) +
       UI.field({ name: 'Email', label: 'Email (also the user ID)', type: 'email', value: user ? user.Email : '', required: true, disabled: !!user,
         hint: user ? 'Email is the user ID and cannot be changed. Deactivate this account and register a new one instead.' : 'Must match the verified Google account. This email becomes the user ID.' }) +
-      UI.field({ name: 'Role', label: 'Role', type: 'select', value: user ? user.Role : 'PIC',
+      UI.field({ id: 'user-role', name: 'Role', label: 'Role', type: 'select', value: user ? user.Role : 'PIC',
         options: Object.keys(C.ROLES).map(r => ({ value: r, label: C.ROLES[r].label })) }) +
       UI.field({ name: 'Status', label: 'Status', type: 'select', value: user ? user.Status : 'ACTIVE',
         options: [{ value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }] }) +
-      UI.field({ name: 'FacultyID', label: 'Faculty (faculty admin / PIC)', type: 'select', value: user ? user.FacultyID : '', options: facultyOptions(ctx, true) }) +
-      UI.field({ name: 'AgencyID', label: 'Agency (external viewer)', type: 'select', value: user ? user.AgencyID : '',
+      UI.field({ id: 'user-faculty', name: 'FacultyID', label: 'Faculty (faculty admin / PIC)', type: 'select', value: user ? user.FacultyID : '', options: facultyOptions(ctx, true) }) +
+      UI.field({ id: 'user-agency', name: 'AgencyID', label: 'Agency (external agency only)', type: 'select', value: user ? user.AgencyID : '',
         options: [{ value: '', label: 'Not an external account' }].concat((ctx.agencies || []).map(a => ({ value: a.AgencyID, label: a.AgencyName }))) }) +
-      '</div><div class="note note--warn" style="margin-top:12px">' + C.icon('shield', 13) +
+      '</div><div id="user-scope-note"></div>' +
+      '<div class="note note--warn" style="margin-top:12px">' + C.icon('shield', 13) +
       ' Registering an email here does not authenticate the person. The live deployment resolves identity from the verified Google session and denies unknown accounts by default.</div></form>';
 
     const ctl = UI.modal({
@@ -5035,6 +5036,49 @@
       footer: '<button class="btn" data-act="cancel" type="button">Cancel</button><span class="spacer"></span>' +
         '<button class="btn btn--primary" id="user-save" type="button">Save user</button>'
     });
+
+    /* --------------------------------------------------- role/scope failsafe
+       Faculty and agency scope are only meaningful for their own roles. The
+       form keeps both controls visible so the mismatch is explained rather than
+       silently ignored, and it refuses to save a scope the role would discard. */
+    const roleSel = ctl.el.querySelector('#user-role');
+    const facultySel = ctl.el.querySelector('#user-faculty');
+    const agencySel = ctl.el.querySelector('#user-agency');
+    const scopeNote = ctl.el.querySelector('#user-scope-note');
+
+    function agencyName() {
+      const option = agencySel.options[agencySel.selectedIndex];
+      return option && option.value ? option.textContent : '';
+    }
+
+    function syncScope() {
+      const role = roleSel.value;
+      const external = role === 'AGENCY_VIEWER';
+      const facultyRole = role === 'FACULTY_ADMIN' || role === 'PIC';
+
+      facultySel.disabled = !facultyRole;
+      if (!facultyRole) facultySel.value = '';
+
+      if (!external && agencySel.value) {
+        scopeNote.innerHTML = '<div class="note note--warn" style="margin-top:12px"><div class="note__title">' +
+          C.icon('alertCircle', 13) + ' Agency scope needs the External agency role</div>' +
+          'This account is saved as ' + U.escapeHtml(C.roleLabel(role)) + ', so the agency would be ignored. ' +
+          '<button type="button" class="link-btn" id="user-fix-role">Change role to External agency</button> ' +
+          'or set the agency back to “Not an external account”.</div>';
+        const fix = ctl.el.querySelector('#user-fix-role');
+        if (fix) fix.addEventListener('click', () => {
+          roleSel.value = 'AGENCY_VIEWER';
+          syncScope();
+        });
+      } else {
+        scopeNote.innerHTML = '';
+      }
+    }
+
+    roleSel.addEventListener('change', syncScope);
+    agencySel.addEventListener('change', syncScope);
+    syncScope();
+
     ctl.el.querySelector('[data-act=cancel]').addEventListener('click', ctl.close);
     ctl.el.querySelector('#user-save').addEventListener('click', async function () {
       const form = ctl.el.querySelector('#user-form');
@@ -5043,7 +5087,10 @@
       if (!values.FullName) errors.FullName = 'Full name is required.';
       if (!values.Email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(values.Email)) errors.Email = 'Enter a valid email address.';
       if (values.Role === 'FACULTY_ADMIN' && !values.FacultyID) errors.FacultyID = 'Faculty administrators require a faculty.';
-      if (values.Role === 'AGENCY_VIEWER' && !values.AgencyID) errors.AgencyID = 'External viewers require an agency.';
+      if (values.Role === 'AGENCY_VIEWER' && !values.AgencyID) errors.AgencyID = 'External agency accounts require an agency.';
+      if (values.AgencyID && values.Role !== 'AGENCY_VIEWER') {
+        errors.AgencyID = 'Change the role to External agency to scope this account to ' + agencyName() + ', or clear the agency.';
+      }
       if (Object.keys(errors).length) { UI.showErrors(form, errors); return; }
       const restore = submitGuard(this);
       try {
@@ -5334,8 +5381,9 @@
   }
 
   function button(act, label, primary, busy) {
+    const text = busy && primary ? 'Working…' : label;
     return '<button class="' + (primary ? 'btn btn--primary' : 'link-btn') + '" data-act="' + act + '" type="button"' +
-      (busy ? ' disabled' : '') + '>' + (busy ? 'Working…' : label) + '</button>';
+      (busy ? ' disabled' : '') + '>' + text + '</button>';
   }
 
   function emailStep(signIn) {
@@ -5549,7 +5597,8 @@
         '<button class="icon-btn" data-act="open-notifications" type="button" aria-label="Notifications">' + C.icon('bell', 18) +
           (unread ? '<span class="icon-btn__dot">' + (unread > 9 ? '9+' : unread) + '</span>' : '') + '</button>' +
         '<button class="icon-btn" data-act="toggle-theme" type="button" aria-label="Toggle colour theme">' + C.icon(state.prefs.theme === 'dark' ? 'sun' : 'moon', 17) + '</button>' +
-        (session ? '<div class="role-switch" data-act="role-menu" role="button" tabindex="0" aria-label="Switch demonstration user" id="role-switch">' +
+        (session ? '<div class="role-switch" data-act="role-menu" role="button" tabindex="0" aria-label="' +
+          (state.source === 'demo' ? 'Switch demonstration user' : 'Account menu') + '" id="role-switch">' +
           UI.avatar(session.fullName, { size: 'sm' }) +
           '<span class="role-switch__meta"><span class="role-switch__name">' + U.escapeHtml(session.fullName) + '</span>' +
           '<span class="role-switch__role">' + U.escapeHtml(C.roleLabel(session.role)) + '</span></span>' +
@@ -6192,8 +6241,10 @@
       }
     },
     'signin-email': () => {
-      Store.state.signIn = Object.assign({}, Store.state.signIn, { step: 'email', busy: false, notice: null, error: null });
+      Store.state.signIn = Object.assign({}, Store.state.signIn, { step: 'email', email: '', busy: false, notice: null, error: null });
       App.render();
+      const input = document.getElementById('signin-email');
+      if (input) input.focus();
     },
     'signin-invite': () => {
       Store.state.signIn = Object.assign({}, Store.state.signIn, { step: 'invite', busy: false, notice: null, error: null });

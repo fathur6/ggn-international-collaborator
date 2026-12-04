@@ -74,31 +74,67 @@ function signInHash_(value) {
 }
 
 /**
- * The single gate for external identity. Returns the registry row only when the
- * account exists, is active, holds a permitted role and passes the optional
- * domain allowlist. Everything else is treated as "unknown" without detail.
+ * The single gate for external identity, with the reason kept separate so an
+ * administrator-facing caller (invitation issuance) can say exactly what to fix.
+ * The public sign-in endpoint still collapses every reason into one response.
  */
-function signInUser_(email) {
-  if (!email) return null;
-
-  var domains = signInDomains_();
-  if (domains.length) {
-    var allowed = domains.some(function (domain) {
-      return email.length > domain.length + 1 && email.slice(-(domain.length + 1)) === '@' + domain;
-    });
-    if (!allowed) return null;
-  }
+function signInBlocker_(email) {
+  if (!email) return { code: 'EMAIL_REQUIRED', message: 'An email address is required.' };
 
   var users = readObjects_('users');
   var user = null;
   for (var i = 0; i < users.length; i++) {
     if (String(users[i].Email || '').trim().toLowerCase() === email) { user = users[i]; break; }
   }
-  if (!user) return null;
-  if (user.Status && user.Status !== 'ACTIVE') return null;
-  if (signInRoles_().indexOf(String(user.Role || '').toUpperCase()) === -1) return null;
-  if (user.Role === 'AGENCY_VIEWER' && !externalAccessEnabled_()) return null;
-  return user;
+  if (!user) {
+    return { code: 'NOT_REGISTERED', message: email + ' is not in the Users registry.' };
+  }
+  if (user.Status && user.Status !== 'ACTIVE') {
+    return { code: 'INACTIVE', message: 'That account is ' + user.Status + '. Set its status to Active first.' };
+  }
+
+  var role = String(user.Role || '').toUpperCase();
+  var allowed = signInRoles_();
+  if (allowed.indexOf(role) === -1) {
+    return {
+      code: 'ROLE_NOT_PERMITTED',
+      message: 'Role ' + (role || '(none)') + ' cannot use partner sign-in. Allowed roles: ' + allowed.join(', ') +
+        '. Change this account to External agency, or add the role to EXTERNAL_SIGNIN_ROLES.'
+    };
+  }
+
+  if (role === 'AGENCY_VIEWER' && !externalAccessEnabled_()) {
+    return {
+      code: 'EXTERNAL_ACCESS_DISABLED',
+      message: 'External access is switched off. Set EXTERNAL_ACCESS_ENABLED to true (lowercase) in Script Properties.'
+    };
+  }
+
+  var domains = signInDomains_();
+  if (domains.length) {
+    var matched = domains.some(function (domain) {
+      return email.length > domain.length + 1 && email.slice(-(domain.length + 1)) === '@' + domain;
+    });
+    if (!matched) {
+      return {
+        code: 'DOMAIN_NOT_PERMITTED',
+        message: 'This address is outside the allowed partner domains (' + domains.join(', ') +
+          '). Update EXTERNAL_EMAIL_DOMAINS or clear it.'
+      };
+    }
+  }
+
+  return null;
+}
+
+function signInUser_(email) {
+  if (!email) return null;
+  if (signInBlocker_(email)) return null;
+  var users = readObjects_('users');
+  for (var i = 0; i < users.length; i++) {
+    if (String(users[i].Email || '').trim().toLowerCase() === email) return users[i];
+  }
+  return null;
 }
 
 function signInRateLimit_(email) {
@@ -173,6 +209,29 @@ function resolveExternalToken_(token) {
 /* ---------------------------------------------------------------------- API */
 
 /**
+ * Operator helper: proves the deployment can send mail.
+ *
+ * Apps Script only asks for consent for the services the executed function
+ * actually reaches, so running a function like doGet never prompts for the mail
+ * scope. This one sends a single message to the effective account and returns
+ * the address, which makes it the reliable way to approve script.send_mail for
+ * the first time. It is not part of the browser API allowlist and only ever
+ * mails the account running it.
+ */
+function sendTestEmail() {
+  var to = '';
+  try { to = String(Session.getEffectiveUser().getEmail() || '').trim(); } catch (err) { to = ''; }
+  if (!to) throw new Error('The effective account is unavailable.');
+  MailApp.sendEmail({
+    to: to,
+    name: CONFIG.SYSTEM_NAME,
+    subject: CONFIG.SYSTEM_SHORT + ' mail delivery test',
+    body: 'Mail delivery from ' + CONFIG.SYSTEM_NAME + ' works.\n\nThis message was sent because someone ran sendTestEmail in the Apps Script editor. You can delete it.'
+  });
+  return { ok: true, to: to };
+}
+
+/**
  * Sends a sign-in code when the address is registered and eligible. The response
  * is deliberately identical either way so the endpoint cannot be used to test
  * which partners are registered.
@@ -184,17 +243,33 @@ function apiSignInStart(input) {
 
     var user = signInUser_(email);
     if (user) {
+      var key = SIGN_IN.CODE_PREFIX + email;
       var code = String(Math.floor(100000 + Math.random() * 900000));
-      setProp_(SIGN_IN.CODE_PREFIX + email, JSON.stringify({
+      setProp_(key, JSON.stringify({
         h: signInHash_(email + '|' + code),
         x: Date.now() + SIGN_IN.CODE_TTL_MS,
         a: 0
       }));
-      sendSignInCode_(user, code);
+      try {
+        sendSignInCode_(user, code);
+      } catch (mailError) {
+        // Never leave a usable code behind when it could not be delivered.
+        deleteProp_(key);
+        throw mailError;
+      }
       audit_({ userID: email, email: email }, 'AUTH_CODE_SENT', 'USER', email, null, null);
     }
     return ok_({ sent: true });
   } catch (err) {
+    // A missing script.send_mail authorisation is an operator problem, not
+    // something a partner can act on; say so plainly instead of echoing Google's
+    // permission dump.
+    if (/MailApp|script\.send_mail/i.test(String(err && err.message || err))) {
+      return fail_(authError_(
+        'Email delivery is not authorised yet. PPS must approve the "send email" permission for this script in the Apps Script editor.',
+        'MAIL_NOT_AUTHORISED'
+      ));
+    }
     return fail_(err);
   }
 }
@@ -241,10 +316,9 @@ function apiIssueInviteCode(input) {
   try {
     var session = requireCapability_('user.manage');
     var email = assertEmail_(input && (input.Email || input.UserID), 'Email');
+    var blocker = signInBlocker_(email);
+    if (blocker) throw authError_(blocker.message, blocker.code);
     var user = signInUser_(email);
-    if (!user) {
-      throw new Error('Only an active external account with a permitted role can receive an invitation code.');
-    }
 
     var alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     var raw = '';

@@ -153,7 +153,8 @@
         '<button class="icon-btn" data-act="open-notifications" type="button" aria-label="Notifications">' + C.icon('bell', 18) +
           (unread ? '<span class="icon-btn__dot">' + (unread > 9 ? '9+' : unread) + '</span>' : '') + '</button>' +
         '<button class="icon-btn" data-act="toggle-theme" type="button" aria-label="Toggle colour theme">' + C.icon(state.prefs.theme === 'dark' ? 'sun' : 'moon', 17) + '</button>' +
-        (session ? '<div class="role-switch" data-act="role-menu" role="button" tabindex="0" aria-label="Switch demonstration user" id="role-switch">' +
+        (session ? '<div class="role-switch" data-act="role-menu" role="button" tabindex="0" aria-label="' +
+          (state.source === 'demo' ? 'Switch demonstration user' : 'Account menu') + '" id="role-switch">' +
           UI.avatar(session.fullName, { size: 'sm' }) +
           '<span class="role-switch__meta"><span class="role-switch__name">' + U.escapeHtml(session.fullName) + '</span>' +
           '<span class="role-switch__role">' + U.escapeHtml(C.roleLabel(session.role)) + '</span></span>' +
@@ -796,8 +797,10 @@
       }
     },
     'signin-email': () => {
-      Store.state.signIn = Object.assign({}, Store.state.signIn, { step: 'email', busy: false, notice: null, error: null });
+      Store.state.signIn = Object.assign({}, Store.state.signIn, { step: 'email', email: '', busy: false, notice: null, error: null });
       App.render();
+      const input = document.getElementById('signin-email');
+      if (input) input.focus();
     },
     'signin-invite': () => {
       Store.state.signIn = Object.assign({}, Store.state.signIn, { step: 'invite', busy: false, notice: null, error: null });

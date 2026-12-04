@@ -102,7 +102,9 @@ Identity still comes from the viewer's Google session:
   address. It is safe to call from the browser console when troubleshooting sign-in.
 - `bootstrapOwnerGuard_()` is the one-time helper that records the effective account in
   `OWNER_VIEWER_EMAIL` while the property is still empty. Afterwards it is a no-op and grants
-  nothing, so it can be run from the editor or the browser console.
+  nothing. Private helpers ending in `_` do not appear in the editor's **Run** dropdown; call it
+  from the browser console, or run any public function such as `doGet` when the only goal is to
+  approve a new OAuth scope.
 
 Consequences worth knowing:
 
@@ -113,6 +115,15 @@ Consequences worth knowing:
   before marking documents externally visible.
 - **The workbook stays Restricted.** The app no longer needs collaborators, so remove individual
   Editor grants except the PPS owner and review the result in Drive.
+
+### Operating convention
+
+`OWNER_VIEWER_EMAIL` keeps the deployment owner out of the dashboard on purpose. If the platform
+ever disclosed the owner's address for another viewer, every visitor would inherit the owner's
+full access. Treat that address as a **service identity** — it authorises the script, sends
+sign-in codes and holds the workbook — and give PPS staff their own named accounts for day-to-day
+work. Daily use of the owner account is therefore expected to end at the access-denied screen, and
+that is the control working, not a fault.
 
 Rollback: set *Execute as* back to `User accessing the web app` on the same deployment. The code
 supports both modes and identity resolution is shared.

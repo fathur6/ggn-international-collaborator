@@ -41,7 +41,7 @@ function bundle({ includeDemo }) {
 const brandLogo = 'data:image/png;base64,' +
   fs.readFileSync(path.join(ROOT, 'assets/graduate-school-logo.png')).toString('base64');
 const brandMark = 'data:image/png;base64,' +
-  fs.readFileSync(path.join(ROOT, 'assets/sccc-brand.png')).toString('base64');
+  fs.readFileSync(path.join(ROOT, 'assets/unisza-logo.png')).toString('base64');
 const inlineBrand = html => html.split('__BRAND_LOGO__').join(brandLogo).split('__BRAND_MARK__').join(brandMark);
 
 const jsonLiteral = value => JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');

@@ -63,7 +63,8 @@
   /* ------------------------------------------------------------- navigation */
   function navMarkup(state) {
     return '<div class="sidebar__brand">' +
-        '<img class="brand-logo" src="__BRAND_MARK__" alt="SCCC — Strategic Collaboration Command Centre">' +
+        '<img class="brand-logo" src="__BRAND_MARK__" alt="Universiti Sultan Zainal Abidin">' +
+        '<div class="brand-wordmark"><strong>SCCC</strong><span>Strategic Collaboration Command Centre</span></div>' +
       '</div>' +
       '<nav class="nav">' +
         C.NAV.map(group => {

@@ -78,7 +78,7 @@
         '<span class="badge" style="background:var(--surface-3);color:var(--text-2);margin-bottom:12px">' +
           C.icon('shield', 13) + ' Partner access</span>' +
         '<h1 style="font-size:20px;margin:0 0 6px">Sign in to the command centre</h1>' +
-        '<p class="tiny muted" style="margin:0 0 18px">UniSZA staff are signed in automatically with their Google account. Partner accounts confirm the address PPS registered for them.</p>' +
+        '<p class="tiny muted" style="margin:0 0 18px">Staff whose Google account the deployment recognises are signed in automatically. Everyone else confirms the address PPS registered for them.</p>' +
         notice(signIn) +
         body +
         '<p class="tiny faint" style="margin-top:20px">Access is limited to the collaborations and activities PPS has shared with your agency.</p>' +

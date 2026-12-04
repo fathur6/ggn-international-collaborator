@@ -5677,6 +5677,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
       signIn: { step: 'email', email: '', busy: false, notice: null, error: null },
       data: { agencies: [], collaborations: [], faculties: [], users: [], collabAssignments: [], activityAssignments: [], activities: [], milestones: [], reports: [], documents: [], auditLogs: [], settings: {} },
       revision: 0,
+      signInRoles: [],
       updatedAt: null,
       lastSyncAt: null,
       syncStatus: 'idle',
@@ -5794,6 +5795,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
         this.state.session = payload.session;
         this.state.data = payload.data;
         this.state.revision = payload.revision;
+        this.state.signInRoles = payload.signInRoles || [];
         this.state.updatedAt = payload.updatedAt;
         this.state.demoUsers = payload.demoUsers || [];
         this.state.demoOverlay = !!payload.demoOverlay;
@@ -7809,7 +7811,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
         '<td>' + UI.badge(user.Status || 'ACTIVE') + '</td>' +
         '<td class="tiny faint">' + (user.LastLogin ? U.fmtDateTime(user.LastLogin) : 'Never') + '</td>' +
         '<td><div class="row" style="gap:2px">' +
-          (canManage && user.Role === 'AGENCY_VIEWER' ? '<button class="link-btn" data-act="issue-invite" data-id="' + U.attr(user.UserID) + '" type="button">Access code</button>' : '') +
+          (canManage && (state.signInRoles || []).indexOf(user.Role) !== -1 ? '<button class="link-btn" data-act="issue-invite" data-id="' + U.attr(user.UserID) + '" type="button">Access code</button>' : '') +
           (canManage ? '<button class="link-btn" data-act="edit-user" data-id="' + U.attr(user.UserID) + '" type="button">Edit</button>' : '') +
           (canManage && user.UserID !== state.session.userID ? '<button class="link-btn link-btn--muted" data-act="delete-user" data-id="' + U.attr(user.UserID) + '" type="button">Delete</button>' : '') +
         '</div></td>' +
@@ -9147,7 +9149,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
         '<span class="badge" style="background:var(--surface-3);color:var(--text-2);margin-bottom:12px">' +
           C.icon('shield', 13) + ' Partner access</span>' +
         '<h1 style="font-size:20px;margin:0 0 6px">Sign in to the command centre</h1>' +
-        '<p class="tiny muted" style="margin:0 0 18px">UniSZA staff are signed in automatically with their Google account. Partner accounts confirm the address PPS registered for them.</p>' +
+        '<p class="tiny muted" style="margin:0 0 18px">Staff whose Google account the deployment recognises are signed in automatically. Everyone else confirms the address PPS registered for them.</p>' +
         notice(signIn) +
         body +
         '<p class="tiny faint" style="margin-top:20px">Access is limited to the collaborations and activities PPS has shared with your agency.</p>' +

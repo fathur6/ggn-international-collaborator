@@ -30,7 +30,7 @@ Apps Script editor → Project Settings → Script properties:
 | `ENVIRONMENT` | Optional environment label |
 | `DRIVE_FOLDER_ID` | Optional controlled-upload folder |
 | `EXTERNAL_ACCESS_ENABLED` | Keep unset until external identity and scoped access are verified |
-| `EXTERNAL_SIGNIN_ROLES` | Optional: roles allowed to use partner sign-in; defaults to `AGENCY_VIEWER` |
+| `EXTERNAL_SIGNIN_ROLES` | Optional: roles allowed to confirm their address by email code; defaults to `AGENCY_VIEWER`. Add `FACULTY_ADMIN,PIC` when staff use non-UnisZA addresses; keep `SUPER_ADMIN` out |
 | `EXTERNAL_EMAIL_DOMAINS` | Optional: comma-separated allowlist of partner email domains, for example `university.edu.tr` |
 | `AUTH_EPOCH` | Optional: change the value to revoke every issued partner token at once |
 | `BOOTSTRAP_ADMIN_EMAIL` | Temporary: only for the first `initialiseDatabase()` run; removed automatically |
@@ -136,36 +136,41 @@ For routine releases:
 - Keep production worksheet contents and existing access settings unchanged.
 - Keep logs and screenshots containing identities or institutional records private.
 
-## External partner sign-in
+## Email and invitation sign-in
 
 Accounts outside the owner's Workspace domain arrive without a usable Google identity, so
-`ExternalAuth.gs` adds a second, explicit path for them. Two ways in, one outcome:
+`ExternalAuth.gs` adds a second, explicit path for them. The same path also serves staff who
+signed in with an address outside the UniSZA domain, when their role is allowed to use it. Two
+ways in, one outcome:
 
-1. **Email code.** The partner enters the address PPS registered, receives a six-digit code, and
+1. **Email code.** The person enters the address PPS registered, receives a six-digit code, and
    exchanges it for a session. Codes are hashed at rest, single use, valid for ten minutes, and
    limited to five attempts and five codes per address per hour.
-2. **Invitation code.** PPS selects **Access code** on an external row under *Users & Roles* and
+2. **Invitation code.** PPS selects **Access code** on an eligible row under *Users & Roles* and
    shares the eight-character code through a trusted channel. It resolves to that account only,
    works once and expires after seven days.
 
 Either way the result is a random bearer token (seven days) that the browser keeps locally. The
-registry is re-read on every request, so deactivating an account, clearing its agency, disabling
-`EXTERNAL_ACCESS_ENABLED` or changing `AUTH_EPOCH` ends partner access immediately.
+registry is re-read on every request, so deactivating an account, clearing its agency or faculty,
+disabling `EXTERNAL_ACCESS_ENABLED` or changing `AUTH_EPOCH` ends that access immediately.
 
 Rules worth keeping:
 
-- Only roles listed in `EXTERNAL_SIGNIN_ROLES` may be invited. Leave it at `AGENCY_VIEWER`;
-  extending it to internal roles turns mailbox possession into an administrator credential.
+- Only roles listed in `EXTERNAL_SIGNIN_ROLES` may confirm by code. `AGENCY_VIEWER` is the default.
+  Add `FACULTY_ADMIN` and `PIC` when staff also use addresses outside the UniSZA domain; their
+  reach stays bounded by the faculty and assignment records. Keep `SUPER_ADMIN` on Google sign-in:
+  allowing it here would turn a mailbox into an institutional administrator credential.
 - Set `EXTERNAL_EMAIL_DOMAINS` once the partner domains are known. It is checked before any mail
-  is sent and before any token is accepted.
+  is sent and before any token is accepted. It applies to every role, so clear it if staff outside
+  those domains also need codes.
 - Unknown addresses receive the same response as known ones, so the endpoint cannot be used to
-  enumerate partners.
-- Partner sign-in needs the `script.send_mail` scope, which the owner grants once from the editor.
+  enumerate accounts.
+- Code sign-in needs the `script.send_mail` scope, which the owner grants once from the editor.
   The dashboard cannot send codes until that authorisation is accepted.
 
-Operational check: register the partner in `Users` (role `AGENCY_VIEWER`, agency set), enable
-`EXTERNAL_ACCESS_ENABLED`, then either let them request a code or issue an invitation from the
-dashboard. A partner never needs Drive access to the workbook.
+Operational check: register the account in `Users` with its role and scope, enable
+`EXTERNAL_ACCESS_ENABLED` when an agency is involved, then either let the person request a code or
+issue an invitation from the dashboard. Code sign-in never requires Drive access to the workbook.
 
 ## Retired: scheduled Google sharing
 

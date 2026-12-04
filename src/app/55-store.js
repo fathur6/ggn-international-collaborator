@@ -26,6 +26,7 @@
       signIn: { step: 'email', email: '', busy: false, notice: null, error: null },
       data: { agencies: [], collaborations: [], faculties: [], users: [], collabAssignments: [], activityAssignments: [], activities: [], milestones: [], reports: [], documents: [], auditLogs: [], settings: {} },
       revision: 0,
+      signInRoles: [],
       updatedAt: null,
       lastSyncAt: null,
       syncStatus: 'idle',
@@ -143,6 +144,7 @@
         this.state.session = payload.session;
         this.state.data = payload.data;
         this.state.revision = payload.revision;
+        this.state.signInRoles = payload.signInRoles || [];
         this.state.updatedAt = payload.updatedAt;
         this.state.demoUsers = payload.demoUsers || [];
         this.state.demoOverlay = !!payload.demoOverlay;

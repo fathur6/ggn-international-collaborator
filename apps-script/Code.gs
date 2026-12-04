@@ -38,6 +38,7 @@ function apiBootstrap() {
       session: session,
       data: data,
       revision: getRevision_(),
+      signInRoles: signInRoles_(),
       updatedAt: nowIso_(),
       serverTime: nowIso_(),
       source: 'live',

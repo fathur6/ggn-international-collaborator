@@ -28,7 +28,7 @@
   function demoBanner(state) {
     if (state.source !== 'demo') return '';
     return '<div class="demo-banner">' + C.icon('info', 15) +
-      '<span><strong>Demonstration data.</strong> Records marked <span class="badge badge--demo">DEMO</span> are fictional and stored only in this browser.</span></div>';
+      '<span><strong>' + U.escapeHtml(T.t('Demonstration data.')) + '</strong> ' + U.escapeHtml(T.t('Records marked DEMO are fictional and stored only in this browser.')) + '</span></div>';
   }
 
   /**

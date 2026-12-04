@@ -9,6 +9,7 @@
 
   const U = window.SCCC.U;
   const C = window.SCCC.C;
+  const T = window.SCCC.T;
   const D = {};
 
   const SETTING_DEFAULTS = {
@@ -443,7 +444,7 @@
           id: 'overdue-' + a.ActivityID,
           severity: 'danger',
           icon: 'alert',
-          title: 'Overdue activity',
+          title: T.t('Overdue activity'),
           text: a.ActivityTitle,
           entity: 'activity',
           entityId: a.ActivityID,
@@ -458,7 +459,7 @@
             id: 'due-' + a.ActivityID,
             severity: 'risk',
             icon: 'clock',
-            title: 'Deadline in ' + days + ' day(s)',
+            title: T.t('Deadline in {count} day(s)', { count: days }),
             text: a.ActivityTitle,
             entity: 'activity',
             entityId: a.ActivityID,
@@ -478,7 +479,7 @@
             id: 'report-' + a.ActivityID,
             severity: age === null ? 'risk' : 'info',
             icon: 'file',
-            title: age === null ? 'No progress report submitted' : 'Progress report outdated (' + age + ' days)',
+            title: age === null ? T.t('No progress report submitted') : T.t('Progress report outdated ({count} days)', { count: age }),
             text: a.ActivityTitle,
             entity: 'activity',
             entityId: a.ActivityID,
@@ -497,7 +498,7 @@
           id: 'verify-' + c.CollaborationID,
           severity: 'info',
           icon: 'shield',
-          title: 'Agreement awaiting verification',
+          title: T.t('Agreement awaiting verification'),
           text: c.CollaborationTitle,
           entity: 'collaboration',
           entityId: c.CollaborationID,
@@ -513,7 +514,7 @@
             id: 'expiry-' + c.CollaborationID,
             severity: days <= 60 ? 'risk' : 'info',
             icon: 'alertCircle',
-            title: 'Agreement expires in ' + days + ' day(s)',
+            title: T.t('Agreement expires in {count} day(s)', { count: days }),
             text: c.CollaborationTitle,
             entity: 'collaboration',
             entityId: c.CollaborationID,
@@ -537,7 +538,7 @@
           id: 'assigned-' + as.AssignmentID,
           severity: 'info',
           icon: 'user',
-          title: 'Newly assigned activity',
+          title: T.t('Newly assigned activity'),
           text: act.ActivityTitle,
           entity: 'activity',
           entityId: act.ActivityID,

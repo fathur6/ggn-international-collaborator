@@ -84,6 +84,13 @@
       'Active': 'Aktif',
       'Archived': 'Arşivlendi',
       'Not set': 'Belirtilmedi',
+      'Not yet assigned': 'Henüz atanmadı',
+      'Not an external account': 'Dış kurum değil',
+      'Add user': 'Kullanıcı ekle',
+      'Edit user': 'Kullanıcıyı düzenle',
+      'Authorisation registry entry': 'Yetkilendirme kaydı',
+      'Registering an email here does not authenticate the person. The live deployment resolves identity from the verified Google session and denies unknown accounts by default.':
+        'Buraya e-posta kaydetmek kişiyi kimlik doğrulamaz. Canlı kurulum kimliği doğrulanmış Google oturumundan çözer ve bilinmeyen hesapları varsayılan olarak reddeder.',
       'Internal only': 'Yalnızca dahili',
       'Shareable externally': 'Dışa aktarılabilir',
       'Exploratory': 'Keşif',
@@ -186,6 +193,24 @@
       'This Quarter': 'Bu Çeyrek',
       'This Year': 'Bu Yıl',
       'Attention': 'Dikkat',
+      '{count} registered': '{count} kayıtlı',
+      '{count} reported, unverified': '{count} bildirildi, doğrulanmadı',
+      'Deadline in {count} day(s)': 'Son tarih {count} gün sonra',
+      'Progress report outdated ({count} days)': 'İlerleme raporu güncel değil ({count} gün)',
+      'Agreement expires in {count} day(s)': 'Anlaşma {count} gün içinde sona eriyor',
+      'Overdue activity': 'Gecikmiş faaliyet',
+      'No progress report submitted': 'İlerleme raporu gönderilmedi',
+      'Agreement awaiting verification': 'Anlaşma doğrulama bekliyor',
+      'Newly assigned activity': 'Yeni atanan faaliyet',
+      'Email': 'E-posta',
+      'Name': 'Ad',
+      'Progress': 'İlerleme',
+      'Today': 'Bugün',
+      'COLLABORATION / ACTIVITY': 'İŞ BİRLİĞİ / FAALİYET',
+      'Demonstration data.': 'Gösterim verisi.',
+      'Records marked DEMO are fictional and stored only in this browser.': 'DEMO işaretli kayıtlar kurgusaldır ve yalnızca bu tarayıcıda saklanır.',
+      'All records and identities are synthetic and stored only in this browser. No institutional records are included.':
+        'Tüm kayıtlar ve kimlikler sentetiktir ve yalnızca bu tarayıcıda saklanır. Kurumsal kayıt içermez.',
       'Not assessed': 'Değerlendirilmedi',
       'ONGOING': 'SÜRÜYOR',
       'COMPLETED': 'TAMAMLANDI',
@@ -277,8 +302,70 @@
     return out;
   }
 
+
+  /* ------------------------------------------------------ server messages */
+  // Server copy is English. Rather than change the API protocol, the adapter
+  // translates the message it receives: known codes first, then the recurring
+  // validation patterns, otherwise the original sentence.
+  const SERVER_CODES = {
+    IDENTITY_UNAVAILABLE: 'Google hesabınız doğrulanamadı. UniSZA hesabınızla giriş yapın veya PPS tarafından kaydedilen adresle ortak girişini kullanın.',
+    OWNER_ACCOUNT: 'Bu hesap kurulumun sahibidir. Panoyu kullanmak için kendi hesabınızla giriş yapın.',
+    NOT_REGISTERED: 'Bu adres bu çalışma alanı için kayıtlı değil.',
+    INACTIVE: 'Bu hesap etkin değil. Yöneticiyle iletişime geçin.',
+    INVALID_ROLE: 'Bu hesabın rolü geçersiz olduğu için erişim reddedildi.',
+    EXTERNAL_DISABLED: 'Dış kurum erişimi şu anda kapalı. PPS’nin EXTERNAL_ACCESS_ENABLED ayarını doğrulaması gerekiyor.',
+    SIGNIN_RATE_LIMITED: 'Bu adres için çok fazla kod istendi. Bir saat sonra tekrar deneyin.',
+    SIGNIN_INVALID_CODE: 'Kod doğru değil.',
+    SIGNIN_EXPIRED: 'Kodun süresi doldu. Yeni bir kod isteyin.',
+    SIGNIN_TOO_MANY_ATTEMPTS: 'Bu kod için çok fazla deneme yapıldı. Yeni bir kod isteyin.',
+    MAIL_NOT_AUTHORISED: 'E-posta gönderimi henüz yetkilendirilmedi. PPS’nin editörde "send email" iznini onaylaması gerekiyor.',
+    UNKNOWN_ENDPOINT: 'Bilinmeyen uç nokta.',
+    FORBIDDEN: 'Rolünüz bu işleme izin vermiyor.'
+  };
+
+  const SERVER_EXACT = {
+    'That email address is already registered.': 'Bu e-posta adresi zaten kayıtlı.',
+    'Not permitted.': 'İzin yok.',
+    'User not found.': 'Kullanıcı bulunamadı.',
+    'Activity not found.': 'Faaliyet bulunamadı.',
+    'Collaboration not found.': 'İş birliği bulunamadı.',
+    'Faculty administrators require a faculty.': 'Fakülte yöneticileri için bir fakülte gereklidir.',
+    'External agency accounts require an agency.': 'Dış kurum hesapları için bir kurum gereklidir.',
+    'At least one active super administrator must remain.': 'En az bir etkin süper yönetici kalmalıdır.',
+    'The database is busy with another update. Please retry in a moment.': 'Veritabanı başka bir güncellemeyle meşgul. Lütfen biraz sonra tekrar deneyin.',
+    'No recognised settings were supplied.': 'Tanınan bir ayar gönderilmedi.',
+    'Email is the user ID and cannot be changed. Deactivate this account and register a new one instead.':
+      'E-posta kullanıcı kimliğidir ve değiştirilemez. Bu hesabı devre dışı bırakıp yeni bir hesap kaydedin.'
+  };
+
+  const SERVER_PATTERNS = [
+    [/^(.+) is required\.$/, (m, field) => t(field) + ' zorunludur.'],
+    [/^(.+) must be a valid date \(yyyy-mm-dd\)\.$/, (m, field) => t(field) + ' geçerli bir tarih olmalıdır (yyyy-aa-gg).'],
+    [/^(.+) must be between 0 and 100\.$/, (m, field) => t(field) + ' 0 ile 100 arasında olmalıdır.'],
+    [/^(.+) must be a number\.$/, (m, field) => t(field) + ' bir sayı olmalıdır.'],
+    [/^(.+) must be (\d+) characters or fewer\.$/, (m, field, n) => t(field) + ' en fazla ' + n + ' karakter olabilir.'],
+    [/^(.+) has an invalid value: (.*)$/, (m, field, value) => t(field) + ' geçersiz bir değere sahip: ' + value],
+    [/^Record not found: (.*)$/, (m, id) => 'Kayıt bulunamadı: ' + id],
+    [/^Setting (.+) must be a number\.$/, (m, key) => 'Ayar ' + key + ' bir sayı olmalıdır.'],
+    [/^Setting (.+) must be between 0 and 100\.$/, (m, key) => 'Ayar ' + key + ' 0 ile 100 arasında olmalıdır.'],
+    [/^Health weights must total 100 \(currently (.+)\)\.$/, (m, total) => 'Sağlık ağırlıkları toplamı 100 olmalıdır (şu anda ' + total + ').']
+  ];
+
+  function serverMessage(code, message) {
+    const text = String(message || '');
+    if (locale !== 'tr') return text;
+    if (code && SERVER_CODES[code]) return SERVER_CODES[code];
+    if (SERVER_EXACT[text]) return SERVER_EXACT[text];
+    for (let i = 0; i < SERVER_PATTERNS.length; i++) {
+      const pattern = SERVER_PATTERNS[i];
+      if (pattern[0].test(text)) return text.replace(pattern[0], pattern[1]);
+    }
+    return text;
+  }
+
   const T = {
     t,
+    server: serverMessage,
     languages: [{ id: 'en', label: 'EN' }, { id: 'tr', label: 'TR' }],
     current() { return locale; },
     set(next) {

@@ -9,6 +9,7 @@
   'use strict';
 
   const U = window.SCCC.U;
+  const T = window.SCCC.T;
   const TOKEN_KEY = 'sccc.auth.token.v1';
 
   function hasRunner() {
@@ -44,7 +45,7 @@
           if (settled) return;
           settled = true; clearTimeout(timer);
           if (result && result.ok === false) {
-            const err = new Error(result.error || 'Request rejected by the server.');
+            const err = new Error(T.server(result.code, result.error || 'Request rejected by the server.'));
             err.code = result.code || null;
             // A token the server no longer accepts must never be reused.
             if (err.code === 'IDENTITY_UNAVAILABLE' || err.code === 'NOT_REGISTERED') writeToken(null);

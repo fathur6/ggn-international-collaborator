@@ -1407,6 +1407,20 @@ test('Turkish covers navigation, roles, statuses and page titles', () => {
   eq(T.current(), 'en');
 });
 
+test('server messages translate by code and by stable English patterns', () => {
+  const sandbox = makeSandbox();
+  load(sandbox, 'src/app/05-i18n.js');
+  const T = sandbox.SCCC.T;
+  T.set('tr');
+  eq(T.server('IDENTITY_UNAVAILABLE', 'could not verify'), 'Google hesabınız doğrulanamadı. UniSZA hesabınızla giriş yapın veya PPS tarafından kaydedilen adresle ortak girişini kullanın.');
+  eq(T.server(null, 'Full name is required.'), 'Ad soyad zorunludur.');
+  eq(T.server(null, 'That email address is already registered.'), 'Bu e-posta adresi zaten kayıtlı.');
+  eq(T.server(null, 'Activity title must be 300 characters or fewer.'), 'Faaliyet başlığı en fazla 300 karakter olabilir.');
+  eq(T.server(null, 'An unmapped server sentence.'), 'An unmapped server sentence.');
+  T.set('en');
+  eq(T.server('IDENTITY_UNAVAILABLE', 'could not verify'), 'could not verify');
+});
+
 /* ---------------------------------------------------------------- summary */
 console.log('\n' + '─'.repeat(56));
 if (failures.length) {

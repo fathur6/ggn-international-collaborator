@@ -29,7 +29,7 @@
   function demoBanner(state) {
     if (state.source !== 'demo') return '';
     return '<div class="demo-banner">' + C.icon('info', 15) +
-      '<span><strong>Demonstration data.</strong> All records and identities are synthetic and stored only in this browser. No institutional records are included.</span>' +
+      '<span><strong>' + U.escapeHtml(T.t('Demonstration data.')) + '</strong> ' + U.escapeHtml(T.t('All records and identities are synthetic and stored only in this browser. No institutional records are included.')) + '</span>' +
       '<button class="link-btn" data-act="goto-settings" type="button">Data settings</button></div>';
   }
 
@@ -398,11 +398,11 @@
     '</div>';
 
     const kpiRow = '<section class="kpi-row" aria-label="Agreement indicators">' +
-      kpiCard({ label: 'Partner Institutions', value: k.agencies, icon: 'building', tone: 'blue', note: k.agencies + ' registered',
+      kpiCard({ label: 'Partner Institutions', value: k.agencies, icon: 'building', tone: 'blue', note: T.t('{count} registered', { count: k.agencies }),
         delta: recentDelta(data, 'agencies'), drill: { kind: 'agency', key: 'agencies' } }) +
-      kpiCard({ label: 'Verified MoUs', value: k.verifiedMoU, icon: 'file', tone: 'violet', note: k.reportedMoU + ' reported, unverified',
+      kpiCard({ label: 'Verified MoUs', value: k.verifiedMoU, icon: 'file', tone: 'violet', note: T.t('{count} reported, unverified', { count: k.reportedMoU }),
         delta: null, drill: { kind: 'collab', key: 'verifiedMoU' } }) +
-      kpiCard({ label: 'Verified LoIs', value: k.verifiedLoI, icon: 'layers', tone: 'indigo', note: k.reportedLoI + ' reported, unverified',
+      kpiCard({ label: 'Verified LoIs', value: k.verifiedLoI, icon: 'layers', tone: 'indigo', note: T.t('{count} reported, unverified', { count: k.reportedLoI }),
         delta: null, drill: { kind: 'collab', key: 'verifiedLoI' } }) +
       kpiCard({ label: 'Awaiting Verification', value: k.awaitingVerification, icon: 'shield', tone: 'amber', note: 'To be checked by PPS',
         delta: recentDelta(data, 'awaitingVerification'), drill: { kind: 'collab', key: 'awaitingVerification' } }) +
@@ -435,7 +435,7 @@
         '</div>' +
       '</div>' +
       (state.source === 'demo' ? '<div class="demo-banner">' + C.icon('info', 15) +
-        '<span><strong>Demonstration data.</strong> All records and identities are synthetic and stored only in this browser. No institutional records are included.</span>' +
+        '<span><strong>' + U.escapeHtml(T.t('Demonstration data.')) + '</strong> ' + U.escapeHtml(T.t('All records and identities are synthetic and stored only in this browser. No institutional records are included.')) + '</span>' +
         '<button class="link-btn" data-act="goto-settings" type="button">' + U.escapeHtml(T.t('Data settings')) + '</button></div>' : '') +
       filterRow +
       kpiRow +

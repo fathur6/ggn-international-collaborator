@@ -23,7 +23,7 @@
   function facultyOptions(ctx, includeBlank) {
     const list = (ctx.faculties || []).filter(f => (f.Status || 'ACTIVE') !== 'INACTIVE')
       .map(f => ({ value: f.FacultyID, label: (f.FacultyCode ? f.FacultyCode + ' — ' : '') + f.FacultyName }));
-    return (includeBlank ? [{ value: '', label: 'Not yet assigned' }] : []).concat(list);
+    return (includeBlank ? [{ value: '', label: T.t('Not yet assigned') }] : []).concat(list);
   }
 
   function picOptions(ctx, filterFaculty) {
@@ -398,22 +398,22 @@
       UI.field({ name: 'Email', label: 'Email (also the user ID)', type: 'email', value: user ? user.Email : '', required: true, disabled: !!user,
         hint: user ? 'Email is the user ID and cannot be changed. Deactivate this account and register a new one instead.' : 'Must match the verified Google account. This email becomes the user ID.' }) +
       UI.field({ id: 'user-role', name: 'Role', label: 'Role', type: 'select', value: user ? user.Role : 'PIC',
-        options: Object.keys(C.ROLES).map(r => ({ value: r, label: C.ROLES[r].label })) }) +
+        options: Object.keys(C.ROLES).map(r => ({ value: r, label: C.roleLabel(r) })) }) +
       UI.field({ name: 'Status', label: 'Status', type: 'select', value: user ? user.Status : 'ACTIVE',
-        options: [{ value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }] }) +
+        options: [{ value: 'ACTIVE', label: T.t('Active') }, { value: 'INACTIVE', label: T.t('Inactive') }] }) +
       UI.field({ id: 'user-faculty', name: 'FacultyID', label: 'Faculty (faculty admin / PIC)', type: 'select', value: user ? user.FacultyID : '', options: facultyOptions(ctx, true) }) +
       UI.field({ id: 'user-agency', name: 'AgencyID', label: 'Agency (external agency only)', type: 'select', value: user ? user.AgencyID : '',
-        options: [{ value: '', label: 'Not an external account' }].concat((ctx.agencies || []).map(a => ({ value: a.AgencyID, label: a.AgencyName }))) }) +
+        options: [{ value: '', label: T.t('Not an external account') }].concat((ctx.agencies || []).map(a => ({ value: a.AgencyID, label: a.AgencyName }))) }) +
       '</div><div id="user-scope-note"></div>' +
       '<div class="note note--warn" style="margin-top:12px">' + C.icon('shield', 13) +
-      ' Registering an email here does not authenticate the person. The live deployment resolves identity from the verified Google session and denies unknown accounts by default.</div></form>';
+      ' ' + U.escapeHtml(T.t('Registering an email here does not authenticate the person. The live deployment resolves identity from the verified Google session and denies unknown accounts by default.')) + '</div></form>';
 
     const ctl = UI.modal({
-      title: user ? 'Edit user' : 'Add user',
-      sub: 'Authorisation registry entry',
+      title: T.t(user ? 'Edit user' : 'Add user'),
+      sub: T.t('Authorisation registry entry'),
       body: body,
-      footer: '<button class="btn" data-act="cancel" type="button">Cancel</button><span class="spacer"></span>' +
-        '<button class="btn btn--primary" id="user-save" type="button">Save user</button>'
+      footer: '<button class="btn" data-act="cancel" type="button">' + U.escapeHtml(T.t('Cancel')) + '</button><span class="spacer"></span>' +
+        '<button class="btn btn--primary" id="user-save" type="button">' + U.escapeHtml(T.t('Save user')) + '</button>'
     });
 
     /* --------------------------------------------------- role/scope failsafe

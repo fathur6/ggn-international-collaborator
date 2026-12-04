@@ -217,7 +217,8 @@
   };
 
   U.toCsv = function (headers, rows) {
-    const head = headers.map(h => U.csvCell(h.label !== undefined ? h.label : h)).join(',');
+    const T = window.SCCC.T;
+    const head = headers.map(h => U.csvCell(T.t(h.label !== undefined ? h.label : h))).join(',');
     const body = rows.map(row => headers.map(h => {
       const key = h.key !== undefined ? h.key : h;
       return U.csvCell(typeof key === 'function' ? key(row) : row[key]);

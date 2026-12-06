@@ -100,7 +100,9 @@ var CONFIG = {
   CLASSIFICATIONS: ['IMPLEMENTATION', 'ENGAGEMENT', 'POTENTIAL_AREA'],
   VISIBILITIES: ['INTERNAL', 'EXTERNAL'],
   ROLES: ['SUPER_ADMIN', 'FACULTY_ADMIN', 'PIC', 'AGENCY_VIEWER'],
-  AGENCY_TYPES: ['UNIVERSITY', 'GOVERNMENT', 'INDUSTRY', 'FOUNDATION', 'ASSOCIATION', 'INSTITUTE', 'OTHER'],
+  /* Partners are grouped into three categories; the older, finer-grained types
+     are folded by migrateAgencyTypes_ and read through the same mapping. */
+  AGENCY_TYPES: ['UNIVERSITY', 'NGO', 'OTHER'],
   DOCUMENT_CATEGORIES: ['AGREEMENT', 'APPENDIX', 'REPORT', 'EVIDENCE', 'CORRESPONDENCE', 'INTERNAL_NOTE', 'OTHER']
 };
 

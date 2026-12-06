@@ -122,7 +122,7 @@
         UI.meta('Effective date', collab.EffectiveDate ? U.fmtDate(collab.EffectiveDate, { long: true }) : null, { emptyText: 'Not yet recorded' }) +
         UI.meta('Expiry date', expiry, { emptyText: 'Not yet recorded' }) +
         UI.meta('Agency', agency ? agency.AgencyName : null) +
-        UI.meta('Country / category', agency ? [agency.Country, (C.AGENCY_TYPES[agency.AgencyType] || {}).label].filter(Boolean).join(' · ') : null) +
+        UI.meta('Country / category', agency ? [agency.Country, (C.AGENCY_TYPES[C.agencyType(agency.AgencyType)] || {}).label].filter(Boolean).join(' · ') : null) +
         UI.meta('Source reference', collab.SourceReference, { emptyText: 'No source recorded' }) +
         UI.meta('Last updated', collab.UpdatedAt ? U.fmtDateTime(collab.UpdatedAt) : null) +
       '</div>' +

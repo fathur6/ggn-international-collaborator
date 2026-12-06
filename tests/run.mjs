@@ -815,6 +815,60 @@ await testAsync('resetting restores seeded counts (idempotent seed)', async () =
 });
 
 
+test('partners are grouped into three categories', () => {
+  eq(C.AGENCY_CATEGORIES.join(','), 'UNIVERSITY,NGO,OTHER');
+  eq(C.agencyType('UNIVERSITY'), 'UNIVERSITY');
+  eq(C.agencyType('NGO'), 'NGO');
+  eq(C.agencyType('FOUNDATION'), 'NGO');
+  eq(C.agencyType('ASSOCIATION'), 'NGO');
+  eq(C.agencyType('GOVERNMENT'), 'OTHER');
+  eq(C.agencyType('INSTITUTE'), 'OTHER');
+  eq(C.agencyType(''), 'OTHER');
+  JSON.parse(read('data/seed.json')).agencies.forEach(a => {
+    ok(C.AGENCY_TYPES[a.AgencyType], 'seed agency uses a canonical category: ' + a.AgencyID);
+  });
+});
+
+test('the partners page offers three category buttons and filters by them', () => {
+  load(client, 'src/app/70-views-command.js');
+  const seedData = JSON.parse(read('data/seed.json'));
+  const session = ClientPerm.buildSession(seedData.users.find(u => u.Role === 'SUPER_ADMIN'));
+  const base = { data: seedData, session: session, source: 'demo', view: 'table' };
+  const all = SCCC.Views.agencies(Object.assign({}, base, { filters: { search: '', agencyType: 'ALL' } }));
+  eq((all.match(/data-act="agency-category"/g) || []).length, 3, 'three category buttons');
+  ['UNIVERSITY', 'NGO', 'OTHER'].forEach(type => {
+    ok(all.indexOf('data-type="' + type + '"') !== -1, 'button for ' + type);
+  });
+  ok(all.indexOf('Partners') !== -1, 'page is titled Partners');
+
+  const ngo = SCCC.Views.agencies(Object.assign({}, base, { filters: { search: '', agencyType: 'NGO' } }));
+  ok(ngo.indexOf('Lumen Skills Foundation') !== -1, 'the NGO partner is listed');
+  ok(ngo.indexOf('Cedarvale University') === -1, 'universities are filtered out');
+  ok(ngo.indexOf('aria-pressed="true"') !== -1, 'the active category is pressed');
+});
+
+test('the agency category migration folds legacy types and is idempotent', () => {
+  const sandbox = makeSandbox();
+  load(sandbox, 'apps-script/Migration.gs');
+  const rows = [
+    { AgencyID: 'A1', AgencyName: 'Uni', AgencyType: 'UNIVERSITY' },
+    { AgencyID: 'A2', AgencyName: 'Foundation', AgencyType: 'FOUNDATION' },
+    { AgencyID: 'A3', AgencyName: 'Ministry', AgencyType: 'GOVERNMENT' },
+    { AgencyID: 'A4', AgencyName: 'Association', AgencyType: 'ASSOCIATION' },
+    { AgencyID: 'A5', AgencyName: 'Blank', AgencyType: '' }
+  ];
+  sandbox.readObjects_ = () => rows;
+  sandbox.updateObject_ = (key, id, patch) => {
+    const row = rows.find(r => r.AgencyID === id);
+    Object.assign(row, patch);
+  };
+  const first = sandbox.migrateAgencyTypes_();
+  eq(first.updated, 4, 'four legacy rows rewritten');
+  eq(rows.map(r => r.AgencyType).join(','), 'UNIVERSITY,NGO,OTHER,NGO,OTHER');
+  const second = sandbox.migrateAgencyTypes_();
+  eq(second.updated, 0, 'second run changes nothing');
+});
+
 console.log('\n6. Rollout regressions');
 
 test('executive filter scopes the KPI records, including empty drill-downs', () => {

@@ -42,7 +42,7 @@
         '<td><div class="row" style="gap:8px">' + UI.agencyLogo(a) +
           '<div style="min-width:0"><div class="dlist__title">' + U.escapeHtml(a.AgencyName) + '</div>' +
           '<div class="tiny faint">' + U.escapeHtml(a.ShortName || '—') + '</div></div></div></td>' +
-        '<td class="tiny">' + U.escapeHtml((C.AGENCY_TYPES[a.AgencyType] || {}).label || '—') + '</td>' +
+        '<td class="tiny">' + U.escapeHtml(T.t((C.AGENCY_TYPES[C.agencyType(a.AgencyType)] || {}).label || '—')) + '</td>' +
         '<td class="tiny">' + UI.flag(a.Country) + ' ' + U.escapeHtml(a.Country || '—') + '</td>' +
         '<td class="tiny mono">' + collabs + '</td>' +
         '<td>' + UI.badge(a.Status || 'ACTIVE') + '</td>' +

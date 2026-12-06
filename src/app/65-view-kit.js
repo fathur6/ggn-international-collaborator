@@ -147,7 +147,7 @@
         '<div class="agency-cell__meta">' +
           (UI.flag(agency.Country) ? '<span class="agency-cell__flag">' + UI.flag(agency.Country) + '</span>' : '') +
           '<span>' + U.escapeHtml(agency.Country || 'Country not recorded') + '</span>' +
-          '<span>·</span><span>' + U.escapeHtml((C.AGENCY_TYPES[agency.AgencyType] || {}).label || 'Agency') + '</span>' +
+          '<span>·</span><span>' + U.escapeHtml((C.AGENCY_TYPES[C.agencyType(agency.AgencyType)] || {}).label || 'Agency') + '</span>' +
           (agency.Status === 'ARCHIVED' ? ' <span class="badge" data-status="ARCHIVED">Archived</span>' : '') +
           (collab ? UI.demoChip(collab) : '') +
         '</div>' +

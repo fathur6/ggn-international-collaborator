@@ -43,7 +43,7 @@
   const TITLES = {
     executive: 'Executive Dashboard',
     register: 'MoU & LoI Register',
-    agencies: 'Agencies',
+    agencies: 'Partners',
     activities: 'Activities',
     timeline: 'Timeline',
     reports: 'Reports & Analytics',
@@ -251,7 +251,7 @@
       const base = {
         Agency: agency ? agency.AgencyName : '',
         Country: agency ? agency.Country : '',
-        AgencyType: agency ? (C.AGENCY_TYPES[agency.AgencyType] || {}).label : '',
+        AgencyType: agency ? T.t((C.AGENCY_TYPES[C.agencyType(agency.AgencyType)] || {}).label || '') : '',
         Collaboration: collab.CollaborationTitle,
         Type: (C.AGREEMENT_TYPES[collab.AgreementType] || {}).label,
         AgreementStatus: C.statusLabel(collab.AgreementStatus),
@@ -531,6 +531,12 @@
     },
     'goto-register': () => navigate('#/register'),
     'goto-agencies': () => navigate('#/agencies'),
+    'agency-category': el => {
+      const type = el.getAttribute('data-type');
+      const current = Store.state.filters.agencyType || 'ALL';
+      Store.state.filters.agencyType = current === type ? 'ALL' : type;
+      App.render();
+    },
     'goto-activities': () => navigate('#/activities'),
     'goto-timeline': () => navigate('#/timeline'),
     'goto-reports': () => navigate('#/reports'),

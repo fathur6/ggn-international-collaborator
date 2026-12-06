@@ -124,14 +124,32 @@
     POTENTIAL_AREA: { label: 'Potential area', short: 'Potential', help: 'Potential collaboration area. Not yet approved as an activity.' }
   };
 
+  /* Partner categories. Three groups, in the order the Partners page shows
+     them; the page filters on these keys. */
   C.AGENCY_TYPES = {
-    UNIVERSITY: { label: 'University' },
-    GOVERNMENT: { label: 'Government agency' },
-    INDUSTRY: { label: 'Industry partner' },
-    FOUNDATION: { label: 'Foundation' },
-    ASSOCIATION: { label: 'Association' },
-    INSTITUTE: { label: 'Institute / Centre' },
-    OTHER: { label: 'Other' }
+    UNIVERSITY: { label: 'University', order: 1, icon: 'building' },
+    NGO: { label: 'Non-Government Organization (NGO)', short: 'NGO', order: 2, icon: 'users' },
+    OTHER: { label: 'Other Agency', order: 3, icon: 'layers' }
+  };
+
+  C.AGENCY_CATEGORIES = ['UNIVERSITY', 'NGO', 'OTHER'];
+
+  /* Older sheets carry finer-grained types (government, industry, foundation…).
+     They are read as one of the three partner categories, and every write stores
+     the canonical value. */
+  C.AGENCY_TYPE_ALIASES = {
+    UNIVERSITY: 'UNIVERSITY',
+    NGO: 'NGO',
+    OTHER: 'OTHER',
+    GOVERNMENT: 'OTHER',
+    INDUSTRY: 'OTHER',
+    INSTITUTE: 'OTHER',
+    FOUNDATION: 'NGO',
+    ASSOCIATION: 'NGO'
+  };
+
+  C.agencyType = function (value) {
+    return C.AGENCY_TYPE_ALIASES[value] || 'OTHER';
   };
 
   C.ACTIVITY_CATEGORIES = {
@@ -193,7 +211,7 @@
       items: [
         { id: 'executive', label: 'Executive Dashboard', icon: 'home', route: '#/executive', cap: 'analytics.view' },
         { id: 'register', label: 'Collaborations', icon: 'layers', route: '#/register', cap: 'collab.view' },
-        { id: 'agencies', label: 'Agencies / Partners', icon: 'building', route: '#/agencies', cap: 'agency.view' },
+        { id: 'agencies', label: 'Partners', icon: 'building', route: '#/agencies', cap: 'agency.view' },
         { id: 'activities', label: 'Activities', icon: 'activity', route: '#/activities', cap: 'activity.view' },
         { id: 'timeline', label: 'Timeline & Gantt', icon: 'calendar', route: '#/timeline', cap: 'collab.view' },
         { id: 'reports', label: 'Reports & Analytics', icon: 'chart', route: '#/reports', cap: 'analytics.view' },

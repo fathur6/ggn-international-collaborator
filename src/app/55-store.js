@@ -42,6 +42,7 @@
         faculty: 'ALL',
         country: 'ALL',
         classification: 'ALL',
+        agencyType: 'ALL',
         health: 'ALL',
         kpi: null,
         ids: null

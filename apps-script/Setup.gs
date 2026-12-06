@@ -48,6 +48,7 @@ function initialiseDatabaseLocked_(bootstrapEmail) {
 
   report.migration = migrateSchema_();
   report.userKeys = migrateUserKeysToEmail_();
+  report.agencyTypes = migrateAgencyTypes_();
   report.settingsAdded = ensureSettings_();
   report.seed = seedInitialData_();
   report.bootstrapAdmin = ensureBootstrapAdmin_(bootstrapEmail);
@@ -98,6 +99,17 @@ function ensureBootstrapAdmin_(email) {
 /**
  * Read-only diagnostics used by the deployment checklist.
  */
+/**
+ * Run once from the Apps Script editor after deploying the partner categories.
+ * Folds the older agency types into University / NGO / Other Agency and returns
+ * what changed; running it again reports zero updates.
+ */
+function reclassifyAgencies() {
+  return withLock_(function () {
+    return migrateAgencyTypes_();
+  });
+}
+
 function getDatabaseStatus() {
   Perm.assertCapability(getSession_(false), 'settings.manage');
   var ss = getSpreadsheet_();

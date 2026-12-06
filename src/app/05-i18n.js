@@ -186,6 +186,18 @@
       'No Implementation': 'Uygulama Yok',
       'Ongoing': 'Sürüyor',
       'On track': 'Yolunda',
+      /* partners */
+      'Partners': 'Ortaklar',
+      'University': 'Üniversite',
+      'Non-Government Organization (NGO)': 'Sivil Toplum Kuruluşu (STK)',
+      'Other Agency': 'Diğer Kurum',
+      'Partner categories': 'Ortak Kategorileri',
+      'Add partner': 'Ortak ekle',
+      '{count} partner(s)': '{count} ortak',
+      '{count} partner(s) across three categories. Open a category to narrow the register.':
+        '{count} ortak, üç kategoride. Kaydı daraltmak için bir kategori açın.',
+      '{count} partner(s) in {category}. Choose the same button again to see every category.':
+        '{category} kategorisinde {count} ortak. Tüm kategorileri görmek için aynı düğmeye tekrar basın.',
       '{count} activities': '{count} faaliyet',
       'Activity lifecycle': 'Faaliyet Yaşam Döngüsü',
       'Hover or focus a card to read what the stage means. Counts use the status recorded on each activity.':

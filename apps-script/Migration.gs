@@ -158,3 +158,29 @@ function migrateUserKeysToEmail_() {
   invalidate_('users');
   return { usersUpdated: usersUpdated, referencesUpdated: referencesUpdated, warnings: warnings };
 }
+
+
+/**
+ * Agency categories: the older types (GOVERNMENT, INDUSTRY, FOUNDATION,
+ * ASSOCIATION, INSTITUTE, OTHER) collapse into University / NGO / Other Agency.
+ * Idempotent — a second run reports zero updates.
+ */
+function migrateAgencyTypes_() {
+  var map = {
+    UNIVERSITY: 'UNIVERSITY', NGO: 'NGO', OTHER: 'OTHER',
+    GOVERNMENT: 'OTHER', INDUSTRY: 'OTHER', INSTITUTE: 'OTHER',
+    FOUNDATION: 'NGO', ASSOCIATION: 'NGO'
+  };
+  var rows = readObjects_('agencies', { noCache: true });
+  var updated = 0;
+  var changes = [];
+  rows.forEach(function (row) {
+    var current = String(row.AgencyType || '').trim().toUpperCase();
+    var next = map[current] || 'OTHER';
+    if (current === next) return;
+    updateObject_('agencies', row.AgencyID, { AgencyType: next });
+    updated++;
+    if (changes.length < 25) changes.push(String(row.AgencyName || row.AgencyID) + ': ' + (current || '(blank)') + ' → ' + next);
+  });
+  return { updated: updated, changes: changes };
+}

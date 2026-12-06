@@ -621,10 +621,30 @@
     const canManage = P.has(state.session, 'agency.manage');
     const q = (state.filters.search || '').toLowerCase();
     const drill = state.filters.kpi && state.filters.kpi.kind === 'agency' ? state.filters.kpi : null;
-    const agencies = U.sortBy((ctx.agencies || []).filter(a =>
+    const selected = C.AGENCY_CATEGORIES.indexOf(state.filters.agencyType) !== -1 ? state.filters.agencyType : 'ALL';
+    const matching = U.sortBy((ctx.agencies || []).filter(a =>
       (!drill || drill.ids.includes(a.AgencyID)) &&
       (!q || U.contains([a.AgencyName, a.ShortName, a.Country, a.City, a.AgencyType].join(' '), q))
     ), a => a.AgencyName, 'asc');
+    const agencies = selected === 'ALL'
+      ? matching
+      : matching.filter(a => C.agencyType(a.AgencyType) === selected);
+
+    /* The three partner groups double as the page's navigation: each button
+       filters the register below and shows how many partners it holds. */
+    const categoryButtons = C.AGENCY_CATEGORIES.map(key => {
+      const meta = C.AGENCY_TYPES[key];
+      const count = matching.filter(a => C.agencyType(a.AgencyType) === key).length;
+      const isActive = selected === key;
+      return '<button class="partner-cat' + (isActive ? ' is-active' : '') + '" type="button"' +
+        ' data-act="agency-category" data-type="' + U.attr(key) + '" aria-pressed="' + (isActive ? 'true' : 'false') + '">' +
+        '<span class="partner-cat__icon">' + C.icon(meta.icon || 'building', 18) + '</span>' +
+        '<span class="partner-cat__text">' +
+          '<span class="partner-cat__label">' + U.escapeHtml(T.t(meta.label)) + '</span>' +
+          '<span class="partner-cat__meta">' + T.t('{count} partner(s)', { count: count }) + '</span>' +
+        '</span>' +
+      '</button>';
+    }).join('');
 
     const cards = agencies.map(agency => {
       const collabs = (ctx.collaborations || []).filter(c => c.AgencyID === agency.AgencyID);
@@ -633,7 +653,7 @@
       return '<article class="card" style="padding:14px;display:grid;gap:10px">' +
         '<div class="row" style="align-items:flex-start">' + UI.agencyLogo(agency) +
           '<div style="min-width:0;flex:1"><div style="font-size:13px;font-weight:640;line-height:1.3">' + U.escapeHtml(agency.AgencyName) + '</div>' +
-          '<div class="tiny faint">' + UI.flag(agency.Country) + ' ' + U.escapeHtml([agency.City, agency.Country].filter(Boolean).join(', ')) + ' · ' + U.escapeHtml((C.AGENCY_TYPES[agency.AgencyType] || {}).label || '') + '</div></div>' +
+          '<div class="tiny faint">' + UI.flag(agency.Country) + ' ' + U.escapeHtml([agency.City, agency.Country].filter(Boolean).join(', ')) + ' · ' + U.escapeHtml(T.t((C.AGENCY_TYPES[C.agencyType(agency.AgencyType)] || {}).label || '')) + '</div></div>' +
           UI.badge(agency.Status || 'ACTIVE') +
         '</div>' +
         (agency.Description ? '<p class="tiny muted" style="line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + U.escapeHtml(agency.Description) + '</p>' : '') +
@@ -653,19 +673,27 @@
       '</article>';
     }).join('');
 
+    const scopeText = selected === 'ALL'
+      ? T.t('{count} partner(s) across three categories. Open a category to narrow the register.', { count: matching.length })
+      : T.t('{count} partner(s) in {category}. Choose the same button again to see every category.', {
+        count: agencies.length,
+        category: T.t((C.AGENCY_TYPES[selected] || {}).label || '')
+      });
+
     return '<div class="page">' +
       pageHead({
-        title: 'Agencies',
-        sub: agencies.length + ' partner institution(s). Names, categories and contacts are editable master data; relationships are held by permanent Agency IDs.',
-        actions: canManage ? '<button class="btn btn--primary" data-act="new-agency" type="button">' + C.icon('plus', 15) + ' Add agency</button>' : ''
+        title: 'Partners',
+        sub: scopeText,
+        actions: canManage ? '<button class="btn btn--primary" data-act="new-agency" type="button">' + C.icon('plus', 15) + ' ' + U.escapeHtml(T.t('Add partner')) + '</button>' : ''
       }) +
       demoBanner(state) +
+      '<div class="partner-cats" role="group" aria-label="' + U.attr(T.t('Partner categories')) + '">' + categoryButtons + '</div>' +
       '<div class="toolbar"><input class="input" data-act="filter-search" id="filter-search" placeholder="Search institution, country, city…" value="' + U.attr(state.filters.search || '') + '" style="width:min(360px,60vw)">' +
         '<div class="toolbar__spacer"></div>' +
         (drill ? '<button class="btn btn--ghost btn--sm" data-act="clear-filters" type="button">Clear KPI filter</button>' : '') +
         '<span class="tiny faint">Relational key: AgencyID</span></div>' +
       (agencies.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px">' + cards + '</div>'
-        : '<div class="register">' + UI.empty({ icon: 'building', title: 'No agencies match', text: 'Clear the search or add a new partner institution.' }) + '</div>') +
+        : '<div class="register">' + UI.empty({ icon: 'building', title: 'No partners match', text: 'Clear the search or choose another category.' }) + '</div>') +
     '</div>';
   };
 

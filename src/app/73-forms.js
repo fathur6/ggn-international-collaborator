@@ -57,7 +57,7 @@
     const body = '<form id="agency-form" autocomplete="off"><div class="form-grid">' +
       UI.field({ name: 'AgencyName', label: 'Institution name', value: agency ? agency.AgencyName : '', required: true, full: true }) +
       UI.field({ name: 'ShortName', label: 'Abbreviation', value: agency ? agency.ShortName : '', placeholder: 'e.g. ITU' }) +
-      UI.field({ name: 'AgencyType', label: 'Category', type: 'select', value: agency ? agency.AgencyType : 'UNIVERSITY', options: opts(C.AGENCY_TYPES) }) +
+      UI.field({ name: 'AgencyType', label: 'Category', type: 'select', value: agency ? C.agencyType(agency.AgencyType) : 'UNIVERSITY', options: opts(C.AGENCY_TYPES) }) +
       UI.field({ name: 'Country', label: 'Country', value: agency ? agency.Country : '', required: true }) +
       UI.field({ name: 'City', label: 'City', value: agency ? agency.City : '' }) +
       UI.field({ name: 'Website', label: 'Website', value: agency ? agency.Website : '', placeholder: 'https://' }) +

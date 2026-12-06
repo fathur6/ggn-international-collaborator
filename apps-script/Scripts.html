@@ -499,6 +499,13 @@
       'On track': 'Yolunda',
       /* partners */
       'Partners': 'Ortaklar',
+      'Faculties': 'Fakülteler',
+      'Faculties & Institutes': 'Fakülteler ve Enstitüler',
+      'Search faculty or institute…': 'Fakülte veya enstitü ara…',
+      'Track collaboration and activity progress across UniSZA faculties and institutes.': 'UniSZA fakülte ve enstitülerindeki iş birliği ve faaliyet ilerlemesini izleyin.',
+      'No faculties or institutes match': 'Eşleşen fakülte veya enstitü yok',
+      'View activities': 'Faaliyetleri görüntüle',
+      'Proposals': 'Öneriler',
       'University': 'Üniversite',
       'Non-Government Organization (NGO)': 'Sivil Toplum Kuruluşu (STK)',
       'Other Agency': 'Diğer Kurum',
@@ -1044,6 +1051,7 @@
         { id: 'executive', label: 'Executive Dashboard', icon: 'home', route: '#/executive', cap: 'analytics.view' },
         { id: 'register', label: 'Collaborations', icon: 'layers', route: '#/register', cap: 'collab.view' },
         { id: 'agencies', label: 'Partners', icon: 'building', route: '#/agencies', cap: 'agency.view' },
+        { id: 'faculties', label: 'Faculties', icon: 'building', route: '#/faculties', cap: 'activity.view', internalOnly: true },
         { id: 'activities', label: 'Activities', icon: 'activity', route: '#/activities', cap: 'activity.view' },
         { id: 'timeline', label: 'Timeline & Gantt', icon: 'calendar', route: '#/timeline', cap: 'collab.view' },
         { id: 'reports', label: 'Reports & Analytics', icon: 'chart', route: '#/reports', cap: 'analytics.view' },
@@ -3284,8 +3292,12 @@
     if (f.country && f.country !== 'ALL') collabs = collabs.filter(c => {
       const ag = D.agency(c.AgencyID, ctx); return ag && ag.Country === f.country;
     });
-    if (f.faculty && f.faculty !== 'ALL') collabs = collabs.filter(c =>
-      D.collabAssignments(c.CollaborationID, ctx).some(a => a.FacultyID === f.faculty));
+    const faculty = f.faculty && f.faculty !== 'ALL' ? f.faculty : null;
+    if (faculty) {
+      const facultyActivityCollabs = new Set(ctx.activities.filter(a => a.FacultyID === faculty).map(a => a.CollaborationID));
+      collabs = collabs.filter(c => facultyActivityCollabs.has(c.CollaborationID) ||
+        D.collabAssignments(c.CollaborationID, ctx).some(a => a.FacultyID === faculty));
+    }
     if (f.health && f.health !== 'ALL') collabs = collabs.filter(c => D.health(c, ctx, D.settings(ctx), now).classification === f.health);
     if (f.kpi && f.kpi.kind === 'collab' && f.kpi.ids) collabs = collabs.filter(c => f.kpi.ids.indexOf(c.CollaborationID) !== -1);
     if (f.search) {
@@ -3301,7 +3313,7 @@
     }
 
     const collabIDs = new Set(collabs.map(c => c.CollaborationID));
-    let activities = ctx.activities.filter(a => collabIDs.has(a.CollaborationID));
+    let activities = ctx.activities.filter(a => collabIDs.has(a.CollaborationID) && (!faculty || a.FacultyID === faculty));
     if (f.status && f.status !== 'ALL') activities = activities.filter(a => D.effectiveStatus(a, now) === f.status);
     if (f.classification && f.classification !== 'ALL') activities = activities.filter(a => a.ActivityClassification === f.classification);
     if (f.kpi && f.kpi.kind === 'activity' && f.kpi.ids) activities = activities.filter(a => f.kpi.ids.indexOf(a.ActivityID) !== -1);
@@ -4497,6 +4509,56 @@
         '<span class="tiny faint">Relational key: AgencyID</span></div>' +
       (agencies.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px">' + cards + '</div>'
         : '<div class="register">' + UI.empty({ icon: 'building', title: 'No partners match', text: 'Clear the search or choose another category.' }) + '</div>') +
+    '</div>';
+  };
+
+  Views.faculties = function (state) {
+    if (!P.isInternal(state.session) || !P.has(state.session, 'activity.view')) return Views.executive(state);
+    const ctx = D.contextData(state.session, state.data);
+    const search = state.filters.search || '';
+    const visibleActivityFaculties = new Set(ctx.activities.map(a => a.FacultyID));
+    const faculties = U.sortBy(ctx.faculties.filter(f =>
+      (state.session.role === 'SUPER_ADMIN' || f.FacultyID === state.session.facultyID ||
+        (state.session.role === 'PIC' && visibleActivityFaculties.has(f.FacultyID))) &&
+      U.contains([f.FacultyCode, f.FacultyName].join(' '), search)
+    ), f => f.FacultyName, 'asc');
+    const now = new Date();
+    const metric = (count, label) =>
+      '<span><strong style="color:var(--text)">' + count + '</strong> ' + U.escapeHtml(T.t(label)) + '</span>';
+    const cards = faculties.map(f => {
+      const assigned = ctx.activities.filter(a => a.FacultyID === f.FacultyID);
+      const activities = assigned.filter(a => !D.isPotential(a));
+      const statuses = activities.map(a => D.effectiveStatus(a, now));
+      const agreements = new Set(assigned.map(a => a.CollaborationID).filter(Boolean));
+      ctx.collaborations.forEach(c => {
+        if (D.collabAssignments(c.CollaborationID, ctx).some(a => a.FacultyID === f.FacultyID)) {
+          agreements.add(c.CollaborationID);
+        }
+      });
+      const icon = UI.agencyLogo({ AgencyID: f.FacultyID, ShortName: f.FacultyCode, AgencyName: f.FacultyName });
+      return '<article class="card" style="padding:14px;display:grid;gap:10px">' +
+        '<div class="row" style="align-items:flex-start">' + icon +
+          '<div style="min-width:0;flex:1"><h2 style="margin:0;font-size:13px;font-weight:640;line-height:1.3">' +
+            U.escapeHtml(f.FacultyName) + '</h2><div class="tiny faint">' + U.escapeHtml(f.FacultyCode) + '</div></div></div>' +
+        '<div class="row" style="flex-wrap:wrap;gap:6px 14px;font-size:11px;color:var(--muted)">' +
+          metric(agreements.size, 'Agreements') + metric(activities.length, 'Activities') +
+          metric(assigned.length - activities.length, 'Proposals') + '</div>' +
+        '<div class="row" style="flex-wrap:wrap;gap:6px 14px;font-size:11px;color:var(--muted)">' +
+          metric(statuses.filter(s => ['ONGOING', 'IN_PROGRESS', 'AT_RISK'].includes(s)).length, 'Ongoing') +
+          metric(statuses.filter(s => s === 'COMPLETED').length, 'Completed') +
+          metric(statuses.filter(s => s === 'OVERDUE').length, 'Overdue') + '</div>' +
+        '<div class="row" style="border-top:1px solid var(--border);padding-top:9px">' +
+          '<button class="link-btn" data-act="open-faculty-activities" data-id="' + U.attr(f.FacultyID) +
+          '" type="button">' + U.escapeHtml(T.t('View activities')) + '</button></div></article>';
+    }).join('');
+    const searchLabel = U.attr(T.t('Search faculty or institute…'));
+    return '<div class="page">' +
+      pageHead({ title: 'Faculties & Institutes', sub: 'Track collaboration and activity progress across UniSZA faculties and institutes.' }) +
+      demoBanner(state) +
+      '<div class="toolbar"><input class="input" data-act="filter-search" id="filter-search" aria-label="' + searchLabel +
+        '" placeholder="' + searchLabel + '" value="' + U.attr(search) + '" style="width:min(360px,100%)"></div>' +
+      (cards ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px">' + cards + '</div>'
+        : '<div class="register">' + UI.empty({ icon: 'building', title: 'No faculties or institutes match' }) + '</div>') +
     '</div>';
   };
 
@@ -6218,6 +6280,7 @@
     executive: 'Executive Dashboard',
     register: 'MoU & LoI Register',
     agencies: 'Partners',
+    faculties: 'Faculties',
     activities: 'Activities',
     timeline: 'Timeline',
     reports: 'Reports & Analytics',
@@ -6241,7 +6304,8 @@
       '</div>' +
       '<nav class="nav">' +
         C.NAV.map(group => {
-          const items = group.items.filter(item => !item.cap || P.has(state.session, item.cap));
+          const items = group.items.filter(item =>
+            (!item.cap || P.has(state.session, item.cap)) && (!item.internalOnly || P.isInternal(state.session)));
           if (!items.length) return '';
           return '<div class="nav-group"><div class="nav-group__label">' + U.escapeHtml(T.t(group.group)) + '</div>' +
             items.map(item => {
@@ -6347,6 +6411,7 @@
         if (route.name === 'collaboration') html = Views.detail(state, route.params.id, route.query.tab, route.query);
         else if (route.name === 'register') html = Views.register(state);
         else if (route.name === 'agencies') html = Views.agencies(state);
+        else if (route.name === 'faculties') html = Views.faculties(state);
         else if (route.name === 'activities') html = Views.activities(state);
         else if (route.name === 'timeline') html = Views.timeline(state);
         else if (route.name === 'reports') html = Views.reports(state);
@@ -6782,6 +6847,12 @@
       Store.setFilters({ search: agency ? agency.AgencyName : '', kpi: null }, { silent: true });
       navigate('#/register');
       App.render();
+    },
+    'open-faculty-activities': el => {
+      if (!P.isInternal(Store.state.session) || !P.has(Store.state.session, 'activity.view')) return;
+      Store.clearFilters({ silent: true });
+      Store.setFilters({ faculty: el.getAttribute('data-id') }, { silent: true });
+      navigate('#/activities');
     },
     'filter-type': el => { Store.setFilters({ type: el.getAttribute('data-value'), kpi: null }); App.render(); },
     'clear-filters': () => { Store.clearFilters(); Store.state.filters.highlight = null; App.render(); },

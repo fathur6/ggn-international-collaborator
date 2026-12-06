@@ -64,8 +64,12 @@
     if (f.country && f.country !== 'ALL') collabs = collabs.filter(c => {
       const ag = D.agency(c.AgencyID, ctx); return ag && ag.Country === f.country;
     });
-    if (f.faculty && f.faculty !== 'ALL') collabs = collabs.filter(c =>
-      D.collabAssignments(c.CollaborationID, ctx).some(a => a.FacultyID === f.faculty));
+    const faculty = f.faculty && f.faculty !== 'ALL' ? f.faculty : null;
+    if (faculty) {
+      const facultyActivityCollabs = new Set(ctx.activities.filter(a => a.FacultyID === faculty).map(a => a.CollaborationID));
+      collabs = collabs.filter(c => facultyActivityCollabs.has(c.CollaborationID) ||
+        D.collabAssignments(c.CollaborationID, ctx).some(a => a.FacultyID === faculty));
+    }
     if (f.health && f.health !== 'ALL') collabs = collabs.filter(c => D.health(c, ctx, D.settings(ctx), now).classification === f.health);
     if (f.kpi && f.kpi.kind === 'collab' && f.kpi.ids) collabs = collabs.filter(c => f.kpi.ids.indexOf(c.CollaborationID) !== -1);
     if (f.search) {
@@ -81,7 +85,7 @@
     }
 
     const collabIDs = new Set(collabs.map(c => c.CollaborationID));
-    let activities = ctx.activities.filter(a => collabIDs.has(a.CollaborationID));
+    let activities = ctx.activities.filter(a => collabIDs.has(a.CollaborationID) && (!faculty || a.FacultyID === faculty));
     if (f.status && f.status !== 'ALL') activities = activities.filter(a => D.effectiveStatus(a, now) === f.status);
     if (f.classification && f.classification !== 'ALL') activities = activities.filter(a => a.ActivityClassification === f.classification);
     if (f.kpi && f.kpi.kind === 'activity' && f.kpi.ids) activities = activities.filter(a => f.kpi.ids.indexOf(a.ActivityID) !== -1);

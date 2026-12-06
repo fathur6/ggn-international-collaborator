@@ -188,6 +188,13 @@
       'On track': 'Yolunda',
       /* partners */
       'Partners': 'Ortaklar',
+      'Faculties': 'Fakülteler',
+      'Faculties & Institutes': 'Fakülteler ve Enstitüler',
+      'Search faculty or institute…': 'Fakülte veya enstitü ara…',
+      'Track collaboration and activity progress across UniSZA faculties and institutes.': 'UniSZA fakülte ve enstitülerindeki iş birliği ve faaliyet ilerlemesini izleyin.',
+      'No faculties or institutes match': 'Eşleşen fakülte veya enstitü yok',
+      'View activities': 'Faaliyetleri görüntüle',
+      'Proposals': 'Öneriler',
       'University': 'Üniversite',
       'Non-Government Organization (NGO)': 'Sivil Toplum Kuruluşu (STK)',
       'Other Agency': 'Diğer Kurum',

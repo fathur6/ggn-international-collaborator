@@ -697,6 +697,56 @@
     '</div>';
   };
 
+  Views.faculties = function (state) {
+    if (!P.isInternal(state.session) || !P.has(state.session, 'activity.view')) return Views.executive(state);
+    const ctx = D.contextData(state.session, state.data);
+    const search = state.filters.search || '';
+    const visibleActivityFaculties = new Set(ctx.activities.map(a => a.FacultyID));
+    const faculties = U.sortBy(ctx.faculties.filter(f =>
+      (state.session.role === 'SUPER_ADMIN' || f.FacultyID === state.session.facultyID ||
+        (state.session.role === 'PIC' && visibleActivityFaculties.has(f.FacultyID))) &&
+      U.contains([f.FacultyCode, f.FacultyName].join(' '), search)
+    ), f => f.FacultyName, 'asc');
+    const now = new Date();
+    const metric = (count, label) =>
+      '<span><strong style="color:var(--text)">' + count + '</strong> ' + U.escapeHtml(T.t(label)) + '</span>';
+    const cards = faculties.map(f => {
+      const assigned = ctx.activities.filter(a => a.FacultyID === f.FacultyID);
+      const activities = assigned.filter(a => !D.isPotential(a));
+      const statuses = activities.map(a => D.effectiveStatus(a, now));
+      const agreements = new Set(assigned.map(a => a.CollaborationID).filter(Boolean));
+      ctx.collaborations.forEach(c => {
+        if (D.collabAssignments(c.CollaborationID, ctx).some(a => a.FacultyID === f.FacultyID)) {
+          agreements.add(c.CollaborationID);
+        }
+      });
+      const icon = UI.agencyLogo({ AgencyID: f.FacultyID, ShortName: f.FacultyCode, AgencyName: f.FacultyName });
+      return '<article class="card" style="padding:14px;display:grid;gap:10px">' +
+        '<div class="row" style="align-items:flex-start">' + icon +
+          '<div style="min-width:0;flex:1"><h2 style="margin:0;font-size:13px;font-weight:640;line-height:1.3">' +
+            U.escapeHtml(f.FacultyName) + '</h2><div class="tiny faint">' + U.escapeHtml(f.FacultyCode) + '</div></div></div>' +
+        '<div class="row" style="flex-wrap:wrap;gap:6px 14px;font-size:11px;color:var(--muted)">' +
+          metric(agreements.size, 'Agreements') + metric(activities.length, 'Activities') +
+          metric(assigned.length - activities.length, 'Proposals') + '</div>' +
+        '<div class="row" style="flex-wrap:wrap;gap:6px 14px;font-size:11px;color:var(--muted)">' +
+          metric(statuses.filter(s => ['ONGOING', 'IN_PROGRESS', 'AT_RISK'].includes(s)).length, 'Ongoing') +
+          metric(statuses.filter(s => s === 'COMPLETED').length, 'Completed') +
+          metric(statuses.filter(s => s === 'OVERDUE').length, 'Overdue') + '</div>' +
+        '<div class="row" style="border-top:1px solid var(--border);padding-top:9px">' +
+          '<button class="link-btn" data-act="open-faculty-activities" data-id="' + U.attr(f.FacultyID) +
+          '" type="button">' + U.escapeHtml(T.t('View activities')) + '</button></div></article>';
+    }).join('');
+    const searchLabel = U.attr(T.t('Search faculty or institute…'));
+    return '<div class="page">' +
+      pageHead({ title: 'Faculties & Institutes', sub: 'Track collaboration and activity progress across UniSZA faculties and institutes.' }) +
+      demoBanner(state) +
+      '<div class="toolbar"><input class="input" data-act="filter-search" id="filter-search" aria-label="' + searchLabel +
+        '" placeholder="' + searchLabel + '" value="' + U.attr(search) + '" style="width:min(360px,100%)"></div>' +
+      (cards ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px">' + cards + '</div>'
+        : '<div class="register">' + UI.empty({ icon: 'building', title: 'No faculties or institutes match' }) + '</div>') +
+    '</div>';
+  };
+
   window.SCCC = window.SCCC || {};
   window.SCCC.Views = Views;
 })();

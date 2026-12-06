@@ -862,6 +862,34 @@ test('the partners page offers three category buttons and filters by them', () =
   ok(ngo.indexOf('aria-pressed="true"') !== -1, 'the active category is pressed');
 });
 
+test('faculty cards separate proposals and drill into only the selected faculty activities', () => {
+  const faculties = [
+    { FacultyID: 'F1', FacultyCode: 'FIRST', FacultyName: 'First Research Institute' },
+    { FacultyID: 'F2', FacultyCode: 'SECOND', FacultyName: 'Second Faculty' },
+    { FacultyID: 'F3', FacultyCode: 'EMPTY', FacultyName: 'Empty Faculty' }
+  ];
+  const data = {
+    faculties,
+    collaborations: [{ CollaborationID: 'C1' }],
+    collabAssignments: [{ CollaborationID: 'C1', FacultyID: 'F2', Status: 'ACTIVE' }],
+    activities: [
+      { ActivityID: 'R1', CollaborationID: 'C1', FacultyID: 'F1', ActivityStatus: 'ONGOING' },
+      { ActivityID: 'R2', CollaborationID: 'C1', FacultyID: 'F1', ActivityClassification: 'POTENTIAL_AREA' },
+      { ActivityID: 'R3', CollaborationID: 'C1', FacultyID: 'F2', ActivityStatus: 'COMPLETED' }
+    ]
+  };
+  const state = { data, filters: { search: 'first' }, session: ClientPerm.buildSession({ Role: 'SUPER_ADMIN' }) };
+  const html = SCCC.Views.faculties(state);
+  ok(html.includes('First Research Institute') && !html.includes('Second Faculty'));
+  ['Activities', 'Proposals', 'Ongoing'].forEach(label => ok(html.includes('>1</strong> ' + label), label));
+  ok(SCCC.Views.faculties({ ...state, filters: {} }).includes('Empty Faculty'));
+  const facultyAdmin = ClientPerm.buildSession({ Role: 'FACULTY_ADMIN', FacultyID: 'F2' });
+  const scoped = SCCC.Views.faculties({ ...state, filters: {}, session: facultyAdmin });
+  ok(scoped.includes('Second Faculty') && !scoped.includes('First Research Institute'));
+  const result = SCCC.Kit.applyFilters({ ...state, filters: { faculty: 'F1' } });
+  eq(result.activities.map(a => a.ActivityID).join(','), 'R1,R2');
+});
+
 test('the agency category migration folds legacy types and is idempotent', () => {
   const sandbox = makeSandbox();
   load(sandbox, 'apps-script/Migration.gs');

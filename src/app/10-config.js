@@ -239,6 +239,7 @@
         { id: 'executive', label: 'Executive Dashboard', icon: 'home', route: '#/executive', cap: 'analytics.view' },
         { id: 'register', label: 'Collaborations', icon: 'layers', route: '#/register', cap: 'collab.view' },
         { id: 'agencies', label: 'Partners', icon: 'building', route: '#/agencies', cap: 'agency.view' },
+        { id: 'faculties', label: 'Faculties', icon: 'building', route: '#/faculties', cap: 'activity.view', internalOnly: true },
         { id: 'activities', label: 'Activities', icon: 'activity', route: '#/activities', cap: 'activity.view' },
         { id: 'timeline', label: 'Timeline & Gantt', icon: 'calendar', route: '#/timeline', cap: 'collab.view' },
         { id: 'reports', label: 'Reports & Analytics', icon: 'chart', route: '#/reports', cap: 'analytics.view' },

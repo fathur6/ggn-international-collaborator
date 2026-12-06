@@ -44,6 +44,7 @@
     executive: 'Executive Dashboard',
     register: 'MoU & LoI Register',
     agencies: 'Partners',
+    faculties: 'Faculties',
     activities: 'Activities',
     timeline: 'Timeline',
     reports: 'Reports & Analytics',
@@ -67,7 +68,8 @@
       '</div>' +
       '<nav class="nav">' +
         C.NAV.map(group => {
-          const items = group.items.filter(item => !item.cap || P.has(state.session, item.cap));
+          const items = group.items.filter(item =>
+            (!item.cap || P.has(state.session, item.cap)) && (!item.internalOnly || P.isInternal(state.session)));
           if (!items.length) return '';
           return '<div class="nav-group"><div class="nav-group__label">' + U.escapeHtml(T.t(group.group)) + '</div>' +
             items.map(item => {
@@ -173,6 +175,7 @@
         if (route.name === 'collaboration') html = Views.detail(state, route.params.id, route.query.tab, route.query);
         else if (route.name === 'register') html = Views.register(state);
         else if (route.name === 'agencies') html = Views.agencies(state);
+        else if (route.name === 'faculties') html = Views.faculties(state);
         else if (route.name === 'activities') html = Views.activities(state);
         else if (route.name === 'timeline') html = Views.timeline(state);
         else if (route.name === 'reports') html = Views.reports(state);
@@ -608,6 +611,12 @@
       Store.setFilters({ search: agency ? agency.AgencyName : '', kpi: null }, { silent: true });
       navigate('#/register');
       App.render();
+    },
+    'open-faculty-activities': el => {
+      if (!P.isInternal(Store.state.session) || !P.has(Store.state.session, 'activity.view')) return;
+      Store.clearFilters({ silent: true });
+      Store.setFilters({ faculty: el.getAttribute('data-id') }, { silent: true });
+      navigate('#/activities');
     },
     'filter-type': el => { Store.setFilters({ type: el.getAttribute('data-value'), kpi: null }); App.render(); },
     'clear-filters': () => { Store.clearFilters(); Store.state.filters.highlight = null; App.render(); },

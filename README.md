@@ -44,9 +44,18 @@ configuration and production fixture isolation.
 ## Features and access
 
 - Executive indicators with drill-down, health explanations, notifications and scoped exports.
+- **Activity lifecycle** — In Preparation, Pending Approval, Approved Not Started, Ongoing, On Hold,
+  Completed, Not Approved, Cancelled. The executive dashboard shows one card per stage; hovering or
+  focusing a card explains the stage. Legacy statuses fold into the stage they describe.
+- **Partners** — one page with three categories (University, Non-Government Organization (NGO),
+  Other Agency). Each category filters the register; older agency types map into these groups and
+  `reclassifyAgencies()` rewrites an existing workbook once.
+- **Preset activities** — New activity offers the recurring collaborations (international
+  co-supervisor, external examiner, cultural exchange, student mobility) and fills the title and
+  category, which stay editable.
 - Register, timeline and calendar; collaboration details, documents and report history.
 - Master data, users, settings and audit logs.
-- Responsive layouts, themes and print styles.
+- Responsive layouts, themes and print styles. English and Turkish interface.
 
 | Role | Scope |
 |---|---|

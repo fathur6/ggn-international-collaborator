@@ -210,6 +210,11 @@
     const body = '<form id="activity-form" autocomplete="off">' +
       '<div class="note note--info" style="margin-bottom:12px"><div class="note__title">' + C.icon('book', 13) + ' ' + U.escapeHtml(collab.CollaborationTitle) + '</div>' +
       U.escapeHtml((C.AGREEMENT_TYPES[collab.AgreementType] || {}).label + ' · ' + C.statusLabel(collab.AgreementStatus)) + '</div>' +
+      (activity ? '' : UI.field({
+        name: 'ActivityPreset', label: 'Common activity', type: 'select', value: '', full: true,
+        options: [{ value: '', label: 'Choose a common activity (optional)…' }].concat(C.ACTIVITY_PRESETS.map(p => ({ value: p.id, label: p.title }))),
+        hint: 'Fills the title and category below. You can edit both afterwards.'
+      })) +
       '<div class="form-grid">' +
       UI.field({ name: 'ActivityTitle', label: 'Activity title', value: activity ? activity.ActivityTitle : '', required: true, full: true }) +
       UI.field({ name: 'ActivityClassification', label: 'Classification', type: 'select', value: activity ? activity.ActivityClassification : 'IMPLEMENTATION',
@@ -244,6 +249,19 @@
     });
 
     ctl.el.querySelector('[data-act=cancel]').addEventListener('click', ctl.close);
+    const presetSelect = ctl.el.querySelector('[name=ActivityPreset]');
+    if (presetSelect) presetSelect.addEventListener('change', function () {
+      const preset = C.ACTIVITY_PRESETS.find(p => p.id === presetSelect.value);
+      if (!preset) return;
+      const form = ctl.el.querySelector('#activity-form');
+      const title = form.querySelector('[name=ActivityTitle]');
+      const category = form.querySelector('[name=ActivityCategory]');
+      // The title is institutional data, so it stays in the canonical English
+      // wording even when the interface is Turkish.
+      if (title) title.value = preset.title;
+      if (category) category.value = preset.category;
+      if (title) { title.focus(); title.setSelectionRange(title.value.length, title.value.length); }
+    });
     const delBtn = ctl.el.querySelector('[data-act=delete]');
     if (delBtn) delBtn.addEventListener('click', async function () {
       const ok = await UI.confirm({

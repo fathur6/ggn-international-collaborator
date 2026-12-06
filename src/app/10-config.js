@@ -118,6 +118,32 @@
     'ON_HOLD', 'COMPLETED', 'NOT_APPROVED', 'CANCELLED'
   ];
 
+  /* Common collaborations the faculty record again and again. Choosing one in
+     the New activity form fills the title and category; everything stays
+     editable, and nothing is written until the form is saved. */
+  C.ACTIVITY_PRESETS = [
+    {
+      id: 'CO_SUPERVISOR',
+      title: 'Appointment of International Co-Supervisor for Postgraduates',
+      category: 'SUPERVISION'
+    },
+    {
+      id: 'EXTERNAL_EXAMINER',
+      title: 'Appointment of External Examiner for Viva Voce Examination',
+      category: 'EXAMINATION'
+    },
+    {
+      id: 'CULTURAL_EXCHANGE',
+      title: 'International Cultural Exchanges / Cultural Day',
+      category: 'CULTURE'
+    },
+    {
+      id: 'STUDENT_MOBILITY',
+      title: 'Student Exchange and Mobility',
+      category: 'MOBILITY'
+    }
+  ];
+
   C.ACTIVITY_CLASSIFICATION = {
     IMPLEMENTATION: { label: 'Implementation', short: 'Implementation', help: 'Formally approved activity under a signed agreement.' },
     ENGAGEMENT: { label: 'Reported engagement', short: 'Engagement', help: 'Historical institutional engagement reported in source documents. Not an approved implementation activity.' },
@@ -169,6 +195,7 @@
     INFRASTRUCTURE: 'Infrastructure',
     ANALYTICS: 'Analytics',
     EDUCATION: 'Education',
+    EXAMINATION: 'Examination / viva',
     CULTURE: 'Culture',
     OTHER: 'Other'
   };

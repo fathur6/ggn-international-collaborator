@@ -193,6 +193,11 @@
       'Other Agency': 'Diğer Kurum',
       'Partner categories': 'Ortak Kategorileri',
       'Add partner': 'Ortak ekle',
+      'Common activity': 'Yaygın faaliyet',
+      'Choose a common activity (optional)…': 'Yaygın bir faaliyet seçin (isteğe bağlı)…',
+      'Fills the title and category below. You can edit both afterwards.':
+        'Aşağıdaki başlığı ve kategoriyi doldurur. İkisini de sonra düzenleyebilirsiniz.',
+      'Examination / viva': 'Sınav / viva',
       '{count} partner(s)': '{count} ortak',
       '{count} partner(s) across three categories. Open a category to narrow the register.':
         '{count} ortak, üç kategoride. Kaydı daraltmak için bir kategori açın.',

@@ -3596,6 +3596,11 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
       'Other Agency': 'Diğer Kurum',
       'Partner categories': 'Ortak Kategorileri',
       'Add partner': 'Ortak ekle',
+      'Common activity': 'Yaygın faaliyet',
+      'Choose a common activity (optional)…': 'Yaygın bir faaliyet seçin (isteğe bağlı)…',
+      'Fills the title and category below. You can edit both afterwards.':
+        'Aşağıdaki başlığı ve kategoriyi doldurur. İkisini de sonra düzenleyebilirsiniz.',
+      'Examination / viva': 'Sınav / viva',
       '{count} partner(s)': '{count} ortak',
       '{count} partner(s) across three categories. Open a category to narrow the register.':
         '{count} ortak, üç kategoride. Kaydı daraltmak için bir kategori açın.',
@@ -4010,6 +4015,32 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
     'ON_HOLD', 'COMPLETED', 'NOT_APPROVED', 'CANCELLED'
   ];
 
+  /* Common collaborations the faculty record again and again. Choosing one in
+     the New activity form fills the title and category; everything stays
+     editable, and nothing is written until the form is saved. */
+  C.ACTIVITY_PRESETS = [
+    {
+      id: 'CO_SUPERVISOR',
+      title: 'Appointment of International Co-Supervisor for Postgraduates',
+      category: 'SUPERVISION'
+    },
+    {
+      id: 'EXTERNAL_EXAMINER',
+      title: 'Appointment of External Examiner for Viva Voce Examination',
+      category: 'EXAMINATION'
+    },
+    {
+      id: 'CULTURAL_EXCHANGE',
+      title: 'International Cultural Exchanges / Cultural Day',
+      category: 'CULTURE'
+    },
+    {
+      id: 'STUDENT_MOBILITY',
+      title: 'Student Exchange and Mobility',
+      category: 'MOBILITY'
+    }
+  ];
+
   C.ACTIVITY_CLASSIFICATION = {
     IMPLEMENTATION: { label: 'Implementation', short: 'Implementation', help: 'Formally approved activity under a signed agreement.' },
     ENGAGEMENT: { label: 'Reported engagement', short: 'Engagement', help: 'Historical institutional engagement reported in source documents. Not an approved implementation activity.' },
@@ -4061,6 +4092,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
     INFRASTRUCTURE: 'Infrastructure',
     ANALYTICS: 'Analytics',
     EDUCATION: 'Education',
+    EXAMINATION: 'Examination / viva',
     CULTURE: 'Culture',
     OTHER: 'Other'
   };
@@ -9329,6 +9361,11 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
     const body = '<form id="activity-form" autocomplete="off">' +
       '<div class="note note--info" style="margin-bottom:12px"><div class="note__title">' + C.icon('book', 13) + ' ' + U.escapeHtml(collab.CollaborationTitle) + '</div>' +
       U.escapeHtml((C.AGREEMENT_TYPES[collab.AgreementType] || {}).label + ' · ' + C.statusLabel(collab.AgreementStatus)) + '</div>' +
+      (activity ? '' : UI.field({
+        name: 'ActivityPreset', label: 'Common activity', type: 'select', value: '', full: true,
+        options: [{ value: '', label: 'Choose a common activity (optional)…' }].concat(C.ACTIVITY_PRESETS.map(p => ({ value: p.id, label: p.title }))),
+        hint: 'Fills the title and category below. You can edit both afterwards.'
+      })) +
       '<div class="form-grid">' +
       UI.field({ name: 'ActivityTitle', label: 'Activity title', value: activity ? activity.ActivityTitle : '', required: true, full: true }) +
       UI.field({ name: 'ActivityClassification', label: 'Classification', type: 'select', value: activity ? activity.ActivityClassification : 'IMPLEMENTATION',
@@ -9363,6 +9400,19 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
     });
 
     ctl.el.querySelector('[data-act=cancel]').addEventListener('click', ctl.close);
+    const presetSelect = ctl.el.querySelector('[name=ActivityPreset]');
+    if (presetSelect) presetSelect.addEventListener('change', function () {
+      const preset = C.ACTIVITY_PRESETS.find(p => p.id === presetSelect.value);
+      if (!preset) return;
+      const form = ctl.el.querySelector('#activity-form');
+      const title = form.querySelector('[name=ActivityTitle]');
+      const category = form.querySelector('[name=ActivityCategory]');
+      // The title is institutional data, so it stays in the canonical English
+      // wording even when the interface is Turkish.
+      if (title) title.value = preset.title;
+      if (category) category.value = preset.category;
+      if (title) { title.focus(); title.setSelectionRange(title.value.length, title.value.length); }
+    });
     const delBtn = ctl.el.querySelector('[data-act=delete]');
     if (delBtn) delBtn.addEventListener('click', async function () {
       const ok = await UI.confirm({

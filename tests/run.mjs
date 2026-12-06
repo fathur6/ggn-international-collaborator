@@ -815,6 +815,21 @@ await testAsync('resetting restores seeded counts (idempotent seed)', async () =
 });
 
 
+test('common activity presets fill a title and a valid category', () => {
+  eq(C.ACTIVITY_PRESETS.length, 4, 'four presets');
+  const titles = C.ACTIVITY_PRESETS.map(p => p.title);
+  eq(new Set(titles).size, 4, 'titles are unique');
+  C.ACTIVITY_PRESETS.forEach(preset => {
+    ok(preset.id && preset.id === preset.id.toUpperCase(), 'preset id is an upper-case key: ' + preset.id);
+    ok(titles.indexOf(preset.title) !== -1, 'title present');
+    ok(C.ACTIVITY_CATEGORIES[preset.category], 'category exists: ' + preset.category);
+  });
+  eq(titles[0], 'Appointment of International Co-Supervisor for Postgraduates');
+  eq(C.ACTIVITY_PRESETS[1].category, 'EXAMINATION');
+  eq(C.ACTIVITY_PRESETS[2].category, 'CULTURE');
+  eq(C.ACTIVITY_PRESETS[3].category, 'MOBILITY');
+});
+
 test('partners are grouped into three categories', () => {
   eq(C.AGENCY_CATEGORIES.join(','), 'UNIVERSITY,NGO,OTHER');
   eq(C.agencyType('UNIVERSITY'), 'UNIVERSITY');

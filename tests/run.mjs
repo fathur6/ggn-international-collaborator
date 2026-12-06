@@ -862,6 +862,17 @@ test('the partners page offers three category buttons and filters by them', () =
   ok(ngo.indexOf('aria-pressed="true"') !== -1, 'the active category is pressed');
 });
 
+test('the Gantt today line aligns with the date axis after the label column', () => {
+  const start = U.parseDate('2026-10-01');
+  const end = U.parseDate('2027-04-01');
+  const today = U.parseDate('2026-12-06');
+  today.setHours(18);
+  const options = { start, end, today, pxPerDay: 5, labelWidth: 300 };
+  const html = SCCC.Kit.ganttMarkup([], options);
+  ok(html.includes('class="gantt__today" style="left:630px"'));
+  ok(!SCCC.Kit.ganttMarkup([], { ...options, today: end }).includes('gantt__today'));
+});
+
 test('faculty cards separate proposals and drill into only the selected faculty activities', () => {
   const faculties = [
     { FacultyID: 'F1', FacultyCode: 'FIRST', FacultyName: 'First Research Institute' },

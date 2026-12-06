@@ -65,7 +65,7 @@
     const zoom = state.timelineZoom || 'monthly';
     const filtered = Kit.applyFilters(state);
     const win = Kit.timelineWindow(ctx);
-    const now = new Date();
+    const now = win.today;
 
     if (zoom === 'monthly') win.start = new Date(now.getFullYear(), now.getMonth() - 2, 1);
     if (zoom === 'quarterly') win.start = new Date(now.getFullYear(), now.getMonth() - 5, 1);
@@ -110,7 +110,7 @@
         '<span class="toolbar__spacer"></span>' +
         '<span class="tiny faint">Today ' + U.fmtDate(now) + '</span>' +
       '</div>' +
-      (items.length ? Kit.ganttMarkup(items, { start: win.start, end: win.end, pxPerDay: px, ctx: ctx, labelWidth: 300 })
+      (items.length ? Kit.ganttMarkup(items, { start: win.start, end: win.end, today: now, pxPerDay: px, ctx: ctx, labelWidth: 300 })
         : '<div class="card">' + UI.empty({ icon: 'gantt', title: 'Nothing scheduled in this window', text: 'Records without planned dates are listed with "Not yet scheduled" in the register.' }) + '</div>') +
     '</div>';
   };

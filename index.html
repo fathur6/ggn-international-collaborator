@@ -7328,9 +7328,9 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
       '</div>';
     }).join('');
 
-    const todayPx = offsetPx(new Date(), start, span, trackWidth);
-    const todayLine = todayPx >= 0 && todayPx <= trackWidth
-      ? '<div class="gantt__today" style="left:' + todayPx + 'px"></div>'
+    const today = U.startOfDay(options.today || new Date());
+    const todayLine = today >= start && today < end
+      ? '<div class="gantt__today" style="left:' + (labelWidth + offsetPx(today, start, span, trackWidth)) + 'px"></div>'
       : '';
 
     return '<div class="gantt"><div class="gantt__scroller"><div class="gantt__inner" data-label-width="' + labelWidth + '">' +
@@ -8460,7 +8460,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
     const zoom = state.timelineZoom || 'monthly';
     const filtered = Kit.applyFilters(state);
     const win = Kit.timelineWindow(ctx);
-    const now = new Date();
+    const now = win.today;
 
     if (zoom === 'monthly') win.start = new Date(now.getFullYear(), now.getMonth() - 2, 1);
     if (zoom === 'quarterly') win.start = new Date(now.getFullYear(), now.getMonth() - 5, 1);
@@ -8505,7 +8505,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
         '<span class="toolbar__spacer"></span>' +
         '<span class="tiny faint">Today ' + U.fmtDate(now) + '</span>' +
       '</div>' +
-      (items.length ? Kit.ganttMarkup(items, { start: win.start, end: win.end, pxPerDay: px, ctx: ctx, labelWidth: 300 })
+      (items.length ? Kit.ganttMarkup(items, { start: win.start, end: win.end, today: now, pxPerDay: px, ctx: ctx, labelWidth: 300 })
         : '<div class="card">' + UI.empty({ icon: 'gantt', title: 'Nothing scheduled in this window', text: 'Records without planned dates are listed with "Not yet scheduled" in the register.' }) + '</div>') +
     '</div>';
   };

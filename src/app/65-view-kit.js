@@ -274,9 +274,9 @@
       '</div>';
     }).join('');
 
-    const todayPx = offsetPx(new Date(), start, span, trackWidth);
-    const todayLine = todayPx >= 0 && todayPx <= trackWidth
-      ? '<div class="gantt__today" style="left:' + todayPx + 'px"></div>'
+    const today = U.startOfDay(options.today || new Date());
+    const todayLine = today >= start && today < end
+      ? '<div class="gantt__today" style="left:' + (labelWidth + offsetPx(today, start, span, trackWidth)) + 'px"></div>'
       : '';
 
     return '<div class="gantt"><div class="gantt__scroller"><div class="gantt__inner" data-label-width="' + labelWidth + '">' +

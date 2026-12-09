@@ -302,6 +302,12 @@
       return res;
     },
 
+    async reclassifyAgencies() {
+      const res = await adapter.reclassifyAgencies(this.state.session);
+      await this.load({ silent: true });
+      return res;
+    },
+
     async setDemoOverlay(enabled) {
       if (this.state.source !== 'demo') return null;
       const res = await adapter.setDemoOverlay(enabled);

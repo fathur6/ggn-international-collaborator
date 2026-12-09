@@ -104,6 +104,18 @@ function ensureBootstrapAdmin_(email) {
  * Folds the older agency types into University / NGO / Other Agency and returns
  * what changed; running it again reports zero updates.
  */
+/** Web-app action behind Settings → Maintenance. Super administrators only. */
+function apiReclassifyAgencies() {
+  try {
+    var session = requireCapability_('settings.manage');
+    var result = withLock_(function () { return migrateAgencyTypes_(); });
+    audit_(session, 'AGENCY_RECLASSIFY', 'AGENCY', 'ALL', null, { updated: result.updated });
+    return ok_({ updated: result.updated, changes: result.changes });
+  } catch (err) {
+    return fail_(err);
+  }
+}
+
 function reclassifyAgencies() {
   return withLock_(function () {
     return migrateAgencyTypes_();

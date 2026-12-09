@@ -407,6 +407,13 @@
         '</div>' +
 
         '<div class="stack">' +
+          (canManage && !isDemo ? '<div class="card"><div class="card__head"><div><div class="card__title">Maintenance</div>' +
+            '<div class="card__sub">One-off clean-up for data that predates the current categories.</div></div></div>' +
+            '<div class="card__body" style="display:grid;gap:10px">' +
+              '<p class="tiny muted" style="line-height:1.5">Folds older agency types (government, industry, foundation, association, institute) into University, NGO and Other Agency. Safe to run more than once; a second run reports zero changes.</p>' +
+              '<button class="btn" data-act="reclassify-agencies" type="button">' + C.icon('refresh', 15) + ' ' + U.escapeHtml(T.t('Reclassify agency categories')) + '</button>' +
+              '<span class="tiny faint" id="reclassify-result"></span>' +
+            '</div></div>' : '') +
           '<div class="card"><div class="card__head"><div class="card__title">Data source</div></div><div class="card__body" style="display:grid;gap:10px">' +
             '<div class="row"><span class="badge" style="background:var(--brand-tint);color:var(--brand-ink)">' + (isDemo ? 'Local demonstration' : 'Google Sheets (live)') + '</span>' +
             '<span class="tiny faint">' + (isDemo ? 'localStorage' : 'SpreadsheetApp') + '</span></div>' +

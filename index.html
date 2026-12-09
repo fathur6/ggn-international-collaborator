@@ -3605,6 +3605,13 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
       'Add partner': 'Ortak ekle',
       'Common activity': 'Yaygın faaliyet',
       'Start collaboration': 'İş birliği başlat',
+      'Reclassify agency categories': 'Kurum kategorilerini yeniden sınıflandır',
+      'Reclassify': 'Yeniden sınıflandır',
+      'Older agency types are rewritten as University, NGO or Other Agency. Nothing is deleted; running it again changes nothing.':
+        'Eski kurum türleri Üniversite, STK veya Diğer Kurum olarak yeniden yazılır. Hiçbir şey silinmez; tekrar çalıştırmak bir şey değiştirmez.',
+      'Agency categories updated': 'Kurum kategorileri güncellendi',
+      'Reclassification failed': 'Yeniden sınıflandırma başarısız',
+      '{count} record(s) changed.': '{count} kayıt değiştirildi.',
       'PPS confirms signing and approval.': 'İmza ve onayı PPS doğrular.',
       'Recorded by PPS once signed.': 'İmzalandıktan sonra PPS tarafından kaydedilir.',
       'PPS decides when a record becomes shareable.': 'Bir kaydın paylaşılabilir olacağına PPS karar verir.',
@@ -5945,6 +5952,10 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
   };
 
   /* ------------------------------------------------------------ settings */
+  Demo.reclassifyAgencies = function () {
+    return Promise.resolve({ updated: 0, changes: [] });
+  };
+
   Demo.saveSettings = function (session, patch) {
     requireSession(session, 'settings.manage');
     const state = ensure();
@@ -6073,6 +6084,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
   Gas.deleteUser = function (session, id) { return call('apiDeleteUser', id); };
   Gas.saveFaculty = function (session, record) { return call('apiSaveFaculty', record); };
   Gas.saveSettings = function (session, patch) { return call('apiSaveSettings', patch); };
+  Gas.reclassifyAgencies = function () { return call('apiReclassifyAgencies'); };
 
   /* ------------------------------------------------------- partner sign-in */
   Gas.hasToken = function () { return !!readToken(); };
@@ -6703,6 +6715,12 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
 
     async saveSettings(patch) {
       const res = await adapter.saveSettings(this.state.session, patch);
+      await this.load({ silent: true });
+      return res;
+    },
+
+    async reclassifyAgencies() {
+      const res = await adapter.reclassifyAgencies(this.state.session);
       await this.load({ silent: true });
       return res;
     },
@@ -8811,6 +8829,13 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
         '</div>' +
 
         '<div class="stack">' +
+          (canManage && !isDemo ? '<div class="card"><div class="card__head"><div><div class="card__title">Maintenance</div>' +
+            '<div class="card__sub">One-off clean-up for data that predates the current categories.</div></div></div>' +
+            '<div class="card__body" style="display:grid;gap:10px">' +
+              '<p class="tiny muted" style="line-height:1.5">Folds older agency types (government, industry, foundation, association, institute) into University, NGO and Other Agency. Safe to run more than once; a second run reports zero changes.</p>' +
+              '<button class="btn" data-act="reclassify-agencies" type="button">' + C.icon('refresh', 15) + ' ' + U.escapeHtml(T.t('Reclassify agency categories')) + '</button>' +
+              '<span class="tiny faint" id="reclassify-result"></span>' +
+            '</div></div>' : '') +
           '<div class="card"><div class="card__head"><div class="card__title">Data source</div></div><div class="card__body" style="display:grid;gap:10px">' +
             '<div class="row"><span class="badge" style="background:var(--brand-tint);color:var(--brand-ink)">' + (isDemo ? 'Local demonstration' : 'Google Sheets (live)') + '</span>' +
             '<span class="tiny faint">' + (isDemo ? 'localStorage' : 'SpreadsheetApp') + '</span></div>' +
@@ -10661,6 +10686,23 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
     'edit-collab': el => Forms.collaboration(el.getAttribute('data-id')),
     'new-collab': () => Forms.collaboration(null),
     'new-collab-for': el => Forms.collaboration(null, { agencyID: el.getAttribute('data-id') }),
+    'reclassify-agencies': async () => {
+      const ok = await UI.confirm({
+        title: T.t('Reclassify agency categories'),
+        message: T.t('Older agency types are rewritten as University, NGO or Other Agency. Nothing is deleted; running it again changes nothing.'),
+        confirmLabel: T.t('Reclassify')
+      });
+      if (!ok) return;
+      try {
+        const res = await Store.reclassifyAgencies();
+        const count = res && typeof res.updated === 'number' ? res.updated : 0;
+        UI.toast(T.t('Agency categories updated'), T.t('{count} record(s) changed.', { count: count }));
+        const slot = document.getElementById('reclassify-result');
+        if (slot) slot.textContent = T.t('{count} record(s) changed.', { count: count });
+      } catch (err) {
+        UI.toast(T.t('Reclassification failed'), err && err.message ? err.message : '', 'error');
+      }
+    },
     'edit-agency': el => Forms.agency(el.getAttribute('data-id')),
     'new-agency': () => Forms.agency(null),
     'edit-activity': el => Forms.activity(null, el.getAttribute('data-id')),

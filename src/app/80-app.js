@@ -580,6 +580,23 @@
     'edit-collab': el => Forms.collaboration(el.getAttribute('data-id')),
     'new-collab': () => Forms.collaboration(null),
     'new-collab-for': el => Forms.collaboration(null, { agencyID: el.getAttribute('data-id') }),
+    'reclassify-agencies': async () => {
+      const ok = await UI.confirm({
+        title: T.t('Reclassify agency categories'),
+        message: T.t('Older agency types are rewritten as University, NGO or Other Agency. Nothing is deleted; running it again changes nothing.'),
+        confirmLabel: T.t('Reclassify')
+      });
+      if (!ok) return;
+      try {
+        const res = await Store.reclassifyAgencies();
+        const count = res && typeof res.updated === 'number' ? res.updated : 0;
+        UI.toast(T.t('Agency categories updated'), T.t('{count} record(s) changed.', { count: count }));
+        const slot = document.getElementById('reclassify-result');
+        if (slot) slot.textContent = T.t('{count} record(s) changed.', { count: count });
+      } catch (err) {
+        UI.toast(T.t('Reclassification failed'), err && err.message ? err.message : '', 'error');
+      }
+    },
     'edit-agency': el => Forms.agency(el.getAttribute('data-id')),
     'new-agency': () => Forms.agency(null),
     'edit-activity': el => Forms.activity(null, el.getAttribute('data-id')),

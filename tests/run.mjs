@@ -900,6 +900,26 @@ test('the partners page offers faculty administrators a start-collaboration acti
   eq(viewerHtml.indexOf('data-act="new-collab-for"'), -1, 'partner accounts cannot start a collaboration');
 });
 
+test('agency reclassification is an audited administrator action', () => {
+  const gas = makeSandbox();
+  ['Validation', 'Audit', 'Setup'].forEach(name => load(gas, 'apps-script/' + name + '.gs'));
+
+  gas.requireCapability_ = () => { const e = new Error('Your role does not permit this action.'); e.code = 'FORBIDDEN'; throw e; };
+  const denied = gas.apiReclassifyAgencies();
+  eq(denied.ok, false, 'a faculty role is refused');
+
+  const audited = [];
+  gas.requireCapability_ = () => ({ userID: 'admin@example.org' });
+  gas.withLock_ = fn => fn();
+  gas.migrateAgencyTypes_ = () => ({ updated: 2, changes: ['A: FOUNDATION → NGO'] });
+  gas.audit_ = (session, action, entityType) => audited.push(action + ':' + entityType);
+  const done = gas.apiReclassifyAgencies();
+  eq(done.ok, true);
+  eq(done.updated, 2);
+  eq(done.changes.length, 1);
+  eq(audited.join(','), 'AGENCY_RECLASSIFY:AGENCY', 'the change is written to the audit log');
+});
+
 test('partners are grouped into three categories', () => {
   eq(C.AGENCY_CATEGORIES.join(','), 'UNIVERSITY,NGO,OTHER');
   eq(C.agencyType('UNIVERSITY'), 'UNIVERSITY');

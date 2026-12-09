@@ -90,6 +90,7 @@
   Gas.deleteUser = function (session, id) { return call('apiDeleteUser', id); };
   Gas.saveFaculty = function (session, record) { return call('apiSaveFaculty', record); };
   Gas.saveSettings = function (session, patch) { return call('apiSaveSettings', patch); };
+  Gas.reclassifyAgencies = function () { return call('apiReclassifyAgencies'); };
 
   /* ------------------------------------------------------- partner sign-in */
   Gas.hasToken = function () { return !!readToken(); };

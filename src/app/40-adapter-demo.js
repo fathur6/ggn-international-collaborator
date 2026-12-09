@@ -697,6 +697,10 @@
   };
 
   /* ------------------------------------------------------------ settings */
+  Demo.reclassifyAgencies = function () {
+    return Promise.resolve({ updated: 0, changes: [] });
+  };
+
   Demo.saveSettings = function (session, patch) {
     requireSession(session, 'settings.manage');
     const state = ensure();

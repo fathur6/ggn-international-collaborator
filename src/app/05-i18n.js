@@ -202,6 +202,13 @@
       'Add partner': 'Ortak ekle',
       'Common activity': 'Yaygın faaliyet',
       'Start collaboration': 'İş birliği başlat',
+      'Reclassify agency categories': 'Kurum kategorilerini yeniden sınıflandır',
+      'Reclassify': 'Yeniden sınıflandır',
+      'Older agency types are rewritten as University, NGO or Other Agency. Nothing is deleted; running it again changes nothing.':
+        'Eski kurum türleri Üniversite, STK veya Diğer Kurum olarak yeniden yazılır. Hiçbir şey silinmez; tekrar çalıştırmak bir şey değiştirmez.',
+      'Agency categories updated': 'Kurum kategorileri güncellendi',
+      'Reclassification failed': 'Yeniden sınıflandırma başarısız',
+      '{count} record(s) changed.': '{count} kayıt değiştirildi.',
       'PPS confirms signing and approval.': 'İmza ve onayı PPS doğrular.',
       'Recorded by PPS once signed.': 'İmzalandıktan sonra PPS tarafından kaydedilir.',
       'PPS decides when a record becomes shareable.': 'Bir kaydın paylaşılabilir olacağına PPS karar verir.',

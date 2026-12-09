@@ -423,6 +423,7 @@ function apiEndpoints_() {
     apiDeleteUser: typeof apiDeleteUser === 'function' ? apiDeleteUser : null,
     apiSaveFaculty: typeof apiSaveFaculty === 'function' ? apiSaveFaculty : null,
     apiSaveSettings: typeof apiSaveSettings === 'function' ? apiSaveSettings : null,
+    apiReclassifyAgencies: typeof apiReclassifyAgencies === 'function' ? apiReclassifyAgencies : null,
     apiSetExternalAccess: typeof apiSetExternalAccess === 'function' ? apiSetExternalAccess : null,
     apiGetAnalytics: typeof apiGetAnalytics === 'function' ? apiGetAnalytics : null
   };

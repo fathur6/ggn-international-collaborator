@@ -900,6 +900,23 @@ test('the partners page offers faculty administrators a start-collaboration acti
   eq(viewerHtml.indexOf('data-act="new-collab-for"'), -1, 'partner accounts cannot start a collaboration');
 });
 
+test('every server action the client calls is on the dispatcher allowlist', () => {
+  const gas = makeSandbox();
+  load(gas, 'apps-script/Config.gs');
+  fs.readdirSync(path.join(ROOT, 'apps-script'))
+    .filter(f => f.endsWith('.gs') && f !== 'Config.gs')
+    .sort()
+    .forEach(f => load(gas, 'apps-script/' + f));
+  const endpoints = gas.apiEndpoints_();
+  const clientCalls = (read('src/app/41-adapter-gas.js').match(/call\('(api[A-Za-z]+)'/g) || [])
+    .map(line => line.replace(/call\('/, '').replace(/'$/, ''));
+  ok(clientCalls.length > 10, 'the adapter calls several endpoints');
+  clientCalls.forEach(name => {
+    ok(Object.prototype.hasOwnProperty.call(endpoints, name), 'missing from the dispatcher allowlist: ' + name);
+    eq(typeof endpoints[name], 'function', 'endpoint not defined: ' + name);
+  });
+});
+
 test('agency reclassification is an audited administrator action', () => {
   const gas = makeSandbox();
   ['Validation', 'Audit', 'Setup'].forEach(name => load(gas, 'apps-script/' + name + '.gs'));

@@ -830,6 +830,76 @@ test('common activity presets fill a title and a valid category', () => {
   eq(C.ACTIVITY_PRESETS[3].category, 'MOBILITY');
 });
 
+test('every internal role sees the whole partner register, partner accounts only their own', () => {
+  const permBox = makeSandbox();
+  load(permBox, 'apps-script/Config.gs');
+  load(permBox, 'apps-script/Permissions.gs');
+  const seedData = JSON.parse(read('data/seed.json'));
+  const facultyID = seedData.faculties[0].FacultyID;
+  const faculty = permBox.Perm.buildSession({ UserID: 'dean@example.org', Role: 'FACULTY_ADMIN', FacultyID: facultyID, Status: 'ACTIVE' });
+  const scoped = permBox.Perm.projectData(faculty, seedData);
+  eq(scoped.agencies.length, seedData.agencies.length, 'a faculty without records still sees every partner');
+  ok(scoped.collaborations.length < seedData.collaborations.length || seedData.collaborations.length === 0,
+    'collaborations stay faculty-scoped');
+
+  const viewer = permBox.Perm.buildSession({ UserID: 'partner@example.org', Role: 'AGENCY_VIEWER', AgencyID: seedData.agencies[0].AgencyID, Status: 'ACTIVE' });
+  const ownScope = permBox.Perm.projectData(viewer, seedData);
+  eq(ownScope.agencies.length, 1, 'a partner account sees only its own agency');
+
+  const admin = permBox.Perm.buildSession({ UserID: 'admin@example.org', Role: 'SUPER_ADMIN', Status: 'ACTIVE' });
+  eq(permBox.Perm.has(admin, 'collab.create'), true);
+  eq(permBox.Perm.has(faculty, 'collab.create'), true, 'faculty administrators may register a collaboration');
+  eq(permBox.Perm.has(faculty, 'collab.edit'), false, 'but may not edit an existing instrument');
+});
+
+test('a faculty administrator registers a collaboration for their own faculty only', () => {
+  const gas = makeSandbox();
+  ['Config', 'Permissions', 'Validation', 'Audit', 'Collaborations'].forEach(name => load(gas, 'apps-script/' + name + '.gs'));
+  const session = gas.Perm.buildSession({ UserID: 'dean@example.org', Role: 'FACULTY_ADMIN', FacultyID: 'F-FBK', Status: 'ACTIVE' });
+  gas.getSession_ = () => session;
+  gas.requireCapability_ = () => session;
+  gas.permissionContext_ = () => ({});
+  gas.withLock_ = fn => fn();
+  gas.getObjectById_ = key => key === 'agencies' ? { AgencyID: 'A-1' } : null;
+  gas.readObjects_ = key => key === 'faculties' ? [{ FacultyID: 'F-FBK' }, { FacultyID: 'F-FPP' }] : [];
+  const written = [];
+  gas.appendObject_ = (key, obj) => written.push({ key: key, obj: obj });
+  gas.updateObject_ = () => {};
+  gas.audit_ = () => {};
+  gas.bumpRevisionUnlocked_ = () => 2;
+  gas.newId_ = () => 'COL-1';
+  gas.nowIso_ = () => '2026-12-09T00:00:00';
+
+  const created = gas.apiSaveCollaboration({
+    AgencyID: 'A-1', CollaborationTitle: 'Student exchange', AgreementType: 'MOU',
+    AgreementStatus: 'VERIFIED_SIGNED', VerificationStatus: 'VERIFIED', Visibility: 'EXTERNAL',
+    FacultyIDs: ['F-FPP'], SigningDate: '2026-01-01'
+  });
+  eq(created.ok, true, created.error);
+  const record = written.find(w => w.key === 'collaborations').obj;
+  eq(record.AgreementStatus, 'DRAFTING', 'approval stays with PPS');
+  eq(record.VerificationStatus, 'PENDING_VERIFICATION');
+  eq(record.Visibility, 'INTERNAL');
+  eq(record.SigningDate, null, 'signing date is recorded by PPS');
+  const assignment = written.filter(w => w.key === 'collabAssignments').map(w => w.obj.FacultyID);
+  eq(assignment.join(','), 'F-FBK', 'the instrument belongs to the creator faculty');
+
+  const edit = gas.apiSaveCollaboration({ CollaborationID: 'COL-1', AgencyID: 'A-1', CollaborationTitle: 'Edit' });
+  eq(edit.ok, false, 'a faculty administrator cannot edit an existing instrument');
+});
+
+test('the partners page offers faculty administrators a start-collaboration action', () => {
+  load(client, 'src/app/70-views-command.js');
+  const seedData = JSON.parse(read('data/seed.json'));
+  const dean = ClientPerm.buildSession(seedData.users.find(u => u.Role === 'FACULTY_ADMIN'));
+  const base = { data: seedData, session: dean, source: 'demo', view: 'table' };
+  const html = SCCC.Views.agencies(Object.assign({}, base, { filters: { search: '', agencyType: 'ALL' } }));
+  ok(html.indexOf('data-act="new-collab-for"') !== -1, 'start collaboration button present');
+  const viewer = ClientPerm.buildSession(seedData.users.find(u => u.Role === 'AGENCY_VIEWER'));
+  const viewerHtml = SCCC.Views.agencies(Object.assign({}, base, { session: viewer, filters: { search: '', agencyType: 'ALL' } }));
+  eq(viewerHtml.indexOf('data-act="new-collab-for"'), -1, 'partner accounts cannot start a collaboration');
+});
+
 test('partners are grouped into three categories', () => {
   eq(C.AGENCY_CATEGORIES.join(','), 'UNIVERSITY,NGO,OTHER');
   eq(C.agencyType('UNIVERSITY'), 'UNIVERSITY');

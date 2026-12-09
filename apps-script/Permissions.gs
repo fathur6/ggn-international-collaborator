@@ -203,12 +203,12 @@ var Perm = (function () {
 
     var collabs = (data.collaborations || []).filter(function (c) { return collabIDs.has(c.CollaborationID); });
     var activities = (data.activities || []).filter(function (a) { return activityIDs.has(a.ActivityID); });
-    var agencyIDs = {};
-    collabs.forEach(function (c) { agencyIDs[c.AgencyID] = true; });
-
+    // Partners are the shared opportunity register: every internal user sees all
+    // of them, including faculties with no collaboration of their own yet. Only a
+    // partner account stays limited to its own agency.
     var agencies = session.role === 'AGENCY_VIEWER'
       ? (data.agencies || []).filter(function (a) { return a.AgencyID === session.agencyID; })
-      : (data.agencies || []).filter(function (a) { return agencyIDs[a.AgencyID] || session.role === 'SUPER_ADMIN'; });
+      : (data.agencies || []);
 
     var reports = (data.reports || []).filter(function (r) { return activityIDs.has(r.ActivityID); });
     var documents = (data.documents || []).filter(function (d) {

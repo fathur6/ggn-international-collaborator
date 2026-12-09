@@ -118,13 +118,14 @@
     const activityIDs = P.visibleActivityIDs(session, ctx, collabIDs);
     const collabs = state.collaborations.filter(c => collabIDs.has(c.CollaborationID));
     const activities = state.activities.filter(a => activityIDs.has(a.ActivityID));
-    const agencyIDs = new Set(collabs.map(c => c.AgencyID));
     const collabAssignmentRows = state.collabAssignments.filter(a => collabIDs.has(a.CollaborationID));
     const activityAssignmentRows = state.activityAssignments.filter(a => activityIDs.has(a.ActivityID));
 
+    // Same rule as the server: every internal role sees the whole partner
+    // register so a faculty without records can still start a collaboration.
     const agencies = session.role === 'AGENCY_VIEWER'
       ? state.agencies.filter(a => a.AgencyID === session.agencyID)
-      : state.agencies.filter(a => agencyIDs.has(a.AgencyID) || session.role === 'SUPER_ADMIN');
+      : state.agencies;
 
     let reports = state.reports.filter(r => activityIDs.has(r.ActivityID));
     let documents = state.documents.filter(d => (d.EntityType === 'COLLABORATION' && collabIDs.has(d.EntityID)) || (d.EntityType === 'ACTIVITY' && activityIDs.has(d.EntityID)));

@@ -102,31 +102,41 @@
   };
 
   /* --------------------------------------------------------- collaboration */
-  Forms.collaboration = function (collabID) {
+  Forms.collaboration = function (collabID, options) {
     const state = store().state;
     const ctx = D.contextData(state.session, state.data);
     const collab = collabID ? (ctx.collaborations || []).find(c => c.CollaborationID === collabID) : null;
+    const presetAgency = options && options.agencyID ? options.agencyID : '';
     const currentFaculties = collab ? D.collabAssignments(collab.CollaborationID, ctx).map(a => a.FacultyID) : [];
+    // A faculty administrator registers an instrument for their own faculty; PPS
+    // keeps approval, verification and sharing.
+    const selfService = state.session.role === 'FACULTY_ADMIN' && !collab;
+    const ownFaculty = selfService ? state.session.facultyID : null;
+    const allowedFaculties = selfService ? (ctx.faculties || []).filter(f => f.FacultyID === ownFaculty) : (ctx.faculties || []);
 
-    const facultyChecks = (ctx.faculties || []).map(f =>
+    const facultyChecks = allowedFaculties.map(f =>
       '<label class="check" style="padding:3px 0"><input type="checkbox" name="FacultyIDs" value="' + U.attr(f.FacultyID) + '"' +
-      (currentFaculties.indexOf(f.FacultyID) !== -1 ? ' checked' : '') + '> ' + U.escapeHtml((f.FacultyCode || '') + ' — ' + f.FacultyName) + '</label>').join('');
+      (selfService || currentFaculties.indexOf(f.FacultyID) !== -1 ? ' checked' : '') +
+      (selfService ? ' disabled' : '') + '> ' + U.escapeHtml((f.FacultyCode || '') + ' — ' + f.FacultyName) + '</label>').join('');
 
     const body = '<form id="collab-form" autocomplete="off"><div class="form-grid">' +
       UI.field({ name: 'CollaborationTitle', label: 'Collaboration title', value: collab ? collab.CollaborationTitle : '', required: true, full: true }) +
-      UI.field({ name: 'AgencyID', label: 'Agency', type: 'select', required: true, value: collab ? collab.AgencyID : '',
+      UI.field({ name: 'AgencyID', label: 'Agency', type: 'select', required: true, value: collab ? collab.AgencyID : presetAgency,
         options: [{ value: '', label: 'Select an agency…' }].concat(U.sortBy(ctx.agencies || [], a => a.AgencyName, 'asc').map(a => ({ value: a.AgencyID, label: a.AgencyName + (a.Country ? ' · ' + a.Country : '') }))) }) +
       UI.field({ name: 'AgreementType', label: 'Agreement type', type: 'select', value: collab ? collab.AgreementType : 'MOU', options: opts(C.AGREEMENT_TYPES) }) +
-      UI.field({ name: 'AgreementStatus', label: 'Agreement status', type: 'select', value: collab ? collab.AgreementStatus : 'DRAFTING', options: opts(C.AGREEMENT_STATUS) }) +
-      UI.field({ name: 'VerificationStatus', label: 'Verification status', type: 'select', value: collab ? collab.VerificationStatus : 'PENDING_VERIFICATION', options: opts(C.VERIFICATION) }) +
+      UI.field({ name: 'AgreementStatus', label: 'Agreement status', type: 'select', value: collab ? collab.AgreementStatus : 'DRAFTING',
+        options: opts(C.AGREEMENT_STATUS).filter(o => !selfService || ['DRAFTING', 'EXPLORATORY', 'PENDING_SIGNATURE'].indexOf(o.value) !== -1),
+        disabled: selfService, hint: selfService ? 'PPS confirms signing and approval.' : '' }) +
+      UI.field({ name: 'VerificationStatus', label: 'Verification status', type: 'select', value: collab ? collab.VerificationStatus : 'PENDING_VERIFICATION', options: opts(C.VERIFICATION), disabled: selfService }) +
       UI.field({ name: 'ReferenceNumber', label: 'Reference number', value: collab ? collab.ReferenceNumber : '', placeholder: 'Leave blank if not issued', hint: 'Never invent a reference number.' }) +
       UI.field({ name: 'EngagementDate', label: 'Engagement date', type: 'date', value: collab ? collab.EngagementDate : '' }) +
-      UI.field({ name: 'SigningDate', label: 'Signing date', type: 'date', value: collab ? collab.SigningDate : '' }) +
-      UI.field({ name: 'EffectiveDate', label: 'Effective date', type: 'date', value: collab ? collab.EffectiveDate : '' }) +
+      UI.field({ name: 'SigningDate', label: 'Signing date', type: 'date', value: collab ? collab.SigningDate : '', disabled: selfService, hint: selfService ? 'Recorded by PPS once signed.' : '' }) +
+      UI.field({ name: 'EffectiveDate', label: 'Effective date', type: 'date', value: collab ? collab.EffectiveDate : '', disabled: selfService }) +
       UI.field({ name: 'ExpiryDate', label: 'Expiry date', type: 'date', value: collab ? collab.ExpiryDate : '' }) +
       UI.field({ name: 'Visibility', label: 'Visibility', type: 'select', value: collab ? collab.Visibility : 'INTERNAL',
         options: [{ value: 'INTERNAL', label: 'Internal only' }, { value: 'EXTERNAL', label: 'Shareable with partner agency' }],
-        hint: 'Agency viewers only ever receive records marked shareable.' }) +
+        disabled: selfService,
+        hint: selfService ? 'PPS decides when a record becomes shareable.' : 'Agency viewers only ever receive records marked shareable.' }) +
       UI.field({ name: 'SourceReference', label: 'Source reference', value: collab ? collab.SourceReference : '', placeholder: 'Report, minute or instrument reference' }) +
       UI.field({ name: 'Objectives', label: 'Objectives and scope', type: 'textarea', value: collab ? collab.Objectives : '', full: true, rows: 4,
         hint: 'Potential areas described here are not implementation activities.' }) +

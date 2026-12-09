@@ -39,9 +39,23 @@ function syncCollaborationFaculties_(session, collabID, facultyIDs) {
 
 function apiSaveCollaboration(input) {
   try {
-    var session = requireCapability_('collab.edit');
-    if (session.role !== 'SUPER_ADMIN') throw new Error('Only super administrators may edit collaboration instruments.');
     var payload = input || {};
+    var isCreate = !payload.CollaborationID;
+    var session = requireCapability_(isCreate ? 'collab.create' : 'collab.edit');
+
+    // Faculty administrators may open a new instrument for their own faculty so a
+    // partner they can now see becomes a real collaboration. Approval, edits and
+    // sharing stay with PPS.
+    var selfService = session.role === 'FACULTY_ADMIN';
+    if (session.role !== 'SUPER_ADMIN' && !selfService) {
+      throw new Error('Only super administrators may edit collaboration instruments.');
+    }
+    if (selfService && !isCreate) {
+      throw new Error('Only super administrators may edit collaboration instruments.');
+    }
+    if (selfService && !session.facultyID) {
+      throw new Error('Your account is not attached to a faculty, so it cannot register a collaboration.');
+    }
 
     return withLock_(function () {
       var existing = payload.CollaborationID ? getObjectById_('collaborations', payload.CollaborationID) : null;
@@ -55,7 +69,17 @@ function apiSaveCollaboration(input) {
       if (signing && expiry && expiry < signing) throw new Error('Expiry date cannot precede the signing date.');
 
       var facultyIDs = null;
-      if (Object.prototype.hasOwnProperty.call(payload, 'FacultyIDs')) {
+      if (selfService) {
+        // The instrument belongs to the creator's faculty; PPS adds others later.
+        facultyIDs = [session.facultyID];
+        if (['DRAFTING', 'EXPLORATORY', 'PENDING_SIGNATURE'].indexOf(payload.AgreementStatus) === -1) payload.AgreementStatus = 'DRAFTING';
+        payload.VerificationStatus = 'PENDING_VERIFICATION';
+        payload.Visibility = 'INTERNAL';
+        // Signing and effective dates are recorded by PPS with the instrument.
+        signing = null;
+        payload.SigningDate = '';
+        payload.EffectiveDate = '';
+      } else if (Object.prototype.hasOwnProperty.call(payload, 'FacultyIDs')) {
         facultyIDs = payload.FacultyIDs === null ? [] : payload.FacultyIDs;
         if (!Array.isArray(facultyIDs)) throw new Error('Faculty assignments must be a list.');
         var faculties = readObjects_('faculties');

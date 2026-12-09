@@ -21,7 +21,7 @@
       'analytics.view', 'export.data', 'document.manage'
     ],
     FACULTY_ADMIN: [
-      'collab.view', 'activity.view', 'activity.create', 'activity.edit', 'activity.delete',
+      'collab.view', 'collab.create', 'activity.view', 'activity.create', 'activity.edit', 'activity.delete',
       'milestone.manage', 'report.submit', 'agency.view',
       'analytics.view', 'export.data', 'document.manage'
     ],

@@ -201,6 +201,10 @@
       'Partner categories': 'Ortak Kategorileri',
       'Add partner': 'Ortak ekle',
       'Common activity': 'Yaygın faaliyet',
+      'Start collaboration': 'İş birliği başlat',
+      'PPS confirms signing and approval.': 'İmza ve onayı PPS doğrular.',
+      'Recorded by PPS once signed.': 'İmzalandıktan sonra PPS tarafından kaydedilir.',
+      'PPS decides when a record becomes shareable.': 'Bir kaydın paylaşılabilir olacağına PPS karar verir.',
       'Choose a common activity (optional)…': 'Yaygın bir faaliyet seçin (isteğe bağlı)…',
       'Fills the title and category below. You can edit both afterwards.':
         'Aşağıdaki başlığı ve kategoriyi doldurur. İkisini de sonra düzenleyebilirsiniz.',

@@ -579,6 +579,7 @@
     },
     'edit-collab': el => Forms.collaboration(el.getAttribute('data-id')),
     'new-collab': () => Forms.collaboration(null),
+    'new-collab-for': el => Forms.collaboration(null, { agencyID: el.getAttribute('data-id') }),
     'edit-agency': el => Forms.agency(el.getAttribute('data-id')),
     'new-agency': () => Forms.agency(null),
     'edit-activity': el => Forms.activity(null, el.getAttribute('data-id')),

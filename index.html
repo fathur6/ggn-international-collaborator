@@ -3604,6 +3604,10 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
       'Partner categories': 'Ortak Kategorileri',
       'Add partner': 'Ortak ekle',
       'Common activity': 'Yaygın faaliyet',
+      'Start collaboration': 'İş birliği başlat',
+      'PPS confirms signing and approval.': 'İmza ve onayı PPS doğrular.',
+      'Recorded by PPS once signed.': 'İmzalandıktan sonra PPS tarafından kaydedilir.',
+      'PPS decides when a record becomes shareable.': 'Bir kaydın paylaşılabilir olacağına PPS karar verir.',
       'Choose a common activity (optional)…': 'Yaygın bir faaliyet seçin (isteğe bağlı)…',
       'Fills the title and category below. You can edit both afterwards.':
         'Aşağıdaki başlığı ve kategoriyi doldurur. İkisini de sonra düzenleyebilirsiniz.',
@@ -4297,7 +4301,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
       'analytics.view', 'export.data', 'document.manage'
     ],
     FACULTY_ADMIN: [
-      'collab.view', 'activity.view', 'activity.create', 'activity.edit', 'activity.delete',
+      'collab.view', 'collab.create', 'activity.view', 'activity.create', 'activity.edit', 'activity.delete',
       'milestone.manage', 'report.submit', 'agency.view',
       'analytics.view', 'export.data', 'document.manage'
     ],
@@ -5362,13 +5366,14 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
     const activityIDs = P.visibleActivityIDs(session, ctx, collabIDs);
     const collabs = state.collaborations.filter(c => collabIDs.has(c.CollaborationID));
     const activities = state.activities.filter(a => activityIDs.has(a.ActivityID));
-    const agencyIDs = new Set(collabs.map(c => c.AgencyID));
     const collabAssignmentRows = state.collabAssignments.filter(a => collabIDs.has(a.CollaborationID));
     const activityAssignmentRows = state.activityAssignments.filter(a => activityIDs.has(a.ActivityID));
 
+    // Same rule as the server: every internal role sees the whole partner
+    // register so a faculty without records can still start a collaboration.
     const agencies = session.role === 'AGENCY_VIEWER'
       ? state.agencies.filter(a => a.AgencyID === session.agencyID)
-      : state.agencies.filter(a => agencyIDs.has(a.AgencyID) || session.role === 'SUPER_ADMIN');
+      : state.agencies;
 
     let reports = state.reports.filter(r => activityIDs.has(r.ActivityID));
     let documents = state.documents.filter(d => (d.EntityType === 'COLLABORATION' && collabIDs.has(d.EntityID)) || (d.EntityType === 'ACTIVITY' && activityIDs.has(d.EntityID)));
@@ -8260,6 +8265,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
   Views.agencies = function (state) {
     const ctx = D.contextData(state.session, state.data);
     const canManage = P.has(state.session, 'agency.manage');
+    const canStart = P.has(state.session, 'collab.create');
     const q = (state.filters.search || '').toLowerCase();
     const drill = state.filters.kpi && state.filters.kpi.kind === 'agency' ? state.filters.kpi : null;
     const selected = C.AGENCY_CATEGORIES.indexOf(state.filters.agencyType) !== -1 ? state.filters.agencyType : 'ALL';
@@ -8307,6 +8313,9 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
           U.attr(agency.ContactPerson + (agency.ContactEmail ? ' · ' + agency.ContactEmail : '')) + '">Contact: ' + U.escapeHtml(agency.ContactPerson) + '</div>' : '') +
         '<div class="row" style="gap:4px;border-top:1px solid var(--border);padding-top:9px">' +
           '<button class="link-btn" data-act="filter-agency" data-id="' + U.attr(agency.AgencyID) + '" type="button">View records</button>' +
+          (canStart && (agency.Status || 'ACTIVE') !== 'ARCHIVED'
+            ? '<button class="link-btn" data-act="new-collab-for" data-id="' + U.attr(agency.AgencyID) + '" type="button">' + U.escapeHtml(T.t('Start collaboration')) + '</button>'
+            : '') +
           '<span class="spacer"></span>' +
           (canManage ? '<button class="link-btn link-btn--muted" data-act="edit-agency" data-id="' + U.attr(agency.AgencyID) + '" type="button">' + U.escapeHtml(T.t('Edit')) + '</button>' : '') +
           (canManage ? '<button class="link-btn link-btn--muted" data-act="archive-agency" data-id="' + U.attr(agency.AgencyID) + '" type="button">' + (agency.Status === 'ARCHIVED' ? 'Restore' : 'Archive') + '</button>' : '') +
@@ -9315,31 +9324,41 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
   };
 
   /* --------------------------------------------------------- collaboration */
-  Forms.collaboration = function (collabID) {
+  Forms.collaboration = function (collabID, options) {
     const state = store().state;
     const ctx = D.contextData(state.session, state.data);
     const collab = collabID ? (ctx.collaborations || []).find(c => c.CollaborationID === collabID) : null;
+    const presetAgency = options && options.agencyID ? options.agencyID : '';
     const currentFaculties = collab ? D.collabAssignments(collab.CollaborationID, ctx).map(a => a.FacultyID) : [];
+    // A faculty administrator registers an instrument for their own faculty; PPS
+    // keeps approval, verification and sharing.
+    const selfService = state.session.role === 'FACULTY_ADMIN' && !collab;
+    const ownFaculty = selfService ? state.session.facultyID : null;
+    const allowedFaculties = selfService ? (ctx.faculties || []).filter(f => f.FacultyID === ownFaculty) : (ctx.faculties || []);
 
-    const facultyChecks = (ctx.faculties || []).map(f =>
+    const facultyChecks = allowedFaculties.map(f =>
       '<label class="check" style="padding:3px 0"><input type="checkbox" name="FacultyIDs" value="' + U.attr(f.FacultyID) + '"' +
-      (currentFaculties.indexOf(f.FacultyID) !== -1 ? ' checked' : '') + '> ' + U.escapeHtml((f.FacultyCode || '') + ' — ' + f.FacultyName) + '</label>').join('');
+      (selfService || currentFaculties.indexOf(f.FacultyID) !== -1 ? ' checked' : '') +
+      (selfService ? ' disabled' : '') + '> ' + U.escapeHtml((f.FacultyCode || '') + ' — ' + f.FacultyName) + '</label>').join('');
 
     const body = '<form id="collab-form" autocomplete="off"><div class="form-grid">' +
       UI.field({ name: 'CollaborationTitle', label: 'Collaboration title', value: collab ? collab.CollaborationTitle : '', required: true, full: true }) +
-      UI.field({ name: 'AgencyID', label: 'Agency', type: 'select', required: true, value: collab ? collab.AgencyID : '',
+      UI.field({ name: 'AgencyID', label: 'Agency', type: 'select', required: true, value: collab ? collab.AgencyID : presetAgency,
         options: [{ value: '', label: 'Select an agency…' }].concat(U.sortBy(ctx.agencies || [], a => a.AgencyName, 'asc').map(a => ({ value: a.AgencyID, label: a.AgencyName + (a.Country ? ' · ' + a.Country : '') }))) }) +
       UI.field({ name: 'AgreementType', label: 'Agreement type', type: 'select', value: collab ? collab.AgreementType : 'MOU', options: opts(C.AGREEMENT_TYPES) }) +
-      UI.field({ name: 'AgreementStatus', label: 'Agreement status', type: 'select', value: collab ? collab.AgreementStatus : 'DRAFTING', options: opts(C.AGREEMENT_STATUS) }) +
-      UI.field({ name: 'VerificationStatus', label: 'Verification status', type: 'select', value: collab ? collab.VerificationStatus : 'PENDING_VERIFICATION', options: opts(C.VERIFICATION) }) +
+      UI.field({ name: 'AgreementStatus', label: 'Agreement status', type: 'select', value: collab ? collab.AgreementStatus : 'DRAFTING',
+        options: opts(C.AGREEMENT_STATUS).filter(o => !selfService || ['DRAFTING', 'EXPLORATORY', 'PENDING_SIGNATURE'].indexOf(o.value) !== -1),
+        disabled: selfService, hint: selfService ? 'PPS confirms signing and approval.' : '' }) +
+      UI.field({ name: 'VerificationStatus', label: 'Verification status', type: 'select', value: collab ? collab.VerificationStatus : 'PENDING_VERIFICATION', options: opts(C.VERIFICATION), disabled: selfService }) +
       UI.field({ name: 'ReferenceNumber', label: 'Reference number', value: collab ? collab.ReferenceNumber : '', placeholder: 'Leave blank if not issued', hint: 'Never invent a reference number.' }) +
       UI.field({ name: 'EngagementDate', label: 'Engagement date', type: 'date', value: collab ? collab.EngagementDate : '' }) +
-      UI.field({ name: 'SigningDate', label: 'Signing date', type: 'date', value: collab ? collab.SigningDate : '' }) +
-      UI.field({ name: 'EffectiveDate', label: 'Effective date', type: 'date', value: collab ? collab.EffectiveDate : '' }) +
+      UI.field({ name: 'SigningDate', label: 'Signing date', type: 'date', value: collab ? collab.SigningDate : '', disabled: selfService, hint: selfService ? 'Recorded by PPS once signed.' : '' }) +
+      UI.field({ name: 'EffectiveDate', label: 'Effective date', type: 'date', value: collab ? collab.EffectiveDate : '', disabled: selfService }) +
       UI.field({ name: 'ExpiryDate', label: 'Expiry date', type: 'date', value: collab ? collab.ExpiryDate : '' }) +
       UI.field({ name: 'Visibility', label: 'Visibility', type: 'select', value: collab ? collab.Visibility : 'INTERNAL',
         options: [{ value: 'INTERNAL', label: 'Internal only' }, { value: 'EXTERNAL', label: 'Shareable with partner agency' }],
-        hint: 'Agency viewers only ever receive records marked shareable.' }) +
+        disabled: selfService,
+        hint: selfService ? 'PPS decides when a record becomes shareable.' : 'Agency viewers only ever receive records marked shareable.' }) +
       UI.field({ name: 'SourceReference', label: 'Source reference', value: collab ? collab.SourceReference : '', placeholder: 'Report, minute or instrument reference' }) +
       UI.field({ name: 'Objectives', label: 'Objectives and scope', type: 'textarea', value: collab ? collab.Objectives : '', full: true, rows: 4,
         hint: 'Potential areas described here are not implementation activities.' }) +
@@ -10641,6 +10660,7 @@ window.SCCC_DEMO_EXTRA = {"meta":{"dataset":"Additional synthetic examples","syn
     },
     'edit-collab': el => Forms.collaboration(el.getAttribute('data-id')),
     'new-collab': () => Forms.collaboration(null),
+    'new-collab-for': el => Forms.collaboration(null, { agencyID: el.getAttribute('data-id') }),
     'edit-agency': el => Forms.agency(el.getAttribute('data-id')),
     'new-agency': () => Forms.agency(null),
     'edit-activity': el => Forms.activity(null, el.getAttribute('data-id')),

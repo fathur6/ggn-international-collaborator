@@ -84,7 +84,7 @@ var CONFIG = {
   },
   ROLE_CAPABILITIES: {
     SUPER_ADMIN: ['collab.view', 'collab.create', 'collab.edit', 'collab.archive', 'activity.view', 'activity.create', 'activity.edit', 'activity.delete', 'milestone.manage', 'report.submit', 'report.review', 'agency.view', 'agency.manage', 'user.manage', 'settings.manage', 'audit.view', 'analytics.view', 'export.data', 'document.manage'],
-    FACULTY_ADMIN: ['collab.view', 'activity.view', 'activity.create', 'activity.edit', 'activity.delete', 'milestone.manage', 'report.submit', 'agency.view', 'analytics.view', 'export.data', 'document.manage'],
+    FACULTY_ADMIN: ['collab.view', 'collab.create', 'activity.view', 'activity.create', 'activity.edit', 'activity.delete', 'milestone.manage', 'report.submit', 'agency.view', 'analytics.view', 'export.data', 'document.manage'],
     PIC: ['collab.view', 'activity.view', 'activity.create', 'activity.edit', 'milestone.manage', 'report.submit', 'agency.view', 'export.data', 'document.manage'],
     AGENCY_VIEWER: ['collab.view', 'activity.view', 'agency.view', 'export.data']
   },

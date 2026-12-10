@@ -304,8 +304,15 @@
   }
 
   Demo.saveCollaboration = function (session, input) {
-    requireSession(session, 'collab.edit');
-    if (session.role !== 'SUPER_ADMIN') fail('Only super administrators may edit collaboration instruments.', 'FORBIDDEN');
+    // Mirrors Collaborations.gs: faculty administrators may create an instrument
+    // for their own faculty, but only PPS may edit one.
+    const isCreate = !(input && input.CollaborationID);
+    requireSession(session, isCreate ? 'collab.create' : 'collab.edit');
+    const selfService = session.role === 'FACULTY_ADMIN' && isCreate;
+    if (session.role !== 'SUPER_ADMIN' && !selfService) {
+      fail('Only super administrators may edit collaboration instruments.', 'FORBIDDEN');
+    }
+    if (selfService && !session.facultyID) fail('Your account is not attached to a faculty.', 'FORBIDDEN');
     const state = ensure();
     if (!input || !String(input.CollaborationTitle || '').trim()) fail('Collaboration title is required.', 'VALIDATION');
     if (!input.AgencyID || !state.agencies.some(a => a.AgencyID === input.AgencyID)) fail('A valid agency is required.', 'VALIDATION');
@@ -320,6 +327,18 @@
     const signing = U.parseDate(input.SigningDate);
     const expiry = U.parseDate(input.ExpiryDate);
     if (signing && expiry && expiry < signing) fail('Expiry date cannot precede the signing date.', 'VALIDATION');
+
+    if (selfService) {
+      // Approval, verification, signing dates and sharing stay with PPS.
+      input = Object.assign({}, input, {
+        FacultyIDs: [session.facultyID],
+        AgreementStatus: ['DRAFTING', 'EXPLORATORY', 'PENDING_SIGNATURE'].indexOf(input.AgreementStatus) !== -1 ? input.AgreementStatus : 'DRAFTING',
+        VerificationStatus: 'PENDING_VERIFICATION',
+        Visibility: 'INTERNAL',
+        SigningDate: '',
+        EffectiveDate: ''
+      });
+    }
 
     const now = U.nowIso();
     const record = Object.assign({}, existing || {}, input, {
@@ -371,6 +390,22 @@
       }
     });
   }
+
+  Demo.proposalTargets = function (session, agencyID) {
+    requireSession(session, 'activity.create');
+    const state = ensure();
+    const targets = state.collaborations
+      .filter(c => c.AgencyID === agencyID && P.isProposalTarget(c))
+      .map(c => ({
+        CollaborationID: c.CollaborationID,
+        CollaborationTitle: c.CollaborationTitle,
+        AgreementType: c.AgreementType,
+        AgreementStatus: c.AgreementStatus,
+        VerificationStatus: c.VerificationStatus,
+        ExpiryDate: c.ExpiryDate || ''
+      }));
+    return Promise.resolve({ targets: targets });
+  };
 
   Demo.saveActivity = function (session, input) {
     const state = ensure();

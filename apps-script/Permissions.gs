@@ -67,7 +67,15 @@ var Perm = (function () {
 
     if (session.role === 'FACULTY_ADMIN') {
       collabs.forEach(function (c) {
-        if (collabFacultyIDs(c.CollaborationID, ctx).indexOf(session.facultyID) !== -1) out[c.CollaborationID] = true;
+        if (collabFacultyIDs(c.CollaborationID, ctx).indexOf(session.facultyID) !== -1) {
+          out[c.CollaborationID] = true;
+          return;
+        }
+        // A faculty that proposed an activity under an institutional instrument
+        // keeps sight of that instrument.
+        if ((ctx.activities || []).some(function (act) {
+          return act.CollaborationID === c.CollaborationID && act.FacultyID === session.facultyID;
+        })) out[c.CollaborationID] = true;
       });
       return new Set(Object.keys(out));
     }
@@ -137,11 +145,25 @@ var Perm = (function () {
     return has(session, 'collab.edit') && session.role === 'SUPER_ADMIN';
   }
 
+  /**
+   * A signed instrument any faculty may propose an activity under, even when the
+   * instrument itself belongs to another faculty or to PPS.
+   */
+  function isProposalTarget(collab) {
+    if (!collab) return false;
+    return (CONFIG.AGREEMENT_SIGNED_STATUSES || []).indexOf(collab.AgreementStatus) !== -1;
+  }
+
   function canCreateActivity(session, collab, ctx) {
     if (!has(session, 'activity.create')) return false;
     if (session.role === 'SUPER_ADMIN') return true;
-    if (!visibleCollaborationIDs(session, ctx).has(collab.CollaborationID)) return false;
-    return session.role === 'FACULTY_ADMIN' || session.role === 'PIC';
+    if (session.role === 'FACULTY_ADMIN') {
+      if (!session.facultyID) return false;
+      if (visibleCollaborationIDs(session, ctx).has(collab.CollaborationID)) return true;
+      return isProposalTarget(collab);
+    }
+    if (session.role === 'PIC') return visibleCollaborationIDs(session, ctx).has(collab.CollaborationID);
+    return false;
   }
 
   function canEditActivity(session, activity, ctx) {
@@ -270,6 +292,7 @@ var Perm = (function () {
     visibleCollabForActivity: visibleCollabForActivity,
     canEditCollaboration: canEditCollaboration,
     canCreateActivity: canCreateActivity,
+    isProposalTarget: isProposalTarget,
     canEditActivity: canEditActivity,
     canDeleteActivity: canDeleteActivity,
     canSubmitReport: canSubmitReport,

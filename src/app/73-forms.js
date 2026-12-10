@@ -180,7 +180,7 @@
   };
 
   /* -------------------------------------------------------------- activity */
-  Forms.activity = function (collabID, activityID) {
+  Forms.activity = function (collabID, activityID, options) {
     const state = store().state;
     const ctx = D.contextData(state.session, state.data);
     const activity = activityID ? (ctx.activities || []).find(a => a.ActivityID === activityID) : null;
@@ -212,7 +212,10 @@
       return;
     }
 
-    const collab = (ctx.collaborations || []).find(c => c.CollaborationID === (activity ? activity.CollaborationID : collabID));
+    // A proposal may target an instrument the faculty does not otherwise see, so
+    // the chooser hands the minimal record in.
+    const collab = (ctx.collaborations || []).find(c => c.CollaborationID === (activity ? activity.CollaborationID : collabID)) ||
+      (options && options.collab) || null;
     if (!collab) { UI.toast('Unavailable', 'Collaboration not found in your scope.', 'error'); return; }
     const assigned = activity ? D.activityPICs(activity.ActivityID, ctx).map(u => u.UserID) : [];
     const facultyLocked = state.session.role === 'FACULTY_ADMIN';

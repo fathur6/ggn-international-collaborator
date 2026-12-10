@@ -80,6 +80,7 @@
   Gas.saveAgency = function (session, record) { return call('apiSaveAgency', record); };
   Gas.archiveAgency = function (session, id) { return call('apiArchiveAgency', id); };
   Gas.saveCollaboration = function (session, record) { return call('apiSaveCollaboration', record); };
+  Gas.proposalTargets = function (session, agencyID) { return call('apiProposalTargets', agencyID); };
   Gas.saveActivity = function (session, record) { return call('apiSaveActivity', record); };
   Gas.saveMilestone = function (session, record) { return call('apiSaveMilestone', record); };
   Gas.deleteMilestone = function (session, id) { return call('apiDeleteMilestone', id); };

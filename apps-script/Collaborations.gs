@@ -138,3 +138,30 @@ function apiSaveCollaboration(input) {
     return fail_(err);
   }
 }
+
+/**
+ * Signed instruments for one partner that any faculty may propose an activity
+ * under. Returns only what the chooser needs; the full collaboration stays
+ * scoped to its own faculties until an activity makes it visible.
+ */
+function apiProposalTargets(agencyID) {
+  try {
+    requireCapability_('activity.create');
+    var agency = assertText_(agencyID, 'Agency', 80);
+    var targets = readObjects_('collaborations')
+      .filter(function (c) { return c.AgencyID === agency && Perm.isProposalTarget(c); })
+      .map(function (c) {
+        return {
+          CollaborationID: c.CollaborationID,
+          CollaborationTitle: c.CollaborationTitle,
+          AgreementType: c.AgreementType,
+          AgreementStatus: c.AgreementStatus,
+          VerificationStatus: c.VerificationStatus,
+          ExpiryDate: c.ExpiryDate || ''
+        };
+      });
+    return ok_({ targets: targets });
+  } catch (err) {
+    return fail_(err);
+  }
+}

@@ -513,6 +513,15 @@
       'Add partner': 'Ortak ekle',
       'Common activity': 'Yaygın faaliyet',
       'Start collaboration': 'İş birliği başlat',
+      'Propose activity': 'Faaliyet öner',
+      'Choose the signed instrument this activity belongs to.': 'Bu faaliyetin bağlı olduğu imzalı belgeyi seçin.',
+      'This partner has no signed instrument yet.': 'Bu ortağın henüz imzalı bir belgesi yok.',
+      'Signed instrument': 'İmzalı belge',
+      'The activity is recorded under your faculty; the instrument itself stays with its owners.':
+        'Faaliyet kendi fakülteniz adına kaydedilir; belgenin kendisi sahiplerinde kalır.',
+      'Start a collaboration with this partner first, then propose the activity under it.':
+        'Önce bu ortakla bir iş birliği başlatın, ardından faaliyeti onun altında önerin.',
+      'Unable to load collaborations': 'İş birlikleri yüklenemedi',
       'Reclassify agency categories': 'Kurum kategorilerini yeniden sınıflandır',
       'Reclassify': 'Yeniden sınıflandır',
       'Older agency types are rewritten as University, NGO or Other Agency. Nothing is deleted; running it again changes nothing.':
@@ -1286,7 +1295,9 @@
     }
     if (session.role === 'FACULTY_ADMIN') {
       collabs.forEach(c => {
-        if (collabFacultyIDs(c.CollaborationID, ctx).indexOf(session.facultyID) !== -1) out.add(c.CollaborationID);
+        if (collabFacultyIDs(c.CollaborationID, ctx).indexOf(session.facultyID) !== -1) { out.add(c.CollaborationID); return; }
+        // An instrument a faculty proposed an activity under stays visible to it.
+        if ((ctx.activities || []).some(a => a.CollaborationID === c.CollaborationID && a.FacultyID === session.facultyID)) out.add(c.CollaborationID);
       });
       return out;
     }
@@ -1350,11 +1361,21 @@
     return session.role === 'SUPER_ADMIN';
   };
 
+  P.isProposalTarget = function (collab) {
+    if (!collab) return false;
+    return ['REPORTED_SIGNED', 'VERIFIED_SIGNED', 'ACTIVE_IMPLEMENTATION', 'COMPLETED'].indexOf(collab.AgreementStatus) !== -1;
+  };
+
   P.canCreateActivity = function (session, collab, ctx) {
     if (!P.has(session, 'activity.create')) return false;
     if (session.role === 'SUPER_ADMIN') return true;
-    if (!P.visibleCollaborationIDs(session, ctx).has(collab.CollaborationID)) return false;
-    return session.role === 'FACULTY_ADMIN' || session.role === 'PIC';
+    if (session.role === 'FACULTY_ADMIN') {
+      if (!session.facultyID) return false;
+      if (P.visibleCollaborationIDs(session, ctx).has(collab.CollaborationID)) return true;
+      return P.isProposalTarget(collab);
+    }
+    if (session.role === 'PIC') return P.visibleCollaborationIDs(session, ctx).has(collab.CollaborationID);
+    return false;
   };
 
   P.canEditActivity = function (session, activity, ctx) {
@@ -2243,6 +2264,7 @@
   Gas.saveAgency = function (session, record) { return call('apiSaveAgency', record); };
   Gas.archiveAgency = function (session, id) { return call('apiArchiveAgency', id); };
   Gas.saveCollaboration = function (session, record) { return call('apiSaveCollaboration', record); };
+  Gas.proposalTargets = function (session, agencyID) { return call('apiProposalTargets', agencyID); };
   Gas.saveActivity = function (session, record) { return call('apiSaveActivity', record); };
   Gas.saveMilestone = function (session, record) { return call('apiSaveMilestone', record); };
   Gas.deleteMilestone = function (session, id) { return call('apiDeleteMilestone', id); };
@@ -2886,6 +2908,10 @@
       const res = await adapter.saveSettings(this.state.session, patch);
       await this.load({ silent: true });
       return res;
+    },
+
+    async proposalTargets(agencyID) {
+      return adapter.proposalTargets(this.state.session, agencyID);
     },
 
     async reclassifyAgencies() {
@@ -4453,6 +4479,7 @@
     const ctx = D.contextData(state.session, state.data);
     const canManage = P.has(state.session, 'agency.manage');
     const canStart = P.has(state.session, 'collab.create');
+    const canPropose = P.has(state.session, 'activity.create');
     const q = (state.filters.search || '').toLowerCase();
     const drill = state.filters.kpi && state.filters.kpi.kind === 'agency' ? state.filters.kpi : null;
     const selected = C.AGENCY_CATEGORIES.indexOf(state.filters.agencyType) !== -1 ? state.filters.agencyType : 'ALL';
@@ -4500,6 +4527,9 @@
           U.attr(agency.ContactPerson + (agency.ContactEmail ? ' · ' + agency.ContactEmail : '')) + '">Contact: ' + U.escapeHtml(agency.ContactPerson) + '</div>' : '') +
         '<div class="row" style="gap:4px;border-top:1px solid var(--border);padding-top:9px">' +
           '<button class="link-btn" data-act="filter-agency" data-id="' + U.attr(agency.AgencyID) + '" type="button">View records</button>' +
+          (canPropose && (agency.Status || 'ACTIVE') !== 'ARCHIVED'
+            ? '<button class="link-btn" data-act="propose-activity" data-id="' + U.attr(agency.AgencyID) + '" type="button">' + U.escapeHtml(T.t('Propose activity')) + '</button>'
+            : '') +
           (canStart && (agency.Status || 'ACTIVE') !== 'ARCHIVED'
             ? '<button class="link-btn" data-act="new-collab-for" data-id="' + U.attr(agency.AgencyID) + '" type="button">' + U.escapeHtml(T.t('Start collaboration')) + '</button>'
             : '') +
@@ -5596,7 +5626,7 @@
   };
 
   /* -------------------------------------------------------------- activity */
-  Forms.activity = function (collabID, activityID) {
+  Forms.activity = function (collabID, activityID, options) {
     const state = store().state;
     const ctx = D.contextData(state.session, state.data);
     const activity = activityID ? (ctx.activities || []).find(a => a.ActivityID === activityID) : null;
@@ -5628,7 +5658,10 @@
       return;
     }
 
-    const collab = (ctx.collaborations || []).find(c => c.CollaborationID === (activity ? activity.CollaborationID : collabID));
+    // A proposal may target an instrument the faculty does not otherwise see, so
+    // the chooser hands the minimal record in.
+    const collab = (ctx.collaborations || []).find(c => c.CollaborationID === (activity ? activity.CollaborationID : collabID)) ||
+      (options && options.collab) || null;
     if (!collab) { UI.toast('Unavailable', 'Collaboration not found in your scope.', 'error'); return; }
     const assigned = activity ? D.activityPICs(activity.ActivityID, ctx).map(u => u.UserID) : [];
     const facultyLocked = state.session.role === 'FACULTY_ADMIN';
@@ -6855,6 +6888,48 @@
     'edit-collab': el => Forms.collaboration(el.getAttribute('data-id')),
     'new-collab': () => Forms.collaboration(null),
     'new-collab-for': el => Forms.collaboration(null, { agencyID: el.getAttribute('data-id') }),
+    'propose-activity': async el => {
+      const agencyID = el.getAttribute('data-id');
+      let targets = [];
+      try {
+        const res = await Store.proposalTargets(agencyID);
+        targets = (res && res.targets) || [];
+      } catch (err) {
+        UI.toast(T.t('Unable to load collaborations'), err && err.message ? err.message : '', 'error');
+        return;
+      }
+      const canStart = P.has(Store.state.session, 'collab.create');
+      const options = targets.map(target =>
+        '<option value="' + U.attr(target.CollaborationID) + '">' + U.escapeHtml(target.CollaborationTitle) +
+        ' — ' + U.escapeHtml(C.statusLabel(target.AgreementStatus)) + '</option>').join('');
+      const ctl = UI.modal({
+        title: T.t('Propose activity'),
+        sub: targets.length ? T.t('Choose the signed instrument this activity belongs to.')
+          : T.t('This partner has no signed instrument yet.'),
+        body: targets.length
+          ? '<div class="form-row"><label for="proposal-target">' + U.escapeHtml(T.t('Signed instrument')) + '</label>' +
+            '<select class="select" id="proposal-target">' + options + '</select>' +
+            '<span class="form-hint">' + U.escapeHtml(T.t('The activity is recorded under your faculty; the instrument itself stays with its owners.')) + '</span></div>'
+          : '<p class="tiny muted" style="line-height:1.5">' + U.escapeHtml(T.t('Start a collaboration with this partner first, then propose the activity under it.')) + '</p>',
+        footer: '<button class="btn" data-act="cancel" type="button">' + U.escapeHtml(T.t('Cancel')) + '</button><span class="spacer"></span>' +
+          (targets.length
+            ? '<button class="btn btn--primary" id="proposal-continue" type="button">' + U.escapeHtml(T.t('Continue')) + '</button>'
+            : (canStart ? '<button class="btn btn--primary" id="proposal-start" type="button">' + U.escapeHtml(T.t('Start collaboration')) + '</button>' : ''))
+      });
+      ctl.el.querySelector('[data-act=cancel]').addEventListener('click', ctl.close);
+      const continueBtn = ctl.el.querySelector('#proposal-continue');
+      if (continueBtn) continueBtn.addEventListener('click', () => {
+        const id = ctl.el.querySelector('#proposal-target').value;
+        const target = targets.filter(t => t.CollaborationID === id)[0];
+        ctl.close();
+        setTimeout(() => Forms.activity(id, null, { collab: target }), 180);
+      });
+      const startBtn = ctl.el.querySelector('#proposal-start');
+      if (startBtn) startBtn.addEventListener('click', () => {
+        ctl.close();
+        setTimeout(() => Forms.collaboration(null, { agencyID: agencyID }), 180);
+      });
+    },
     'reclassify-agencies': async () => {
       const ok = await UI.confirm({
         title: T.t('Reclassify agency categories'),

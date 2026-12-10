@@ -580,6 +580,48 @@
     'edit-collab': el => Forms.collaboration(el.getAttribute('data-id')),
     'new-collab': () => Forms.collaboration(null),
     'new-collab-for': el => Forms.collaboration(null, { agencyID: el.getAttribute('data-id') }),
+    'propose-activity': async el => {
+      const agencyID = el.getAttribute('data-id');
+      let targets = [];
+      try {
+        const res = await Store.proposalTargets(agencyID);
+        targets = (res && res.targets) || [];
+      } catch (err) {
+        UI.toast(T.t('Unable to load collaborations'), err && err.message ? err.message : '', 'error');
+        return;
+      }
+      const canStart = P.has(Store.state.session, 'collab.create');
+      const options = targets.map(target =>
+        '<option value="' + U.attr(target.CollaborationID) + '">' + U.escapeHtml(target.CollaborationTitle) +
+        ' — ' + U.escapeHtml(C.statusLabel(target.AgreementStatus)) + '</option>').join('');
+      const ctl = UI.modal({
+        title: T.t('Propose activity'),
+        sub: targets.length ? T.t('Choose the signed instrument this activity belongs to.')
+          : T.t('This partner has no signed instrument yet.'),
+        body: targets.length
+          ? '<div class="form-row"><label for="proposal-target">' + U.escapeHtml(T.t('Signed instrument')) + '</label>' +
+            '<select class="select" id="proposal-target">' + options + '</select>' +
+            '<span class="form-hint">' + U.escapeHtml(T.t('The activity is recorded under your faculty; the instrument itself stays with its owners.')) + '</span></div>'
+          : '<p class="tiny muted" style="line-height:1.5">' + U.escapeHtml(T.t('Start a collaboration with this partner first, then propose the activity under it.')) + '</p>',
+        footer: '<button class="btn" data-act="cancel" type="button">' + U.escapeHtml(T.t('Cancel')) + '</button><span class="spacer"></span>' +
+          (targets.length
+            ? '<button class="btn btn--primary" id="proposal-continue" type="button">' + U.escapeHtml(T.t('Continue')) + '</button>'
+            : (canStart ? '<button class="btn btn--primary" id="proposal-start" type="button">' + U.escapeHtml(T.t('Start collaboration')) + '</button>' : ''))
+      });
+      ctl.el.querySelector('[data-act=cancel]').addEventListener('click', ctl.close);
+      const continueBtn = ctl.el.querySelector('#proposal-continue');
+      if (continueBtn) continueBtn.addEventListener('click', () => {
+        const id = ctl.el.querySelector('#proposal-target').value;
+        const target = targets.filter(t => t.CollaborationID === id)[0];
+        ctl.close();
+        setTimeout(() => Forms.activity(id, null, { collab: target }), 180);
+      });
+      const startBtn = ctl.el.querySelector('#proposal-start');
+      if (startBtn) startBtn.addEventListener('click', () => {
+        ctl.close();
+        setTimeout(() => Forms.collaboration(null, { agencyID: agencyID }), 180);
+      });
+    },
     'reclassify-agencies': async () => {
       const ok = await UI.confirm({
         title: T.t('Reclassify agency categories'),

@@ -202,6 +202,15 @@
       'Add partner': 'Ortak ekle',
       'Common activity': 'Yaygın faaliyet',
       'Start collaboration': 'İş birliği başlat',
+      'Propose activity': 'Faaliyet öner',
+      'Choose the signed instrument this activity belongs to.': 'Bu faaliyetin bağlı olduğu imzalı belgeyi seçin.',
+      'This partner has no signed instrument yet.': 'Bu ortağın henüz imzalı bir belgesi yok.',
+      'Signed instrument': 'İmzalı belge',
+      'The activity is recorded under your faculty; the instrument itself stays with its owners.':
+        'Faaliyet kendi fakülteniz adına kaydedilir; belgenin kendisi sahiplerinde kalır.',
+      'Start a collaboration with this partner first, then propose the activity under it.':
+        'Önce bu ortakla bir iş birliği başlatın, ardından faaliyeti onun altında önerin.',
+      'Unable to load collaborations': 'İş birlikleri yüklenemedi',
       'Reclassify agency categories': 'Kurum kategorilerini yeniden sınıflandır',
       'Reclassify': 'Yeniden sınıflandır',
       'Older agency types are rewritten as University, NGO or Other Agency. Nothing is deleted; running it again changes nothing.':

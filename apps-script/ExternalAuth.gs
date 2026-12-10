@@ -412,6 +412,7 @@ function apiEndpoints_() {
     apiSaveAgency: typeof apiSaveAgency === 'function' ? apiSaveAgency : null,
     apiArchiveAgency: typeof apiArchiveAgency === 'function' ? apiArchiveAgency : null,
     apiSaveCollaboration: typeof apiSaveCollaboration === 'function' ? apiSaveCollaboration : null,
+    apiProposalTargets: typeof apiProposalTargets === 'function' ? apiProposalTargets : null,
     apiSaveActivity: typeof apiSaveActivity === 'function' ? apiSaveActivity : null,
     apiDeleteActivity: typeof apiDeleteActivity === 'function' ? apiDeleteActivity : null,
     apiSaveMilestone: typeof apiSaveMilestone === 'function' ? apiSaveMilestone : null,

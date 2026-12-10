@@ -631,6 +631,64 @@ await testAsync('super administrator can create an agency', async () => {
   ok(payload.data.agencies.some(a => a.AgencyID === createdAgencyId));
 });
 
+await testAsync('a faculty administrator can create an instrument for their own faculty in the demo too', async () => {
+  const dean = ClientPerm.buildSession({ UserID: 'demo.frit@example.org', Role: 'FACULTY_ADMIN', FacultyID: 'FAC-FRIT', Status: 'ACTIVE' });
+  const created = await Demo.saveCollaboration(dean, {
+    AgencyID: createdAgencyId,
+    CollaborationTitle: 'FRIT proposal with the test partner',
+    AgreementType: 'MOU',
+    AgreementStatus: 'VERIFIED_SIGNED',
+    VerificationStatus: 'VERIFIED',
+    Visibility: 'EXTERNAL',
+    SigningDate: '2026-01-01',
+    FacultyIDs: ['FAC-FIK']
+  });
+  eq(created.record.AgreementStatus, 'DRAFTING', 'approval stays with PPS');
+  eq(created.record.VerificationStatus, 'PENDING_VERIFICATION');
+  eq(created.record.Visibility, 'INTERNAL');
+  ok(!created.record.SigningDate, 'signing date is cleared');
+
+  const payload = await Demo.bootstrap({ userID: 'demo.frit@example.org' });
+  const faculties = payload.data.collabAssignments
+    .filter(a => a.CollaborationID === created.record.CollaborationID)
+    .map(a => a.FacultyID);
+  eq(faculties, ['FAC-FRIT'], 'the instrument belongs to the creator faculty');
+
+  await rejects(Demo.saveCollaboration(dean, { CollaborationID: created.record.CollaborationID, CollaborationTitle: 'Edit' }),
+    /not permit|super administrator/i, 'a faculty administrator cannot edit an existing instrument');
+});
+
+await testAsync('a faculty can propose an activity under another faculty signed instrument', async () => {
+  const signed = await Demo.saveCollaboration(demoState.session, {
+    AgencyID: createdAgencyId,
+    CollaborationTitle: 'Institutional MoU open to faculty proposals',
+    AgreementType: 'MOU',
+    AgreementStatus: 'VERIFIED_SIGNED',
+    VerificationStatus: 'VERIFIED',
+    FacultyIDs: ['FAC-FIK']
+  });
+  const dean = ClientPerm.buildSession({ UserID: 'demo.frit@example.org', Role: 'FACULTY_ADMIN', FacultyID: 'FAC-FRIT', Status: 'ACTIVE' });
+
+  const targets = await Demo.proposalTargets(dean, createdAgencyId);
+  ok(targets.targets.some(t => t.CollaborationID === signed.record.CollaborationID), 'the signed instrument is offered to other faculties');
+
+  const created = await Demo.saveActivity(dean, {
+    CollaborationID: signed.record.CollaborationID,
+    ActivityTitle: 'FRIT mobility proposal',
+    ActivityClassification: 'IMPLEMENTATION',
+    ActivityCategory: 'MOBILITY',
+    ActivityStatus: 'IN_PREPARATION',
+    FacultyID: 'FAC-FRIT'
+  });
+  ok(created.record.ActivityID, 'the activity is created');
+  eq(created.record.FacultyID, 'FAC-FRIT');
+
+  const payload = await Demo.bootstrap({ userID: 'demo.frit@example.org' });
+  ok(payload.data.collaborations.some(c => c.CollaborationID === signed.record.CollaborationID),
+    'the instrument becomes visible through the proposal');
+  ok(payload.data.activities.some(a => a.ActivityID === created.record.ActivityID), 'the activity is visible to its faculty');
+});
+
 let createdCollabId;
 await testAsync('super administrator can create a collaboration and assign two faculties', async () => {
   const res = await Demo.saveCollaboration(demoState.session, {
@@ -935,6 +993,23 @@ test('agency reclassification is an audited administrator action', () => {
   eq(done.updated, 2);
   eq(done.changes.length, 1);
   eq(audited.join(','), 'AGENCY_RECLASSIFY:AGENCY', 'the change is written to the audit log');
+});
+
+test('proposal targets are the signed instruments only', () => {
+  const permBox = makeSandbox();
+  load(permBox, 'apps-script/Config.gs');
+  load(permBox, 'apps-script/Permissions.gs');
+  const dean = permBox.Perm.buildSession({ UserID: 'dean@example.org', Role: 'FACULTY_ADMIN', FacultyID: 'F-FPP', Status: 'ACTIVE' });
+  const pic = permBox.Perm.buildSession({ UserID: 'pic@example.org', Role: 'PIC', FacultyID: 'F-FPP', Status: 'ACTIVE' });
+  const ctx = { collaborations: [], activities: [], collabAssignments: [], activityAssignments: [] };
+  const signed = { CollaborationID: 'C1', AgencyID: 'A1', AgreementStatus: 'VERIFIED_SIGNED' };
+  const draft = { CollaborationID: 'C2', AgencyID: 'A1', AgreementStatus: 'DRAFTING' };
+
+  eq(permBox.Perm.isProposalTarget(signed), true);
+  eq(permBox.Perm.isProposalTarget(draft), false);
+  eq(permBox.Perm.canCreateActivity(dean, signed, ctx), true, 'a faculty may propose under a signed instrument');
+  eq(permBox.Perm.canCreateActivity(dean, draft, ctx), false, 'a draft is not a proposal target');
+  eq(permBox.Perm.canCreateActivity(pic, signed, ctx), false, 'PIC access stays limited to assigned collaborations');
 });
 
 test('partners are grouped into three categories', () => {

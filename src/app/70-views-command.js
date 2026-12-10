@@ -620,6 +620,7 @@
     const ctx = D.contextData(state.session, state.data);
     const canManage = P.has(state.session, 'agency.manage');
     const canStart = P.has(state.session, 'collab.create');
+    const canPropose = P.has(state.session, 'activity.create');
     const q = (state.filters.search || '').toLowerCase();
     const drill = state.filters.kpi && state.filters.kpi.kind === 'agency' ? state.filters.kpi : null;
     const selected = C.AGENCY_CATEGORIES.indexOf(state.filters.agencyType) !== -1 ? state.filters.agencyType : 'ALL';
@@ -667,6 +668,9 @@
           U.attr(agency.ContactPerson + (agency.ContactEmail ? ' · ' + agency.ContactEmail : '')) + '">Contact: ' + U.escapeHtml(agency.ContactPerson) + '</div>' : '') +
         '<div class="row" style="gap:4px;border-top:1px solid var(--border);padding-top:9px">' +
           '<button class="link-btn" data-act="filter-agency" data-id="' + U.attr(agency.AgencyID) + '" type="button">View records</button>' +
+          (canPropose && (agency.Status || 'ACTIVE') !== 'ARCHIVED'
+            ? '<button class="link-btn" data-act="propose-activity" data-id="' + U.attr(agency.AgencyID) + '" type="button">' + U.escapeHtml(T.t('Propose activity')) + '</button>'
+            : '') +
           (canStart && (agency.Status || 'ACTIVE') !== 'ARCHIVED'
             ? '<button class="link-btn" data-act="new-collab-for" data-id="' + U.attr(agency.AgencyID) + '" type="button">' + U.escapeHtml(T.t('Start collaboration')) + '</button>'
             : '') +

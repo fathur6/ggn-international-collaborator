@@ -302,6 +302,10 @@
       return res;
     },
 
+    async proposalTargets(agencyID) {
+      return adapter.proposalTargets(this.state.session, agencyID);
+    },
+
     async reclassifyAgencies() {
       const res = await adapter.reclassifyAgencies(this.state.session);
       await this.load({ silent: true });

@@ -91,7 +91,9 @@
     }
     if (session.role === 'FACULTY_ADMIN') {
       collabs.forEach(c => {
-        if (collabFacultyIDs(c.CollaborationID, ctx).indexOf(session.facultyID) !== -1) out.add(c.CollaborationID);
+        if (collabFacultyIDs(c.CollaborationID, ctx).indexOf(session.facultyID) !== -1) { out.add(c.CollaborationID); return; }
+        // An instrument a faculty proposed an activity under stays visible to it.
+        if ((ctx.activities || []).some(a => a.CollaborationID === c.CollaborationID && a.FacultyID === session.facultyID)) out.add(c.CollaborationID);
       });
       return out;
     }
@@ -155,11 +157,21 @@
     return session.role === 'SUPER_ADMIN';
   };
 
+  P.isProposalTarget = function (collab) {
+    if (!collab) return false;
+    return ['REPORTED_SIGNED', 'VERIFIED_SIGNED', 'ACTIVE_IMPLEMENTATION', 'COMPLETED'].indexOf(collab.AgreementStatus) !== -1;
+  };
+
   P.canCreateActivity = function (session, collab, ctx) {
     if (!P.has(session, 'activity.create')) return false;
     if (session.role === 'SUPER_ADMIN') return true;
-    if (!P.visibleCollaborationIDs(session, ctx).has(collab.CollaborationID)) return false;
-    return session.role === 'FACULTY_ADMIN' || session.role === 'PIC';
+    if (session.role === 'FACULTY_ADMIN') {
+      if (!session.facultyID) return false;
+      if (P.visibleCollaborationIDs(session, ctx).has(collab.CollaborationID)) return true;
+      return P.isProposalTarget(collab);
+    }
+    if (session.role === 'PIC') return P.visibleCollaborationIDs(session, ctx).has(collab.CollaborationID);
+    return false;
   };
 
   P.canEditActivity = function (session, activity, ctx) {
